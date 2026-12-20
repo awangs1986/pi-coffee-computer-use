@@ -1,0 +1,310 @@
+diff --git a/packages/desktop-runner/CHANGELOG.md b/packages/desktop-runner/CHANGELOG.md
+index 685a5bb..3911357 100644
+--- a/packages/desktop-runner/CHANGELOG.md
++++ b/packages/desktop-runner/CHANGELOG.md
+@@ -1,3 +1,7 @@
++## 0.4.0 (unreleased)
++
++- Add optional one- or two-player Xbox 360 test sessions on Windows x64, local timed reports, XInput readback and process isolation.
++
+ ## 0.3.1
+ 
+ On-demand SSH deployment for Windows. Visible stop panel, non-elevated interactive launch, bounded window discovery and fresh observations on switching.
+diff --git a/packages/desktop-runner/README.md b/packages/desktop-runner/README.md
+index 3ec6e32..9223626 100644
+--- a/packages/desktop-runner/README.md
++++ b/packages/desktop-runner/README.md
+@@ -153,3 +153,17 @@ after installing the update. No extra model, signed-in service or browser port i
+ ### 0.3.1 on-demand assistance
+ 
+ PI Coffee can provision this companion on a paired Windows SSH target. It uses an existing logged-in desktop with a visible stop panel. Ctrl+Alt+F9 ends the session. No logon trigger or background service is installed. An offline or ambiguous desktop requires a normal Windows login. Agent window selection uses a fresh identity for each application. Manual start and the original window picker remain available. The automatic path does not enable game input or monitor capture.
++
++## Xbox 360 game tests (0.4.0 candidate)
++
++Use a dedicated Windows x64 test machine with ViGEmBus installed. The driver
++creates system-visible controllers. The assistant launches a separate worker
++on demand. One task can hold up to two controllers. Inspect reports potential
++support. Opening the devices verifies the bus and returns actual XInput slots.
++Use one gamepad step per run and inspect again after each delivery. The
++application must independently confirm player assignments and effects.
++
++Run test/xinput.ps1 and test/windows-pads.mjs serially on an idle machine.
++Set COFFEE_TEST_SILENCE=yes for the independent worker timeout case.
++test/pad-reader.ps1 requires an isolated noninteractive session for direct
++XInput sampling. Keep game-window verification separate from device checks.
+diff --git a/packages/desktop-runner/THIRD-PARTY.md b/packages/desktop-runner/THIRD-PARTY.md
+index 3d06b97..c5737ab 100644
+--- a/packages/desktop-runner/THIRD-PARTY.md
++++ b/packages/desktop-runner/THIRD-PARTY.md
+@@ -6,8 +6,15 @@ The named routine filter adapts the semantic-only approach of Freefall's
+ src/freefall/tasks/routines.py at the same commit. This port uses the Coffee
+ lease, limits, selector checks and local dispatch policy.
+ 
++Nefarius.ViGEm.Client.dll is the unmodified netstandard2.0 assembly from
++https://www.nuget.org/packages/Nefarius.ViGEm.Client/1.21.256 (MIT).
++NuGet package SHA-256 ff460031b33e0882cd1166fe2d072d0fe97578480c61ed85dccfa6c930fdb55e.
++Assembly SHA-256 4458301000b732d115521e99f9936f4edb70d6ceb3036ef158715e0e6b8902e0.
++The ViGEmBus driver is installed separately by the computer administrator.
++
+ MIT License
+ 
++Copyright (c) Nefarius Software Solutions e.U. 2017-2023
+ Copyright (c) 2026 Freefall contributors
+ 
+ Permission is hereby granted, free of charge, to any person obtaining a copy
+diff --git a/packages/desktop-runner/connection.mjs b/packages/desktop-runner/connection.mjs
+index 773d248..34d9960 100644
+--- a/packages/desktop-runner/connection.mjs
++++ b/packages/desktop-runner/connection.mjs
+@@ -86,7 +86,7 @@ export function serve(config,desktop,window,report=()=>{},profile=process.platfo
+     clearTimeout(timer);
+     const grant=lease,issued=epoch;
+     lease=undefined;
+-    desktop.stop();
++    const released=desktop.stop();
+     transfer?.abort();
+     if(!grant)return;
+     const confirm=()=>{
+@@ -96,7 +96,10 @@ export function serve(config,desktop,window,report=()=>{},profile=process.platfo
+     };
+     // A stop receipt means a new grant can actually be accepted. Pending
+     // writes, uploads and local waits must have unwound before we send it.
+-    if(running){if(!closed)report('stopping');void running.then(confirm,confirm);}
++    if(running||released){
++      if(!closed)report('stopping');
++      void Promise.allSettled([running,released]).then(confirm);
++    }
+     else confirm();
+   }
+   function renew(){clearTimeout(timer);timer=setTimeout(stop,15000);}
+diff --git a/packages/desktop-runner/desktop.mjs b/packages/desktop-runner/desktop.mjs
+index f557308..d41875e 100644
+--- a/packages/desktop-runner/desktop.mjs
++++ b/packages/desktop-runner/desktop.mjs
+@@ -1,3 +1,4 @@
++import {gamepadPlan} from './pads.mjs';
+ import {randomUUID,createHash} from 'node:crypto';
+ import {setTimeout as delay} from 'node:timers/promises';
+ import {label,Memory,pulseValid,validState,when,safeRoutine,difference as diff} from './realtime.mjs';
+@@ -9,6 +10,7 @@ const exact=(v,keys)=>v&&typeof v==='object'&&!Array.isArray(v)&&Object.keys(v).
+ const duration=(v,max)=>Number.isInteger(v)&&v>0&&v<=max;
+ const refuse=reason=>({status:'refused',reason});
+ function valid(step) {
++  if(step?.op==='gamepad')return true;
+   if(step?.op==='pulse')return exact(step,['op','key','durationMs','metric','direction'])&&pulseValid(step);
+   if(step?.when!==undefined){
+     const {when:c,...action}=step;
+@@ -65,12 +67,23 @@ export class Desktop {
+     this.#lease={id,access,controller:new AbortController()};
+     return true;
+   }
++  #prelaunch=false;
++  takePreparedPads(){
++    if(!this.#prelaunch||this.#busy)return;
++    this.#prelaunch=false;
++    const pads=this.driver.pads;
++    this.driver.pads=undefined;
++    return pads;
++  }
+   stop(){
++    this.#prelaunch=false;
++    const released=this.driver.pads?.stop?.();
+     this.#memory.clear();this.#visualBase=undefined;
+     this.driver.reset?.();
+     this.#lease?.controller.abort();this.#lease=undefined;
+     this.#captureSource.reset();
+     this.#view=undefined;this.#frame=undefined;
++    return released;
+   }
+   async call(grant,id,tool,args){
+     const lease=this.#lease;
+@@ -97,6 +110,9 @@ export class Desktop {
+       if(!string(args.base)||!Array.isArray(args.steps)||!args.steps.length||args.steps.length>12||
+         !args.steps.every(valid)||!duration(args.deadlineMs??8000,15000)||!['none','on_exception','final'].includes(args.evidence??'none'))return refuse('bad_plan');
+       if(args.remember!==undefined&&(!label(args.remember)||!safeRoutine(args.steps)))return refuse('routine_refused');
++      if(args.steps.some(step=>step.op==='gamepad')&&
++        (args.steps.length!==1||args.remember||args.routine||!this.driver.pads))return refuse('gamepad_unavailable');
++      if(args.steps[0].op==='gamepad'&&!gamepadPlan(args.steps[0],args.deadlineMs??8000))return refuse('bad_plan');
+       const pulses=args.steps.filter(s=>s.op==='pulse');
+       if(pulses.length&&(!this.driver.game||!this.driver.pulse||!this.driver.gameState||
+         pulses.reduce((n,s)=>n+s.durationMs,0)>(args.deadlineMs??8000)))return refuse('game_unavailable');
+@@ -178,6 +194,7 @@ export class Desktop {
+     signal.throwIfAborted();
+     this.#view={id:randomUUID(),state,issued:performance.now(),game};
+     if(validState(game))extra.game=game;
++    if(this.driver.pads)extra.gamepad=this.driver.pads.status();
+     // Suppress only a byte-identical image of the same scope. The luma grid is
+     // a hint, and cannot justify dropping a small colour or text change.
+     if(extra.image){
+@@ -212,13 +229,30 @@ export class Desktop {
+     const abort=AbortSignal.any([signal,AbortSignal.timeout(Math.max(0,Math.ceil(end-performance.now())))]);
+     let state=previous,verifiedThrough=0,sentThrough=0,pending;
+     const guard=()=>{abort.throwIfAborted();if(performance.now()>=end)throw Error('deadline');};
+-    let status='verified',reason;
++    let status='verified',reason,gamepad;
+     try{
+       state=await this.#scan(abort);
+       for(const [index,step] of args.steps.entries()){
+         guard();
+         if(step.find&&state.truncated)throw Error('ambiguous');
+         if(pending&&!['wait','check'].includes(step.op))throw Error('verify_before_next_input');
++        if(step.op==='gamepad'){
++          const plan=gamepadPlan(step,end-performance.now());
++          if(!plan)return refuse('deadline');
++          if(plan.action==='play'){
++            if(this.#prelaunch)return refuse('select_game_window');
++            const slots=this.driver.pads.status().indices;
++            if(!slots.length)return refuse('gamepad_not_open');
++            if(plan.frames.some(frame=>frame.pads.length>slots.length))return refuse('gamepad_count');
++          }
++          pending='gamepad';
++          gamepad=await this.driver.pads.execute(plan,abort,this.driver.handle);
++          if(gamepad.error)return refuse(gamepad.error);
++          this.#prelaunch=step.beforeLaunch===true&&gamepad.neutral===true;
++          sentThrough=index+1;
++          state=await this.#scan(abort);
++          break;
++        }
+         let subject;
+         if(step.when&&!when(state,step.when)){skipped.push(index+1);continue;}
+         if(step.op==='pulse'){
+@@ -304,9 +338,10 @@ export class Desktop {
+       reason=abort.aborted?'stopped_or_timed_out':/^(missing|ambiguous|not_actionable|no_readback|condition_not_met|unchanged_condition|verify_before_next_input|stale_ref|stale_frame|value_type|deadline|target_changed|stale_target|game_changed|game_unavailable)$/.test(error.message)?error.message:'driver_error';
+     }
+     const result={status,reason,sentThrough,verifiedThrough,timing,changes:diff(previous.controls,state.controls)};
++    if(gamepad)result.gamepad=gamepad;
+     if(skipped.length)result.skipped=skipped;
+     if(validState(game)&&!pending&&args.steps.some(s=>s.op==='pulse'))result.game=game;
+-    if(!abort.aborted&&['verified','delivered'].includes(status)){
++    if(!gamepad&&!abort.aborted&&['verified','delivered'].includes(status)){
+       this.#view={state,id:randomUUID(),issued:performance.now(),game};
+       result.nextView=this.#view.id;
+     }
+diff --git a/packages/desktop-runner/on-demand.mjs b/packages/desktop-runner/on-demand.mjs
+index bf6901a..a0eab01 100644
+--- a/packages/desktop-runner/on-demand.mjs
++++ b/packages/desktop-runner/on-demand.mjs
+@@ -20,12 +20,13 @@ export class OnDemand {
+     return true;
+   }
+   #clear(){
+-    this.#desktop?.stop();
++    const released=this.#desktop?.stop();
+     this.#desktop?.driver.close();
+     this.#desktop=undefined;
+     this.#selected=undefined;
++    return released;
+   }
+-  stop(){this.#lease=undefined;this.#clear();}
++  stop(){this.#lease=undefined;return this.#clear();}
+   async call(grant,request,tool,args){
+     const lease=this.#lease;
+     if(!lease||lease.grant!==grant)return refused('grant');
+@@ -49,10 +50,13 @@ export class OnDemand {
+         }
+         const row=matches[0];
+         if(this.#selected!==row.identity){
++          const driver=this.open(row);
++          const prepared=selector&&lease.access==='control'&&driver.pads?this.#desktop?.takePreparedPads():undefined;
+           this.#clear();
+-          this.#desktop=new Desktop({driver:this.open(row),dir:this.dir,identity:row.identity,maxAccess:lease.access});
++          this.#desktop=new Desktop({driver,dir:this.dir,identity:row.identity,maxAccess:lease.access});
+           this.#selected=row.identity;
+           this.#desktop.grant(grant,lease.access);
++          if(prepared)driver.pads=prepared;
+           this.report(lease.access+' · '+row.app);
+         }
+       }
+diff --git a/packages/desktop-runner/pack-windows.py b/packages/desktop-runner/pack-windows.py
+index 76f7d58..c7ae809 100644
+--- a/packages/desktop-runner/pack-windows.py
++++ b/packages/desktop-runner/pack-windows.py
+@@ -4,7 +4,7 @@ base = pathlib.Path(__file__).resolve().parent
+ ws = base/'node_modules/ws'
+ meta=json.loads((base/'package.json').read_text())
+ assert json.loads((ws/'package.json').read_text())['version']==meta['dependencies']['ws']
+-names=['package.json','THIRD-PARTY.md','README.md']
++names=['Nefarius.ViGEm.Client.dll','package.json','THIRD-PARTY.md','README.md']
+ for suffix in ['*.mjs','*.ps1','*.cs']:
+     names.extend(f.name for f in base.glob(suffix))
+ with zipfile.ZipFile(sys.argv[1],'w') as out:
+diff --git a/packages/desktop-runner/package-lock.json b/packages/desktop-runner/package-lock.json
+index 65d37a5..c8780f2 100644
+--- a/packages/desktop-runner/package-lock.json
++++ b/packages/desktop-runner/package-lock.json
+@@ -1,12 +1,12 @@
+ {
+   "name": "pi-coffee-desktop-runner",
+-  "version": "0.3.1",
++  "version": "0.4.0",
+   "lockfileVersion": 3,
+   "requires": true,
+   "packages": {
+     "": {
+       "name": "pi-coffee-desktop-runner",
+-      "version": "0.3.1",
++      "version": "0.4.0",
+       "dependencies": {
+         "ws": "8.21.3"
+       },
+diff --git a/packages/desktop-runner/package.json b/packages/desktop-runner/package.json
+index 5ccb8d1..4ceb49b 100644
+--- a/packages/desktop-runner/package.json
++++ b/packages/desktop-runner/package.json
+@@ -1,12 +1,12 @@
+ {
+   "name": "pi-coffee-desktop-runner",
+-  "version": "0.3.1",
++  "version": "0.4.0",
+   "description": "PI Coffee device-side desktop assistant for authorized Coffee sessions",
+   "type": "module",
+   "engines": { "node": ">=22.19.0" },
+   "bin": { "coffee-desktop": "./device.mjs" },
+   "exports": { ".": "./desktop.mjs" },
+-  "files": ["*.mjs", "*.ps1", "*.cs", "CoffeeGraphics.dll", "THIRD-PARTY.md", "README.md", "CHANGELOG.md"],
++  "files": ["*.mjs", "*.ps1", "*.cs", "Nefarius.ViGEm.Client.dll", "CoffeeGraphics.dll", "THIRD-PARTY.md", "README.md", "CHANGELOG.md"],
+   "scripts": { "build": "node --check device.mjs", "check": "npm run build && node --test test/*.test.mjs" },
+   "dependencies": { "ws": "8.21.3" }
+ }
+diff --git a/packages/desktop-runner/windows.mjs b/packages/desktop-runner/windows.mjs
+index 12a19a4..a40ed4f 100644
+--- a/packages/desktop-runner/windows.mjs
++++ b/packages/desktop-runner/windows.mjs
+@@ -1,3 +1,4 @@
++import {WindowsPads} from './pads.mjs';
+ import {spawn} from 'node:child_process';
+ import {createInterface} from 'node:readline';
+ import {fileURLToPath} from 'node:url';
+@@ -12,12 +13,13 @@ export function powershell(script,args,options={}) {
+ 
+ export function windowsDriver(handle,onExit,{capture="auto",game=false}={}){
+   if(!/^[1-9][0-9]{0,15}$/.test(handle))throw Error('Select a window');
++  const pads=new WindowsPads(()=>powershell("gamepad.ps1",[]));
+   const child=powershell('windows.ps1',['-Window',handle,'-CaptureMode',capture,...(game?['-Game']:[])]);
+   if(onExit)child.once('close',onExit);
+   const lines=createInterface({input:child.stdout,crlfDelay:Infinity})[Symbol.asyncIterator]();
+   child.stdin.on('error',()=>child.kill());
+   child.on('error',()=>child.kill());
+-  const close=()=>{child.stdin.end();child.kill();};
++  const close=()=>{driver.pads?.stop();child.stdin.end();child.kill();};
+   let tail=Promise.resolve();
+   function issue(command,signal){
+     const next=tail.then(()=>exchange(command,signal));
+@@ -41,8 +43,9 @@ export function windowsDriver(handle,onExit,{capture="auto",game=false}={}){
+       clearTimeout(timer);
+     }
+   }
+-  return {
+-    reset(){if(!child.killed)void issue({method:'reset'}).catch(close);},
++  const driver={
++    pads,handle,
++    reset(){this.pads?.stop();if(!child.killed)void issue({method:'reset'}).catch(close);},
+     game,
+     async gameState(signal){return (await issue({method:'gameState'},signal)).game;},
+     async pulse({key,durationMs},{epoch,seq,scene},signal,dispatched){
+@@ -65,4 +68,5 @@ export function windowsDriver(handle,onExit,{capture="auto",game=false}={}){
+     click:({x,y},{seq},signal)=>issue({method:'click',x,y,seq},signal),
+     close
+   };
++  return driver;
+ }

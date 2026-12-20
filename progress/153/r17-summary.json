@@ -1,0 +1,115 @@
+{
+  "server": {
+    "packages/desktop-runner/agents.ts": "27687052faedca48240e79fd7c601661f1de824cc7b333c46059b9219c0ec5b6",
+    "packages/desktop-runner/console-broker.ts": "31b438b303b362f5e9898ac0826df1e2be5bc635674c373288e11fd16f807782",
+    "packages/desktop-runner/console-service.ts": "a250c26375fa0fcf35fd4761849af28df91a79394fb4b308f6ac6ad9c87fe3db",
+    "packages/desktop-runner/transport.ts": "b55103fb5de49a40d33ac4d56c53448db9d7ddca091b2ebce32a2dad9b2d03e6",
+    "scripts/desktop-check-report.mjs": "3002b6ce227d2627f14b895ca06fc61cf6722530efbac1be4255ca5007a80222",
+    "src/desktop-vm-console.ts": "95c5d74383b33afdaa3b46f131c16c76e877043ee65e8fd3e5c7de2dff4c09e3",
+    "src/host/desktop/job-display.ts": "ddee329868faeec1dd4313ebffdfc9d36cd4b20fb72425410c85225c38e6be2e",
+    "test/desktop-console-restart.test.ts": "a9fd7fb2cadc8dcb72d4ad90a4e45554ba1ad3d2f8a5b2c48b7b8acaf7905d27",
+    "test/desktop-core.test.ts": "3be2dc0c11448c06817d36ee5cabc319ef50273ec1cecf68e37a82d8216e6960",
+    "test/desktop-job-display.test.ts": "cf6e0d2bfb4e993e7df4e14e39d4e7b9b8da4093d9d9b18efc0ea82c3ffb93b7",
+    "test/desktop-pi-continuity.test.ts": "25f94eb54b8b72e07716d62e5d983ec128cac22057f6b6485c72c2d2bd693423",
+    "test/desktop-retained.test.ts": "8dabafdddaf43a7158230bfe62069b0b963ca5e3f6f7077778f84729a46181d4",
+    "test/desktop-ssh.test.ts": "230f5c7d7b2324c49121a5cdf1142291037ebd9908455339fbe5a9af266ff094",
+    "test/windows-desktop-check-report.test.ts": "68c969e23cb389afedf0b04fa3b8d90411d8caee1b87a2c85231c9552793d742"
+  },
+  "platform": "win32",
+  "runtime": "v22.23.5",
+  "runs": [
+    {
+      "id": "all17",
+      "sha256": "db72052c79755c279c5c2193157cd0b60ab13821f7b57597266bdbac725e95aa",
+      "files": 40,
+      "passed": 370,
+      "failed": 35,
+      "skipped": 0
+    },
+    {
+      "id": "r17sshred",
+      "sha256": "40ef076b8bf62b35c6aa86d328c81203ee7571606c3401ad7c74bcfbabcdc46f",
+      "files": 1,
+      "passed": 90,
+      "failed": 1,
+      "skipped": 0
+    },
+    {
+      "id": "r17red3",
+      "sha256": "70292bb9f641023e7f9cdbbcb8d090766b7124d41b1956d9f72b3b3a2f4008d2",
+      "files": 2,
+      "passed": 6,
+      "failed": 5,
+      "skipped": 0
+    },
+    {
+      "id": "r17red4",
+      "sha256": "0f9db8f3eaa0107eaaa52aa938d88433abf84a6ccf00f80ac6ab2f92bf97d20f",
+      "files": 1,
+      "passed": 1,
+      "failed": 5,
+      "skipped": 0
+    },
+    {
+      "id": "green17d",
+      "sha256": "7207190df0b0e0206a79db56f5eae37f838e53aa8400ebbe46c31f78c4b98f71",
+      "files": 8,
+      "passed": 95,
+      "failed": 0,
+      "skipped": 0
+    },
+    {
+      "id": "green17b",
+      "sha256": "c5ca62afdda1b62c198d45251e75d051518bd214a9db006c8ef7576beccf17f3",
+      "files": 2,
+      "passed": 95,
+      "failed": 2,
+      "skipped": 0
+    },
+    {
+      "id": "core4",
+      "sha256": "c3cddd541abadb517fc17adfb5eff70bd843b7caf61700876cbd55a129eb48e1",
+      "files": 1,
+      "passed": 33,
+      "failed": 0,
+      "skipped": 0
+    },
+    {
+      "id": "oldcli17",
+      "sha256": "77352d9b7cfd0d03b2288ec670028f07b96a11b1e6d357351478f16836ce264d",
+      "files": 1,
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0
+    },
+    {
+      "id": "handoff-red/journal",
+      "sha256": "2e2f2abe47288696a43ed47da0a41578e390a7e111caab8c52175d908d273758",
+      "files": 1,
+      "passed": 1,
+      "failed": 2,
+      "skipped": 0
+    },
+    {
+      "id": "handoff-green/journal",
+      "sha256": "b74b9f1bc3b54baff8b8224616a0ae68126a2ab03cd64dc08401b3cb62f4b2ba",
+      "files": 1,
+      "passed": 3,
+      "failed": 0,
+      "skipped": 0
+    },
+    {
+      "id": "server-c9/pi9",
+      "sha256": "6e150c0baf2da7b9af6cb07eaac6d62fad9150c65e57636755b6658ddf488227",
+      "files": 2,
+      "passed": 7,
+      "failed": 0,
+      "skipped": 0
+    }
+  ],
+  "installed": [
+    "0.2.0-experimental.8",
+    "0.2.0-experimental.9"
+  ],
+  "package": "695f3f8a974ac5c8b1693f5a4ab58e13529e03c2ca60df193549748fba0d0a81"
+}

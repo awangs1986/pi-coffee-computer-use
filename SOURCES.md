@@ -1,0 +1,42 @@
+# 源码定位与还原
+
+交接包保留三个候选各自相对于基线的全部差异文件，以及理解桌面链路需要的既有文件。全部采用原始路径和字节。每棵树都可用原仓的固定基线还原。没有把两个 Pi 分支拼成一个不存在的发布版本。
+
+| 目录 | 对应原仓 | 固定基线 | 候选 | 已收录 | 相对基线新增或修改 |
+|---|---|---|---|---:|---:|
+| [Server](sources/server/) | [pi-coffee-server](http://gitea/awangs/pi-coffee-server) | 94a3a6c | a20f055 | 225 | 173 |
+| [Windows 助手](sources/device/packages/desktop-runner/) | [pi-coffee](http://gitea/awangs/pi-coffee) | f7b9486 | fdaa936 | 71 | 59 |
+| [Pi Handoff](sources/handoff/packages/context-handoff/) | [pi-coffee](http://gitea/awangs/pi-coffee) | b207aee | 87f1b09 | 71 | 10 |
+
+[完整提交、基线及树标识](provenance/sources.json) · [Server 文件](provenance/server.tsv) · [设备文件](provenance/device.tsv) · [Pi 文件](provenance/handoff.tsv)。Server 两端主线一致。Pi 的 Gitea 主线比 GitHub 主线多 166 个提交。设备候选沿用 Gitea 祖先，手动交接分支沿用 GitHub 祖先并单独对齐原 Server 固定的插件源码。这里交接工作成果，保留原仓所有权、依赖和发布流程。
+
+## 按问题找代码
+
+| 现场 | 首先查看 |
+|---|---|
+| Codex 看不到工具，审批未到达 | [Codex 接入](sources/server/src/host/codex/desktop.ts) · [审批](sources/server/src/host/codex/coffee-approvals.ts) · [Registry](sources/server/src/host/tool-registry/) |
+| Pi 工具发现、交接、恢复 | [Pi 扩展](sources/server/src/host/pi-environment-extension.ts) · [适配器](sources/server/src/host/pi-adapter.ts) · [交接日志](sources/handoff/packages/context-handoff/src/plugin/journal.ts) |
+| SSHME 与 Work 目标混用 | [路由](sources/server/src/host/desktop/routing.ts) · [Runner](sources/server/src/host/runners.ts) · [SSH 通道](sources/server/src/host/runner-ssh.ts) |
+| 预检、助手投送、版本绑定 | [Host 桌面目录](sources/server/src/host/desktop/) · [传输](sources/server/src/host/transfer.ts) · [注册组件与固定包](sources/server/packages/desktop-runner/) |
+| 锁屏后未接续 | [传输选择](sources/server/packages/desktop-runner/transport.ts) · [作业许可](sources/server/packages/desktop-runner/dedicated.ts) · [IPC](sources/server/packages/desktop-runner/console-broker.ts) · [服务](sources/server/src/desktop-vm-console.ts) · [启动与归还](sources/server/src/host/desktop/job-display.ts) |
+| 权限、回执、防重、回退 | [操作记录](sources/server/packages/desktop-runner/operations.ts) · [提供方](sources/server/src/host/tool-registry/providers/hcu.ts) · [Web](sources/server/public/desktop.js) |
+| 窗口、控件、OCR、视觉、DX、游戏 | [设备入口](sources/device/packages/desktop-runner/README.md) · [主执行器](sources/device/packages/desktop-runner/omp-session.mjs) · [备用](sources/device/packages/desktop-runner/hcu-driver.mjs) · [第三方归属](sources/device/packages/desktop-runner/THIRD-PARTY.md) |
+| 回归和评分 | [Server 用例](sources/server/test/) · [助手用例](sources/device/packages/desktop-runner/test/) · [独立评分](sources/server/scripts/desktop-score.mjs) · [专项汇总](sources/server/scripts/desktop-check-report.mjs) |
+
+## 还原完整源码树
+
+克隆本仓后从根目录执行以下命令。只需要 Git、Python 3 和原仓主线读取权限。脚本使用固定提交和原始文件标识，分别在临时克隆中计算 Git 树，一致后才导出至全新目录。它不会写回原仓，导出目录没有 Git 历史。可用 `--mirror` 指向有同一祖先的可信原仓镜像。不要把口令放进命令。两套 Pi 输出不能相互覆盖。
+
+```sh
+python3 tools/materialize.py server ../coffee-server-a20f055
+python3 tools/materialize.py device ../coffee-device-fdaa936
+python3 tools/materialize.py handoff ../coffee-handoff-87f1b09
+```
+
+直接浏览无需还原。完整构建和运行需要原仓声明的依赖、对应平台、独立测试环境及另行配置的授权。未提供个人登录、运行配置、浏览器状态、原始模型响应、生产环境或大体积外部运行时。历史文档中的相对路径基于当时的仓库或交付目录，主入口以本仓索引为准。
+
+## 同名候选的区别
+
+- 本轮验证的 [0.2.0-experimental.9](artifacts/context-handoff-0.2.0-experimental.9.tgz) 来自 408f45d，最终提交 87f1b09 只改测试。SHA-256 为 `695f3f8a974ac5c8b1693f5a4ab58e13529e03c2ca60df193549748fba0d0a81`。
+- 12 月 18 日旧候选 3d0cd68 的同名归档 SHA-256 为 `2a5f864a3cd7495caa506379e063eae41e232d43e57a6deacd0f91e48dfd5807`。只保留其[相对 3d61b42 的源码差异](archive/previous-handoff/3d0cd68.patch)供比较。两者都不能用版本号单独识别。正式发布前核对两份实现并使用未占用的不可变版本，禁止覆盖既有制品。
+- Server 的原始清单仍固定 experimental.8。本仓没有替换依赖，未创建发行版。

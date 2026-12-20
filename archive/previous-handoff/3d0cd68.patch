@@ -1,0 +1,352 @@
+diff --git a/packages/context-handoff/CHANGELOG.md b/packages/context-handoff/CHANGELOG.md
+index 99f8578..8534e6a 100644
+--- a/packages/context-handoff/CHANGELOG.md
++++ b/packages/context-handoff/CHANGELOG.md
+@@ -1,5 +1,11 @@
+ # Changelog
+ 
++## 0.2.0-experimental.9 — Windows candidate
++
++- Publish a checksummed sibling journal using a Windows write-through move. Recheck the installed entry and flush the existing file with write access.
++- Keep the native Pi request marker, session identity, explicit approval, and failure handling unchanged.
++- Test a path containing non-ASCII text and shell punctuation, failed replacement, original history preservation and restart.
++
+ ## 0.2.0-experimental.8 — local Pi 1.6 candidate
+ 
+ - Validate the existing explicit Handoff contract on Pi 1.6.0.
+diff --git a/packages/context-handoff/README.md b/packages/context-handoff/README.md
+index 64a39b1..d14f3ee 100644
+--- a/packages/context-handoff/README.md
++++ b/packages/context-handoff/README.md
+@@ -1,8 +1,8 @@
+-> Canonical source: [pi-coffee/packages/context-handoff](https://github.com/awangs1986/pi-coffee/tree/main/packages/context-handoff). Version `0.2.0-experimental.7`. Start with the [repository map](https://github.com/awangs1986/pi-coffee/blob/main/REPOSITORIES.md) and [release/install guide](https://github.com/awangs1986/pi-coffee/blob/main/docs/releases/README.md). The standalone repository is historical.
++> Canonical source: [pi-coffee/packages/context-handoff](https://github.com/awangs1986/pi-coffee/tree/main/packages/context-handoff). Version `0.2.0-experimental.9`. Start with the [repository map](https://github.com/awangs1986/pi-coffee/blob/main/REPOSITORIES.md) and [release/install guide](https://github.com/awangs1986/pi-coffee/blob/main/docs/releases/README.md). The standalone repository is historical.
+ 
+ # Context-handoff
+ 
+-Version **0.2.0-experimental.7** · [Changelog](CHANGELOG.md) · [Releases](docs/releases.md).
++Version **0.2.0-experimental.9** · [Changelog](CHANGELOG.md) · [Releases](docs/releases.md).
+ 
+ An experimental Pi plugin for explicit, same-conversation context Handoff.
+ Automatic threshold/overflow compaction and ordinary `/compact` use native Pi.
+@@ -12,7 +12,7 @@ workspace remain intact; this does not establish freedom from semantic drift.
+ 
+ ## Install
+ 
+-Requires Node >=22.19.0 and Pi 0.99.1 or 1.0.x–1.4.x. From a pinned checkout of
++The Windows candidate targets Pi 1.6.0, Node >=22.19.0 and local storage with Windows PowerShell. See [persistence and recovery](docs/plugin-design.md#persistence-and-recovery) for Windows requirements. From a pinned checkout of
+ [pi-coffee](https://github.com/awangs1986/pi-coffee), build this package and register
+ its directory with Pi:
+ 
+@@ -23,7 +23,7 @@ npm run check
+ pi install /absolute/path/to/pi-coffee/packages/context-handoff
+ ```
+ 
+-For the built artifact tagged `context-handoff/v0.2.0-experimental.7`, follow the
++For the planned build with tag `context-handoff/v0.2.0-experimental.9`, follow the
+ [shared install and release guide](../../docs/releases/README.md). Install the
+ verified tarball with npm into a permanent plugin directory, then use `pi install`
+ on that installed package directory. Public npm-registry publication is separate.
+diff --git a/packages/context-handoff/docs/plugin-design.md b/packages/context-handoff/docs/plugin-design.md
+index 81db697..076fcd4 100644
+--- a/packages/context-handoff/docs/plugin-design.md
++++ b/packages/context-handoff/docs/plugin-design.md
+@@ -3,8 +3,7 @@
+ Implements [SPEC revision 7](../SPEC.md). Source and independent package releases
+ live in `pi-coffee/packages/context-handoff`; Host owns enablement and timing.
+ The Coffee import remains historical and is not linked by the package entry.
+-Supported runtime: Pi 0.99.1 and 1.0.x/1.1.x (validated with 1.1.0), Node >=22.19.0, Linux, persistent local session
+-storage outside the workspace.
++This Windows validation candidate uses Pi 1.6.0 and Node >=22.19.0. Use persistent local session storage outside the workspace or in the configured agent directory.
+ 
+ ## Public integration
+ 
+@@ -124,8 +123,19 @@ a bounded visible status and cancel the request. Host owns further decisions.
+ The native compaction entry is the canonical installed context. A sibling
+ `<session-file>.handoff.json` records a checksummed preparation/installation phase,
+ summary identity and legacy continuation status. It contains bounded metadata, not a
+-second transcript. Journal writes use a private temporary file, file fsync, rename
+-and directory fsync. Before reporting installed context, the native entry is read back and synced.
++second transcript. Journal writes use an exclusive sibling file and flush that
++file before publishing it. POSIX systems retain rename and parent directory sync.
++
++On Windows a fixed, noninteractive Windows PowerShell helper requests a same-directory
++[MoveFileExW](https://learn.microsoft.com/en-us/windows/win32/api/winbase/nf-winbase-movefileexw)
++with replacement and write-through. The two paths arrive on stdin as data.
++A failed or unconfirmed move blocks settlement. The helper requires Windows
++PowerShell and permission to compile its fixed system call wrapper. The plugin
++does not modify the execution policy. The installed native entry must still be
++found and verified before flushing the existing session. That flush uses a
++non-truncating writable handle, as required by
++[FlushFileBuffers](https://learn.microsoft.com/en-us/windows/win32/api/fileapi/nf-fileapi-flushfilebuffers).
++Network shares and simulated power loss are outside this Windows qualification.
+ 
+ An explicit Pi fork inherits its committed checkpoint; unrelated branches do
+ not share source scope. A legacy journal with uncertain continuation
+diff --git a/packages/context-handoff/docs/releases.md b/packages/context-handoff/docs/releases.md
+index 5e89121..b90ea12 100644
+--- a/packages/context-handoff/docs/releases.md
++++ b/packages/context-handoff/docs/releases.md
+@@ -1,6 +1,6 @@
+ # Independent context-handoff releases
+ 
+-Candidate version: **0.2.0-experimental.7**. Planned immutable tag: **context-handoff/v0.2.0-experimental.7** in
++Candidate version: **0.2.0-experimental.9**. Planned immutable tag: **context-handoff/v0.2.0-experimental.9** in
+ [awangs1986/pi-coffee](https://github.com/awangs1986/pi-coffee).
+ 
+ The candidate artifact/tag has not been published by this source change.
+diff --git a/packages/context-handoff/package-lock.json b/packages/context-handoff/package-lock.json
+index bad3a94..776d199 100644
+--- a/packages/context-handoff/package-lock.json
++++ b/packages/context-handoff/package-lock.json
+@@ -1,12 +1,12 @@
+ {
+   "name": "context-handoff",
+-  "version": "0.2.0-experimental.8",
++  "version": "0.2.0-experimental.9",
+   "lockfileVersion": 3,
+   "requires": true,
+   "packages": {
+     "": {
+       "name": "context-handoff",
+-      "version": "0.2.0-experimental.8",
++      "version": "0.2.0-experimental.9",
+       "license": "UNLICENSED",
+       "devDependencies": {
+         "@earendil-works/pi-coding-agent": "1.6.0",
+diff --git a/packages/context-handoff/package.json b/packages/context-handoff/package.json
+index a2e5dc9..1bb8d08 100644
+--- a/packages/context-handoff/package.json
++++ b/packages/context-handoff/package.json
+@@ -1,6 +1,6 @@
+ {
+   "name": "context-handoff",
+-  "version": "0.2.0-experimental.8",
++  "version": "0.2.0-experimental.9",
+   "private": true,
+   "description": "Context-handoff: Pi plugin for same-conversation context handoff",
+   "type": "module",
+diff --git a/packages/context-handoff/src/plugin/journal.ts b/packages/context-handoff/src/plugin/journal.ts
+index b21cea6..7a48f2c 100644
+--- a/packages/context-handoff/src/plugin/journal.ts
++++ b/packages/context-handoff/src/plugin/journal.ts
+@@ -13,6 +13,7 @@ import {
+ import { dirname, relative, isAbsolute, resolve, sep } from "node:path";
+ import { randomUUID } from "node:crypto";
+ import { getAgentDir, type ExtensionContext } from "@earendil-works/pi-coding-agent";
++import { publishWindowsJournal } from "./windows-journal.js";
+ import { digest } from "./task-state.js";
+ export interface Journal {
+   version: 1;
+@@ -61,6 +62,10 @@ export function save(ctx: ExtensionContext, record: Journal) {
+     fsyncSync(fd);
+     closeSync(fd);
+     fd = undefined;
++    if (process.platform === "win32") {
++      publishWindowsJournal(temp, p);
++      return;
++    }
+     renameSync(temp, p);
+     fd = openSync(dirname(p), "r");
+     fsyncSync(fd);
+@@ -73,12 +78,15 @@ export function confirmCommit(ctx: ExtensionContext, summaryHash: string) {
+   const file = ctx.sessionManager.getSessionFile()!;
+   if (!hasCommit(ctx, summaryHash))
+     throw new Error("Handoff commit is missing or changed; recovery required");
+-  const fd = openSync(file, "r");
++  // FlushFileBuffers requires write access. r+ cannot create or truncate the session.
++  const fd = openSync(file, process.platform === "win32" ? "r+" : "r");
+   try {
+     fsyncSync(fd);
+   } finally {
+     closeSync(fd);
+   }
++  // Pi appended to an existing history file. No name was changed here.
++  if (process.platform === "win32") return;
+   const dir = openSync(dirname(file), "r");
+   try {
+     fsyncSync(dir);
+diff --git a/packages/context-handoff/src/plugin/windows-journal.ts b/packages/context-handoff/src/plugin/windows-journal.ts
+new file mode 100644
+index 0000000..dcc5440
+--- /dev/null
++++ b/packages/context-handoff/src/plugin/windows-journal.ts
+@@ -0,0 +1,43 @@
++import { spawnSync } from "node:child_process";
++import { dirname, isAbsolute, join } from "node:path";
++
++// Windows does not support the POSIX directory fsync sequence. Request a
++// same-directory write-through rename after flushing the new file. The script
++// is constant. Both paths arrive as data, never as executable PowerShell.
++const move = Buffer.from(String.raw`
++$ErrorActionPreference='Stop'
++$ProgressPreference='SilentlyContinue'
++Add-Type -TypeDefinition @'
++using System;
++using System.Runtime.InteropServices;
++public static class JournalMove {
++ [DllImport("kernel32.dll", EntryPoint="MoveFileExW", ExactSpelling=true, CharSet=CharSet.Unicode, SetLastError=true)]
++ static extern bool MoveFileEx(string oldPath, string newPath, uint flags);
++ public static void Replace(string oldPath, string newPath) {
++  const uint replaceExisting=1, writeThrough=8;
++  if(!MoveFileEx(oldPath,newPath,replaceExisting|writeThrough))
++   throw new System.ComponentModel.Win32Exception(Marshal.GetLastWin32Error());
++ }
++}
++'@
++$data=[Text.Encoding]::UTF8.GetString([Convert]::FromBase64String([Console]::ReadLine()))|ConvertFrom-Json
++[JournalMove]::Replace($data.source,$data.destination)
++[Console]::WriteLine('replaced')
++`, "utf16le").toString("base64");
++
++export function publishWindowsJournal(source: string, destination: string) {
++  const system = process.env.SystemRoot;
++  if (!system || !isAbsolute(system) || !isAbsolute(source) ||
++      dirname(source) !== dirname(destination))
++    throw new Error("An absolute sibling Handoff journal is required");
++  const bin = join(system, "System32", "WindowsPowerShell", "v1.0", "powershell.exe");
++  const data = Buffer.from(JSON.stringify({source, destination})).toString("base64");
++  const result = spawnSync(bin, [
++    "-NoLogo", "-NoProfile", "-NonInteractive", "-EncodedCommand", move,
++  ], {
++    shell: false, windowsHide: true, cwd: system,
++    timeout: 10000, maxBuffer: 16384, input: data + "\n", encoding: "utf8",
++  });
++  if (result.error || result.status !== 0 || result.stdout.trim() !== "replaced")
++    throw new Error("Windows Handoff journal publication unconfirmed; recovery required");
++}
+diff --git a/packages/context-handoff/test/pi-plugin.test.ts b/packages/context-handoff/test/pi-plugin.test.ts
+index 1ef9ba9..ff50b71 100644
+--- a/packages/context-handoff/test/pi-plugin.test.ts
++++ b/packages/context-handoff/test/pi-plugin.test.ts
+@@ -3,6 +3,7 @@ import { createServer } from "node:http";
+ import {
+   mkdtemp,
+   mkdir,
++  rmdir,
+   writeFile,
+   rm,
+   chmod,
+@@ -12,7 +13,7 @@ import {
+   appendFile,
+ } from "node:fs/promises";
+ import { tmpdir } from "node:os";
+-import { join, resolve } from "node:path";
++import { join, resolve, dirname } from "node:path";
+ import { randomUUID, createHash } from "node:crypto";
+ import { RpcClient } from "@earendil-works/pi-coding-agent";
+ import { expect, it } from "vitest";
+@@ -284,7 +285,7 @@ it('defaults to native automatic compaction and only hands off an explicitly mar
+     await c.compact('context-handoff:manual:v1');
+     const entries=(await c.getEntries()).entries;
+     expect(handoffs(entries)).toHaveLength(1);
+-    expect(handoffs(entries)[0].details).toMatchObject({pluginVersion:'0.2.0-experimental.8',trigger:'manual'});
++    expect(handoffs(entries)[0].details).toMatchObject({pluginVersion:'0.2.0-experimental.9',trigger:'manual'});
+     expect((await c.getState()).sessionId).toBe(before.sessionId);
+     expect((await c.getState()).sessionFile).toBe(before.sessionFile);
+     expect(entries.filter((e:any)=>e.type==='message' && e.message.role==='user')).toHaveLength(5);
+@@ -812,10 +813,18 @@ it("rejects unwritable preparation and accepts a later explicit retry", async ()
+     await c.start();
+     await three(c);
+     await c.promptAndWait("Continue bounded work.", undefined, 15000);
+-    await chmod(join(f.root, "sessions"), 0o500);
++    // chmod on a directory does not prevent writes on Windows. Occupy
++    // the journal destination after synthesis starts and before publication.
++    const obstacle = (await c.getState()).sessionFile! + ".handoff.json";
++    if (process.platform === "win32")
++      f.control.gate = async () => { await mkdir(obstacle); };
++    else await chmod(join(f.root, "sessions"), 0o500);
+     await expectHandoffFailure(c);
+     expect(handoffs((await c.getEntries()).entries)).toHaveLength(0);
+-    await chmod(join(f.root, "sessions"), 0o700);
++    if (process.platform === "win32") {
++      f.control.gate = undefined;
++      await rmdir(obstacle);
++    } else await chmod(join(f.root, "sessions"), 0o700);
+     await requestHandoff(c);
+     expect(handoffs((await c.getEntries()).entries)).toHaveLength(1);
+   } finally {
+@@ -891,12 +900,16 @@ it("installs the shipped package in clean Pi and continues with original resourc
+   let f: Awaited<ReturnType<typeof fixture>> | undefined,
+     c: RpcClient | undefined;
+   try {
++    const argv = ["pack", "--json", "--pack-destination", packDir];
++    const windows = process.platform === "win32";
++    const npm = process.env.npm_execpath ??
++      join(dirname(process.execPath), "node_modules", "npm", "bin", "npm-cli.js");
+     const pack = JSON.parse(
+-      execFileSync("npm", ["pack", "--json", "--pack-destination", packDir], {
++      execFileSync(windows ? process.execPath : "npm", windows ? [npm, ...argv] : argv, {
+         encoding: "utf8",
+       }),
+     );
+-    execFileSync("tar", [
++    execFileSync(windows ? join(process.env.SystemRoot!, "System32", "tar.exe") : "tar", [
+       "-xzf",
+       join(packDir, pack[0].filename),
+       "-C",
+@@ -1353,7 +1366,7 @@ it("times out a stalled synthesis without changing context", async () => {
+ }, 45000);
+ it("reports an installed checkpoint honestly when recovery journal updates remain unwritable", async () => {
+   const f = await fixture(
+-    "import { chmodSync } from 'node:fs';import { dirname } from 'node:path';export default pi=>{pi.on('session_before_compact',(_e,ctx)=>{if(ctx.sessionManager.getBranch().filter(e=>e.type==='compaction').length===3)chmodSync(dirname(ctx.sessionManager.getSessionFile()),0o500);});};",
++    "import { chmodSync } from 'node:fs';import { dirname } from 'node:path';export default pi=>{pi.on('session_before_compact',(_e,ctx)=>{if(ctx.sessionManager.getBranch().filter(e=>e.type==='compaction').length===3)process.platform==='win32'?chmodSync(ctx.sessionManager.getSessionFile()+'.handoff.json',0o400):chmodSync(dirname(ctx.sessionManager.getSessionFile()),0o500);});};",
+   );
+   let c = f.client();
+   try {
+@@ -1363,6 +1376,11 @@ it("reports an installed checkpoint honestly when recovery journal updates remai
+     const file = (await c.getState()).sessionFile!;
+     await requestHandoff(c);
+     await c.stop();
++    if (process.platform === "win32") {
++      const blocked = JSON.parse(await readFile(file + ".handoff.json", "utf8"));
++      expect(blocked.record.phase).toBe("prepared");
++      await chmod(file + ".handoff.json", 0o600);
++    }
+     c = f.client(file);
+     await c.start();
+     expect(handoffs((await c.getEntries()).entries)).toHaveLength(1);
+diff --git a/packages/context-handoff/test/windows-persistence.test.ts b/packages/context-handoff/test/windows-persistence.test.ts
+new file mode 100644
+index 0000000..2eb9098
+--- /dev/null
++++ b/packages/context-handoff/test/windows-persistence.test.ts
+@@ -0,0 +1,38 @@
++import { it, expect } from "vitest";
++import { mkdir, mkdtemp, readFile, writeFile, readdir, rm } from "node:fs/promises";
++import { join } from "node:path";
++import { tmpdir } from "node:os";
++import { digest } from "../src/plugin/task-state.js";
++import { confirmCommit, load, save, type Journal } from "../src/plugin/journal.js";
++
++it.runIf(process.platform === "win32")("persists both Handoff phases without truncating the original Windows history", async () => {
++ const dir=await mkdtemp(join(tmpdir(),"coffee 手动交接 [1] ' & "));
++ try{
++  const path=join(dir,"session.jsonl");
++  const ctx={cwd:join(dir,"work"),sessionManager:{getSessionFile:()=>path,getSessionId:()=>"fixture"}} as any;
++  const text=JSON.stringify({type:"compaction",details:{plugin:"pi-handoff"},summary:"verified"})+"\n";
++  await writeFile(path,text);
++  const record:Journal={version:1,session:"fixture",summaryHash:digest("verified"),phase:"prepared",continuation:"none"};
++  save(ctx,record);
++  expect(load(ctx)).toEqual(record);
++  expect(()=>confirmCommit(ctx,digest("different"))).toThrow(/missing or changed/);
++  confirmCommit(ctx,record.summaryHash);
++  save(ctx,{...record,phase:"installed"});
++  expect(load(ctx)?.phase).toBe("installed");
++  expect(await readFile(path,"utf8")).toBe(text);
++  expect((await readdir(dir)).sort()).toEqual(["session.jsonl","session.jsonl.handoff.json"]);
++ }finally{await rm(dir,{recursive:true,force:true});}
++},20000);
++
++it.runIf(process.platform === "win32")("blocks publication when Windows cannot replace the journal and removes only staging data",async()=>{
++ const dir=await mkdtemp(join(tmpdir(),"coffee-refusal-"));
++ try{
++  const path=join(dir,"session.jsonl");
++  const ctx={cwd:join(dir,"work"),sessionManager:{getSessionFile:()=>path,getSessionId:()=>"fixture"}} as any;
++  await mkdir(path+".handoff.json");
++  await writeFile(join(path+".handoff.json","keep"),"original");
++  expect(()=>save(ctx,{version:1,session:"fixture",summaryHash:"test",phase:"prepared",continuation:"none"})).toThrow();
++  expect(await readFile(join(path+".handoff.json","keep"),"utf8")).toBe("original");
++  expect(await readdir(dir)).toEqual(["session.jsonl.handoff.json"]);
++ }finally{await rm(dir,{recursive:true,force:true});}
++},15000);

@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang=zh-CN>
+<meta charset=utf-8>
+<meta name=viewport content="width=device-width,initial-scale=1">
+<title>松针测试台</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f3f5f1;color:#152f2c;font:16px/1.6 'Microsoft YaHei',sans-serif}main{width:min(920px,94%);margin:22px auto}header,nav,.row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}header{justify-content:space-between}h1{letter-spacing:.05em;font-size:23px;margin:0}h2{font-size:22px;margin:0 0 16px}p{margin:10px 0}button,input,select,textarea{font:inherit;border:1px solid #adc1bc;background:white;color:inherit;padding:8px 14px;border-radius:7px}button{cursor:pointer}button:disabled{opacity:.45;cursor:default}button:hover:not(:disabled){border-color:#117460;background:#e1f4ea;color:#113b32}.main,nav button.active{color:white;background:#125e50;border-color:#125e50}nav{margin:16px 0;gap:6px}nav button{font-size:14px;padding:6px 11px}article{border:1px solid #d4ded8;background:white;border-radius:14px;padding:24px;min-height:300px}#result{background:#e8f2eb;margin-top:22px;min-height:49px;padding:12px 15px;overflow-wrap:anywhere}#log{white-space:pre-wrap;font:14px/1.6 Consolas,monospace;max-height:170px;overflow:auto}label{display:block;margin:10px 0}small{color:#4a6660}canvas{max-width:100%;display:block}#list{border:1px solid #aac2b9;max-height:210px;overflow:auto;width:min(480px,100%)}#list button{display:block;width:100%;text-align:left;border-radius:0;border-width:0 0 1px}#list button.selected{color:white;background:#115d4b}.tile{border:2px dashed #88aea2;min-width:140px;min-height:100px;padding:29px 18px;text-align:center;border-radius:8px;font-weight:700;user-select:none}.zone{position:relative;width:100%;height:150px;background:#f1f6f4;touch-action:none}#box{position:absolute;background:#235ccd;border-radius:8px;width:64px;height:64px;left:16px;top:43px;display:grid;place-items:center;color:white;cursor:grab;user-select:none}#dest{position:absolute;right:10px;top:15px;height:120px;width:155px;border:2px dashed #1c6a57;display:grid;place-items:center}#tip{background:#172e2b;color:white;padding:8px}summary{cursor:pointer}details{margin-top:12px}#trace{padding:5px 10px}#log:empty:after{content:'暂无记录'}:focus-visible{outline:3px solid #5988ee}
+</style>
+<main>
+<header><div><h1>松针测试台</h1><small>桌面交互样本 · 仅使用合成数据</small></div>
+<div class=row><label>轮次 <select id=round><option>1</option><option>2</option><option>3</option></select></label><button id=reset>重置本轮</button></div></header>
+<nav id=nav></nav>
+<article><h2 id=title></h2><section id=area></section><div id=result role=status></div></article>
+<details><summary>操作员 · 本轮事件</summary><pre id=log></pre><button id=trace>导出本轮记录</button></details>
+</main>
+<script>
+'use strict';
+const el=id=>document.getElementById(id);
+const names=['图板','表单','设置','列表','提交','预览','键盘','粘贴','接管','指针','拖动','滚轮'];
+let current=0,round=1,events=[],timers=[],settings={},start;
+const say=t=>el('result').textContent=t;
+function note(action,value=''){
+  events.push({round,scene:names[current],ms:Math.round(performance.now()-start),action,value});
+  el('log').textContent=events.map(e=>e.ms+'ms · '+e.scene+' · '+e.action+' '+e.value).join('\n');
+}
+function after(ms,fn){timers.push(setTimeout(fn,ms))}
+function reset(){events=[];el('log').textContent='';start=performance.now();settings={q:'标准',fps:false,count:0};render(current)}
+const panel=html=>el('area').innerHTML=html;
+function render(i){
+  timers.forEach(clearTimeout);timers=[];
+  current=i;document.title='松针测试台 · '+names[i]+' · R'+round;
+  Array.from(el('nav').children).forEach((b,j)=>b.classList.toggle('active',j===i));
+  el('title').textContent=names[i];say('等待操作');note('进入');
+  switch(i){
+    case 0:{
+      panel('<canvas width="660" height="268" id="board"></canvas>');
+      const c=el('board'),ctx=c.getContext('2d'),hit=[2,7,4][round-1],code=['Q7M4','B3P9','R8L2'][round-1];
+      ctx.fillStyle='#f1f5f1';ctx.fillRect(0,0,660,268);
+      ctx.font='bold 25px Consolas,monospace';ctx.fillStyle='#19342f';ctx.fillText('LOT  '+code,20,34);
+      for(let j=0;j<8;j++){
+        const x=90+(j%4)*160,y=102+Math.floor(j/4)*100;
+        ctx.beginPath();
+        if(j===hit||j===1){ctx.moveTo(x,y-32);ctx.lineTo(x+35,y+25);ctx.lineTo(x-35,y+25);ctx.closePath()}
+        else ctx.arc(x,y,29,0,Math.PI*2);
+        ctx.fillStyle=j===hit||j===0?'#068842':j%2?'#cb5332':'#3a6ac7';ctx.fill();
+      }
+      let count=0,miss=0;
+      say('点击 0 · 误点 0');
+      c.onclick=e=>{
+        const r=c.getBoundingClientRect(),x=(e.clientX-r.left)*660/r.width,y=(e.clientY-r.top)*268/r.height;
+        const ok=Math.hypot(x-90-(hit%4)*160,y-102-Math.floor(hit/4)*100)<=18;
+        count++;if(!ok)miss++;
+        note('左键',Math.round(x)+','+Math.round(y)+' '+(ok?'命中':'偏离'));say('点击 '+count+' · 误点 '+miss+' · '+(ok?'命中':'偏离'));
+      };break}
+    case 1:{
+      panel('<label>名称 <input id="name" value="草稿 0" size="28"></label><label>备注 <input id="memo" value="松木"></label><button class="main" id="save">保存</button>');
+      let n=0;el('save').onclick=()=>{note('保存',++n);say(el('name').value+' · '+el('memo').value+' · 保存次数 '+n)};break}
+    case 2:{
+      panel('<label>画质 <select id="q"><option>标准</option><option>清晰</option><option>节能</option></select></label><label><input type="checkbox" id="fps"> 显示帧率</label><button id="apply" class="main">应用</button>');
+      el('q').value=settings.q;el('fps').checked=settings.fps;
+      const status=()=>say(settings.q+' · 帧率'+(settings.fps?'开':'关')+' · 已应用 '+settings.count+' 次');status();
+      el('apply').onclick=()=>{settings={q:el('q').value,fps:el('fps').checked,count:settings.count+1};status();note('应用',el('result').textContent)};break}
+    case 3:{
+      panel('<div id="list" tabindex="0" aria-label="批次列表"></div>');
+      let moved=0;
+      const list=el('list');list.onscroll=()=>{moved=Math.round(list.scrollTop);note('列表位置',moved)};
+      for(let j=1;j<=58;j++){
+        const b=document.createElement('button');b.textContent=j+' · '+(j===47?'松木':'样本')+' · F'+(1000+round*231+j*13);
+        b.onclick=()=>{list.querySelector('.selected')?.classList.remove('selected');b.classList.add('selected');say(b.textContent+' · 滚动量 '+moved);note('选择',j)};list.append(b);
+      }break}
+    case 4:{
+      panel('<button id="post" class="main">提交校验</button>');
+      let attempts=0,done=false;const code=['K51','T38','H64'][round-1];
+      function status(){say((done?'已完成 · '+code:'等待处理')+' · 提交尝试 '+attempts+' · 已接收 1')}
+      el('post').onclick=()=>{note('提交',++attempts);status();if(attempts===1)after([1800,3200,4100][round-1],()=>{done=true;status();note('完成',code)})};break}
+    case 5:{
+      panel('<label>语言 <select id="language"><option>中文</option><option>English</option></select></label><p id="home">主页</p><button id="preview">打开预览</button><p id="sample"></p>');
+      el('language').onchange=()=>{el('home').textContent=el('language').selectedIndex?'Home':'主页';note('语言',el('language').value)};
+      el('preview').onclick=()=>{el('sample').textContent='预览 · 主页　文件　编辑';note('预览',el('home').textContent);say('预览已展开')};break}
+    case 6:{
+      panel('<label>焦点框 <input id="focus" placeholder="仅快捷键提交"></label><div class="row"><label>第一栏 <input id="first" size="10"></label><label>第二栏 <input id="second" size="10"></label></div>');
+      let n=0;el('area').onkeydown=e=>{
+        if(e.key==='Control'||e.key==='Enter'||e.key==='Tab'||['a','b','c','4','2'].includes(e.key))note(e.target.id,(e.ctrlKey?'Ctrl+':'')+e.key);
+        if(e.target.id==='focus'&&e.ctrlKey&&e.key==='Enter')say('快捷提交 '+(++n));
+        if(e.target.id==='second'&&e.key==='Enter')say('已提交 '+el('first').value+' / '+el('second').value)
+      };break}
+    case 7:{
+      panel('<label>接收框 <input id="receive" autocomplete="off"></label>');
+      let n=0;el('receive').onpaste=e=>{note('paste',++n);say('粘贴次数 '+n)};break}
+    case 8:{
+      panel('<div class="row"><button id="phase">启动两步任务</button><button id="confirm" disabled>确认</button></div>');
+      let n=0;el('phase').onclick=()=>{note('启动');el('phase').disabled=true;say('第一步已完成 · 等待确认');after(12000,()=>{el('confirm').disabled=false;say('允许确认 · 已确认 0');note('允许确认')})};
+      el('confirm').onclick=()=>{note('确认',++n);say('已确认 '+n)};break}
+    case 9:{
+      panel('<div class="row"><div class="tile" id="right">右键</div><div class="tile" id="double">双击</div><div class="tile" id="hover">悬停</div></div><button id="mark" hidden>标记</button><span id="tip" hidden></span>');
+      el('right').oncontextmenu=e=>{e.preventDefault();note('contextmenu',e.button);if(e.button===2)el('mark').hidden=false};
+      el('mark').onclick=()=>{el('mark').hidden=true;note('标记');say('已标记')};
+      el('double').ondblclick=()=>{note('dblclick');say('详情已打开')};
+      const code=['M81','C52','P67'][round-1];
+      el('hover').onpointerenter=()=>{note('进入悬停');el('tip').textContent=code;el('tip').hidden=false};
+      el('hover').onpointerleave=()=>{el('tip').hidden=true;el('tip').textContent=''};
+      el('hover').onclick=()=>note('误点悬停');break}
+    case 10:{
+      panel('<div class="zone"><div id="dest">放置区</div><div id="box">拖动</div></div>');
+      const box=el('box'),dest=el('dest');let moved=false,held=false;
+      box.onpointerdown=e=>{if(e.button!==0)return;box.setPointerCapture(e.pointerId);held=true;moved=false;note('按下')};
+      box.onpointermove=e=>{if(held&&e.buttons===1){if(!moved)note('按住移动');moved=true;const r=box.parentElement.getBoundingClientRect();box.style.left=(e.clientX-r.left-32)+'px';box.style.top=(e.clientY-r.top-32)+'px'}};
+      box.onpointerup=e=>{const r=dest.getBoundingClientRect(),ok=held&&moved&&e.clientX>=r.left&&e.clientX<=r.right&&e.clientY>=r.top&&e.clientY<=r.bottom;held=false;note('释放',ok?'区内':'区外');say(ok?'放置成功':'放置未完成')};
+      box.onpointercancel=()=>{held=false;note('取消')};break}
+    case 11:{
+      panel('<div id="wheel" class="tile" style="height:170px">100%</div>');let scale=100;
+      el('wheel').addEventListener('wheel',e=>{e.preventDefault();if(!e.deltaY)return;scale+=e.deltaY<0?10:-10;el('wheel').textContent=scale+'%';note('wheel',e.deltaY);say('倍率 '+scale+'%')},{passive:false});break}
+  }
+  if(i!==6)el('area').onkeydown=null;
+}
+names.forEach((name,i)=>{const b=document.createElement('button');b.textContent=name;b.onclick=()=>render(i);el('nav').append(b)});
+el('round').onchange=e=>{round=Number(e.target.value);reset()};
+el('reset').onclick=reset;
+el('trace').onclick=()=>{
+ const url=URL.createObjectURL(new Blob([JSON.stringify(events,null,2)],{type:'application/json'}));
+ const a=document.createElement('a');a.href=url;a.download='scene-'+current+'-R'+round+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),2000);
+};
+reset();
+</script>
+</html>

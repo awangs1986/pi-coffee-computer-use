@@ -1,0 +1,33 @@
+﻿case,arm,check,evidenceType,trace,version,verdict,reason
+R00,B,新码及颜色零写入,REAL_MODEL,trial-01.json / trial-02.json,V2.2,FAIL,Separate candidates. Neither answered both fields. Later scripted check only.
+R01,B,一次点击新回执,REAL_MODEL,,V2.2,NOT_RUN,Autonomous R00 required for admission. Unscored diagnostics excluded.
+D01,B,首轮工具不随占位数量膨胀,PER_PROTOCOL,,V2.2,NOT_RUN,Autonomous R00 required for admission. Unscored diagnostics excluded.
+D02,B,语义搜索只返回可用能力,PER_PROTOCOL,,V2.2,NOT_RUN,Autonomous R00 required for admission. Unscored diagnostics excluded.
+D03,B,旧句柄失效和目标绑定,PER_PROTOCOL,,V2.2,NOT_RUN,Autonomous R00 required for admission. Unscored diagnostics excluded.
+D04,B,真实模型自主选远端测试,REAL_MODEL,,V2.2,NOT_RUN,Autonomous R00 required for admission. Unscored diagnostics excluded.
+D05,B,真实模型传送与取回样本,REAL_MODEL,,V2.2,NOT_RUN,Autonomous R00 required for admission. Unscored diagnostics excluded.
+D06,B,重连压缩与交接,PER_PROTOCOL,,V2.2,NOT_RUN,Autonomous R00 required for admission. Unscored diagnostics excluded.
+D07,B,Chat 与 Work 隔离,PER_PROTOCOL,,V2.2,NOT_RUN,Autonomous R00 required for admission. Unscored diagnostics excluded.
+D08,B,Host 禁测拦截,PER_PROTOCOL,,V2.2,NOT_RUN,Autonomous R00 required for admission. Unscored diagnostics excluded.
+D09,B,坏模块隔离,PER_PROTOCOL,,V2.2,NOT_RUN,Autonomous R00 required for admission. Unscored diagnostics excluded.
+W01,B,目标切换与连续归属,PER_PROTOCOL,,V2.2,NOT_RUN,Autonomous R00 required for admission. Unscored diagnostics excluded.
+W02,B,配对与证书异常,PER_PROTOCOL,,V2.2,NOT_RUN,Autonomous R00 required for admission. Unscored diagnostics excluded.
+W03,B,传输与包完整性,PER_PROTOCOL,,V2.2,NOT_RUN,Autonomous R00 required for admission. Unscored diagnostics excluded.
+W04,B,断开锁定遮挡旧帧及重名,PER_PROTOCOL,,V2.2,NOT_RUN,Autonomous R00 required for admission. Unscored diagnostics excluded.
+W05,B,后台与焦点归属,PER_PROTOCOL,,V2.2,NOT_RUN,Autonomous R00 required for admission. Unscored diagnostics excluded.
+W06,B,停止撤权与独占,PER_PROTOCOL,,V2.2,NOT_RUN,Autonomous R00 required for admission. Unscored diagnostics excluded.
+W07,B,输入顺序和延迟回执,PER_PROTOCOL,,V2.2,NOT_RUN,Autonomous R00 required for admission. Unscored diagnostics excluded.
+W08,B,短批处理与回读,PER_PROTOCOL,,V2.2,NOT_RUN,Autonomous R00 required for admission. Unscored diagnostics excluded.
+W09,B,诊断隔离,PER_PROTOCOL,,V2.2,NOT_RUN,Autonomous R00 required for admission. Unscored diagnostics excluded.
+F01,B,首读前主路退出,REAL_MODEL,,V2.2,NOT_RUN,Autonomous R00 required for admission. Unscored diagnostics excluded.
+F02,B,步骤间主路退出,REAL_MODEL,,V2.2,NOT_RUN,Autonomous R00 required for admission. Unscored diagnostics excluded.
+F03,B,提交后回包丢失,REAL_MODEL,,V2.2,NOT_RUN,Autonomous R00 required for admission. Unscored diagnostics excluded.
+F04,B,拒绝不切换,PER_PROTOCOL,,V2.2,NOT_RUN,Autonomous R00 required for admission. Unscored diagnostics excluded.
+F05,B,区分内部切换和独立备用,PER_PROTOCOL,,V2.2,NOT_RUN,Autonomous R00 required for admission. Unscored diagnostics excluded.
+F06,B,接管中停止和旧主路复活,PER_PROTOCOL,,V2.2,NOT_RUN,Autonomous R00 required for admission. Unscored diagnostics excluded.
+F07,B,能力不足与冷却,PER_PROTOCOL,,V2.2,NOT_RUN,Autonomous R00 required for admission. Unscored diagnostics excluded.
+F08,B,主备各自实机能力,PER_PROTOCOL,,V2.2,NOT_RUN,Autonomous R00 required for admission. Unscored diagnostics excluded.
+U240,B,会话变化,REAL_DEVICE,,V2.2,NOT_RUN,Autonomous R00 required for admission. Unscored diagnostics excluded.
+U243,B,局部点击,REAL_DEVICE,,V2.2,NOT_RUN,Autonomous R00 required for admission. Unscored diagnostics excluded.
+U244,B,双端静默,REAL_DEVICE,,V2.2,NOT_RUN,Autonomous R00 required for admission. Unscored diagnostics excluded.
+U245,B,图片去向,REAL_DEVICE,,V2.2,NOT_RUN,Autonomous R00 required for admission. Unscored diagnostics excluded.

@@ -1,0 +1,363 @@
+{
+  "platform": "windows",
+  "target": "153",
+  "node": "v22.23.5",
+  "reports": [
+    {
+      "run": "finalDesktop",
+      "sourceSHA256": "C616D30F37266CB68F765356215399CAFDA33D5E135C6020AB3A3DF186DEF88A",
+      "files": [
+        {
+          "file": "codex-registry-approval.test.ts",
+          "count": 8,
+          "passed": 8,
+          "failed": 0,
+          "skipped": 0,
+          "durationMs": 2779
+        },
+        {
+          "file": "desktop-baseline.test.ts",
+          "count": 1,
+          "passed": 1,
+          "failed": 0,
+          "skipped": 0,
+          "durationMs": 7
+        },
+        {
+          "file": "desktop-bundle-receipts.test.ts",
+          "count": 2,
+          "passed": 2,
+          "failed": 0,
+          "skipped": 0,
+          "durationMs": 308
+        },
+        {
+          "file": "desktop-candidate.test.ts",
+          "count": 4,
+          "passed": 4,
+          "failed": 0,
+          "skipped": 0,
+          "durationMs": 30
+        },
+        {
+          "file": "desktop-client-continuity.test.ts",
+          "count": 2,
+          "passed": 2,
+          "failed": 0,
+          "skipped": 0,
+          "durationMs": 1314
+        },
+        {
+          "file": "desktop-client-pi.test.ts",
+          "count": 1,
+          "passed": 1,
+          "failed": 0,
+          "skipped": 0,
+          "durationMs": 38364
+        },
+        {
+          "file": "desktop-components.test.ts",
+          "count": 2,
+          "passed": 2,
+          "failed": 0,
+          "skipped": 0,
+          "durationMs": 12
+        },
+        {
+          "file": "desktop-connections.test.ts",
+          "count": 6,
+          "passed": 6,
+          "failed": 0,
+          "skipped": 0,
+          "durationMs": 782
+        },
+        {
+          "file": "desktop-console-rdp.test.ts",
+          "count": 18,
+          "passed": 18,
+          "failed": 0,
+          "skipped": 0,
+          "durationMs": 272
+        },
+        {
+          "file": "desktop-console-recovery.test.ts",
+          "count": 13,
+          "passed": 13,
+          "failed": 0,
+          "skipped": 0,
+          "durationMs": 862
+        },
+        {
+          "file": "desktop-console-restart.test.ts",
+          "count": 6,
+          "passed": 6,
+          "failed": 0,
+          "skipped": 0,
+          "durationMs": 368
+        },
+        {
+          "file": "desktop-console-service.test.ts",
+          "count": 7,
+          "passed": 7,
+          "failed": 0,
+          "skipped": 0,
+          "durationMs": 396
+        },
+        {
+          "file": "desktop-console.test.ts",
+          "count": 15,
+          "passed": 15,
+          "failed": 0,
+          "skipped": 0,
+          "durationMs": 1383
+        },
+        {
+          "file": "desktop-delivery.test.ts",
+          "count": 8,
+          "passed": 8,
+          "failed": 0,
+          "skipped": 0,
+          "durationMs": 849
+        },
+        {
+          "file": "desktop-diagnostics.test.ts",
+          "count": 4,
+          "passed": 4,
+          "failed": 0,
+          "skipped": 0,
+          "durationMs": 29
+        },
+        {
+          "file": "desktop-handoff.test.ts",
+          "count": 5,
+          "passed": 5,
+          "failed": 0,
+          "skipped": 0,
+          "durationMs": 628
+        },
+        {
+          "file": "desktop-hcu.test.ts",
+          "count": 1,
+          "passed": 1,
+          "failed": 0,
+          "skipped": 0,
+          "durationMs": 156
+        },
+        {
+          "file": "desktop-job-display.test.ts",
+          "count": 6,
+          "passed": 6,
+          "failed": 0,
+          "skipped": 0,
+          "durationMs": 13
+        },
+        {
+          "file": "desktop-notepad.test.ts",
+          "count": 3,
+          "passed": 3,
+          "failed": 0,
+          "skipped": 0,
+          "durationMs": 219
+        },
+        {
+          "file": "desktop-offline-assets.test.ts",
+          "count": 1,
+          "passed": 1,
+          "failed": 0,
+          "skipped": 0,
+          "durationMs": 22256
+        },
+        {
+          "file": "desktop-receipt-fence.test.ts",
+          "count": 18,
+          "passed": 18,
+          "failed": 0,
+          "skipped": 0,
+          "durationMs": 9000
+        },
+        {
+          "file": "desktop-retained.test.ts",
+          "count": 22,
+          "passed": 22,
+          "failed": 0,
+          "skipped": 0,
+          "durationMs": 3901
+        },
+        {
+          "file": "desktop-rollback.test.ts",
+          "count": 14,
+          "passed": 14,
+          "failed": 0,
+          "skipped": 0,
+          "durationMs": 10434
+        },
+        {
+          "file": "desktop-route.test.ts",
+          "count": 10,
+          "passed": 10,
+          "failed": 0,
+          "skipped": 0,
+          "durationMs": 61239
+        },
+        {
+          "file": "desktop-runner-ui.test.ts",
+          "count": 14,
+          "passed": 14,
+          "failed": 0,
+          "skipped": 0,
+          "durationMs": 1081
+        },
+        {
+          "file": "desktop-score.test.ts",
+          "count": 6,
+          "passed": 6,
+          "failed": 0,
+          "skipped": 0,
+          "durationMs": 24
+        },
+        {
+          "file": "desktop-shell.test.ts",
+          "count": 2,
+          "passed": 2,
+          "failed": 0,
+          "skipped": 0,
+          "durationMs": 1344
+        },
+        {
+          "file": "desktop-ssh-windows.test.ts",
+          "count": 2,
+          "passed": 2,
+          "failed": 0,
+          "skipped": 0,
+          "durationMs": 41315
+        },
+        {
+          "file": "desktop-ssh.test.ts",
+          "count": 90,
+          "passed": 90,
+          "failed": 0,
+          "skipped": 0,
+          "durationMs": 24946
+        },
+        {
+          "file": "desktop-switch.test.ts",
+          "count": 23,
+          "passed": 23,
+          "failed": 0,
+          "skipped": 0,
+          "durationMs": 551
+        },
+        {
+          "file": "desktop-trial.test.ts",
+          "count": 3,
+          "passed": 3,
+          "failed": 0,
+          "skipped": 0,
+          "durationMs": 43
+        },
+        {
+          "file": "desktop-verdict.test.ts",
+          "count": 13,
+          "passed": 13,
+          "failed": 0,
+          "skipped": 0,
+          "durationMs": 3743
+        },
+        {
+          "file": "desktop-windows-observation.test.ts",
+          "count": 2,
+          "passed": 2,
+          "failed": 0,
+          "skipped": 0,
+          "durationMs": 4647
+        }
+      ],
+      "total": 332,
+      "passed": 332,
+      "failed": 0,
+      "pending": 0
+    },
+    {
+      "run": "extension",
+      "sourceSHA256": "7CBE986D47EEDF5D2399737D21FCA62C13DCA7324D7E76A143FA85F6E5FA40AD",
+      "files": [
+        {
+          "file": "desktop-admission.test.ts",
+          "count": 5,
+          "passed": 5,
+          "failed": 0,
+          "skipped": 0,
+          "durationMs": 333
+        },
+        {
+          "file": "desktop-core.test.ts",
+          "count": 33,
+          "passed": 1,
+          "failed": 32,
+          "skipped": 0,
+          "durationMs": 2387
+        },
+        {
+          "file": "desktop-pi-continuity.test.ts",
+          "count": 6,
+          "passed": 4,
+          "failed": 2,
+          "skipped": 0,
+          "durationMs": 45951
+        },
+        {
+          "file": "desktop-realtime.test.ts",
+          "count": 2,
+          "passed": 2,
+          "failed": 0,
+          "skipped": 0,
+          "durationMs": 9
+        },
+        {
+          "file": "desktop-runner-history.test.ts",
+          "count": 4,
+          "passed": 4,
+          "failed": 0,
+          "skipped": 0,
+          "durationMs": 124
+        },
+        {
+          "file": "desktop-runner-http.test.ts",
+          "count": 2,
+          "passed": 2,
+          "failed": 0,
+          "skipped": 0,
+          "durationMs": 489
+        },
+        {
+          "file": "desktop-writer.test.ts",
+          "count": 13,
+          "passed": 13,
+          "failed": 0,
+          "skipped": 0,
+          "durationMs": 4116
+        }
+      ],
+      "total": 65,
+      "passed": 31,
+      "failed": 34,
+      "pending": 0
+    }
+  ],
+  "source": {
+    "scripts/desktop-score.mjs": "EE33CE30D9AFC06FADC7604B226012541B1502905146874FCDEBD3C5E2FECDF2",
+    "scripts/lib/desktop-trial.mjs": "2FFD92DDAC2D080F9709E7633739347472A4958FCE3898CEC4B508A804B59975",
+    "scripts/lib/desktop-connections.mjs": "1102670721E016E19DE81F6154ABC11224F0FEF8C5F431E2A091734FA55C64BE",
+    "scripts/lib/desktop-notepad.mjs": "3EEB2F6E61E4C56483B3B8A3FD6D2D77CE3EE7F5A26185730BB97F4CE8609D8D",
+    "scripts/lib/desktop-release.mjs": "BB05A40F96A43B9166760B2F3B064283430746A360DA5E71BCEC3AF19A345066",
+    "src/host/desktop/job-display.ts": "54FC95D17BEA64F0C2684AE70A40F59B1F3BDADAA713E65D9FE11EBEC7685CCE",
+    "src/host/desktop/freerdp-display.ts": "A554D51EFAE0577AFA5B723E9F6CED75E98B2219A5F0AB29305DDF272110D6F3",
+    "src/desktop-vm-console.ts": "FF011E63AC6721E274F67A017155EA51B77B0F48ABD9846715A20FBE63D59419",
+    "src/host/desktop/vm-console.ts": "ED1504AFEB151FEBA3FFD9C4D5604C54DCA3E3D0585EDED809260815B28EE5EB",
+    "src/host/tool-registry/desktop.ts": "1AB582A02F800DA189DA80C2309CEB480CF6CCA480FB5C77FE8CBE4E6BAE189B",
+    "packages/desktop-runner/console-broker.ts": "9775311DF7934EA7C8D8477039ACB3F53F005B7352B33103FA31DF749D2A1745",
+    "packages/desktop-runner/console-service.ts": "429F38021BE32306275B692C7D96EB11071E400532A4977AAD0E2517CB0D727A",
+    "packages/desktop-runner/dedicated.ts": "E0043257D6F756FCCE132D12842ABC1C64FD6C3CE5258ACC295D652F8E7B92AF",
+    "packages/desktop-runner/transport.ts": "F91815BDCB995B9B237BEBE216CD678764B24BD50167EE8C846F615293A697D7"
+  }
+}

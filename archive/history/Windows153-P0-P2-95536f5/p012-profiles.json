@@ -1,0 +1,38 @@
+{
+  "scope": "historical_diagnostics_only",
+  "version": "95536f5",
+  "runs": [
+    {
+      "status": "MEASURED",
+      "durationMs": 23220,
+      "approvalMs": 10155,
+      "approvalShare": 0.43733850129198965,
+      "approvals": 1,
+      "toolCalls": 2,
+      "totalTokens": 38741,
+      "matched": false,
+      "observations": 0,
+      "imageBytes": null,
+      "rdpBytes": null,
+      "sshBytes": null,
+      "startupMs": null,
+      "modelMs": null
+    },
+    {
+      "status": "MEASURED",
+      "durationMs": 40440,
+      "approvalMs": 9157,
+      "approvalShare": 0.22643422354104847,
+      "approvals": 1,
+      "toolCalls": 2,
+      "totalTokens": 38901,
+      "matched": false,
+      "observations": 1,
+      "imageBytes": null,
+      "rdpBytes": null,
+      "sshBytes": null,
+      "startupMs": null,
+      "modelMs": null
+    }
+  ]
+}

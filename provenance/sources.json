@@ -1,0 +1,32 @@
+{
+  "server": {
+    "repository": "pi-coffee-server",
+    "remote": "http://gitea:3000/awangs/pi-coffee-server.git",
+    "base": "94a3a6ca576950cbeddaf19393398610f2ee9b22",
+    "commit": "a20f0556f3303aa3ab71a9515c29c82f3aa237a7",
+    "tree": "ce802c566a1152cbac3f63cea2a76cbb48c16a65",
+    "tracked": 1246,
+    "included": 225,
+    "changed": 173
+  },
+  "device": {
+    "repository": "pi-coffee",
+    "remote": "http://gitea:3000/awangs/pi-coffee.git",
+    "base": "f7b94866072b6e00fc13ec42d61ab3e453e28598",
+    "commit": "fdaa936db1337721871475ad21c722dd1367018a",
+    "tree": "adbdbd0d82fc68f25787a47b6e168fa890afd6d1",
+    "tracked": 410,
+    "included": 71,
+    "changed": 59
+  },
+  "handoff": {
+    "repository": "pi-coffee",
+    "remote": "http://gitea:3000/awangs/pi-coffee.git",
+    "base": "b207aeef38c225abc45b9301b2e4be44719c61c8",
+    "commit": "87f1b09aa28b99fbc108a7676f2dd4054b5ec0b5",
+    "tree": "272b0b698c1f1887fa85d5bb47e65b6083491989",
+    "tracked": 377,
+    "included": 71,
+    "changed": 10
+  }
+}

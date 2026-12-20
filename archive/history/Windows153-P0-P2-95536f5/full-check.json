@@ -1,0 +1,13 @@
+{
+  "platform": "windows",
+  "target": "153",
+  "command": "npm run check -- --without-mishu",
+  "passed": 1401,
+  "failed": 686,
+  "skipped": 144,
+  "total": 2231,
+  "seconds": 432.28,
+  "exitCode": 1,
+  "browserStage": "NOT_RUN",
+  "logSHA256": "6465768DBB1474CECC6E6B75FE4FD68A5AB2D548E8D4D2AFEEC2CEEE9198E3C2"
+}

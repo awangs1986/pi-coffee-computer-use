@@ -1,0 +1,55 @@
+import {it,expect,afterEach} from 'vitest';
+import {mkdtemp,rm} from 'node:fs/promises';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
+import {generateKeyPairSync} from 'node:crypto';
+import {once} from 'node:events';
+import {WebSocket} from 'ws';
+import {HostServer} from '../src/host/server.js';
+import {WebServer} from '../src/web/server.js';
+import {DesktopBridge} from '../packages/desktop-runner/bridge.js';
+
+const factory={list:async()=>[],delete:async()=>false,create:async()=>{throw Error('No agent required')}};
+const cleanup:Array<()=>Promise<any>>=[];
+afterEach(async()=>{for(const fn of cleanup.splice(0).reverse())await fn()});
+it('pairs only from the scoped web route, never exposes credentials to other users',async()=>{
+ const root=await mkdtemp(join(tmpdir(),'coffee-dr-'));
+ cleanup.push(()=>rm(root,{recursive:true,force:true}));
+ const desktop=new DesktopBridge({root,bind:'127.0.0.1',port:0});
+ const host=new HostServer({port:0,token:'test',desktop,factory,requireUser:true,scopeForUser:()=>({factory})});
+ await host.start();cleanup.push(()=>host.close());
+ const base='http://127.0.0.1:'+host.address().port;
+ const web=new WebServer({port:0,hostUrl:base.replace('http:','ws:')+'/host',hostToken:'test',defaultUser:'alice',allowUnauthenticated:true});
+ await web.start();cleanup.push(()=>web.close());
+ const url='http://127.0.0.1:'+web.address().port;
+ const release=await (await fetch(url+'/api/release')).json();
+ expect(release.hostPlugins).toContainEqual({name:'@pi-coffee/desktop-runner',state:'selected',installedVersion:'0.5.6',effectiveVersion:'0.5.6'});
+ expect(JSON.stringify(release.hostPlugins)).not.toContain(root);
+ const call=(action:string,origin=url)=>fetch(url+'/api/desktop',{method:'POST',headers:{origin,'content-type':'application/json'},body:JSON.stringify({action})});
+ expect((await call('pair','http://other.invalid')).status).toBe(403);
+ const response=await call('pair');
+ expect(response.status).toBe(200);
+ const ticket=await response.json();
+ expect(ticket.code).toMatch(/^[A-Za-z0-9_-]{16,}$/);
+ expect(ticket.fingerprint).toMatch(/^[0-9A-F:]+$/);
+ // A preview client without independent edit-field filtering cannot enroll.
+ const preview=new WebSocket('wss://127.0.0.1:'+ticket.port+'/pair',{rejectUnauthorized:false});
+ await once(preview,'open');
+ const closed=once(preview,'close');
+ const {publicKey}=generateKeyPairSync('ec',{namedCurve:'prime256v1'});
+ preview.send(JSON.stringify({v:1,code:ticket.code,name:'preview',publicKey:publicKey.export({type:'spki',format:'pem'})}));
+ expect((await closed)[0]).toBe(1008);
+ expect(JSON.stringify(await (await call('list')).json())).not.toContain(ticket.code);
+ expect((await call('connect')).ok).toBe(false);
+});
+it('ships in the ordinary Host with the desktop listener disabled',async()=>{
+ const host=new HostServer({port:0,token:'disabled',factory,pluginProvenance:async()=>[]});
+ await host.start();cleanup.push(()=>host.close());
+ const web=new WebServer({port:0,hostUrl:'ws://127.0.0.1:'+host.address().port+'/host',hostToken:'disabled',allowUnauthenticated:true,defaultUser:'alice'});
+ await web.start();cleanup.push(()=>web.close());
+ const url='http://127.0.0.1:'+web.address().port;
+ const release=await (await fetch(url+'/api/release')).json();
+ expect(release.hostPlugins).toContainEqual({name:'@pi-coffee/desktop-runner',state:'disabled',installedVersion:'0.5.6'});
+ const result=await fetch(url+'/api/desktop',{method:'POST',headers:{origin:url,'content-type':'application/json'},body:'{"action":"pair"}'});
+ expect(await result.json()).toEqual({enabled:false,devices:[]});
+});

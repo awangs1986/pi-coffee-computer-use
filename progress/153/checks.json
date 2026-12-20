@@ -1,0 +1,6 @@
+[
+ {"scope":"server original pin --without-mishu","passed":1410,"failed":686,"skipped":144,"logSha256":"4E051D60193153FB3915967D286C96E7769D22C23BF2A51949B8960696AB6C7C"},
+ {"scope":"handoff first check","passed":89,"failed":4,"skipped":0,"logSha256":"44961DBC5FBFC9E07EFA844932781945DE7621AD53880B76C76F6710780E50ED"},
+ {"scope":"handoff corrected integration tests","passed":93,"failed":0,"skipped":0,"logSha256":"81F91D9F312B84E3A965A51CE70882BF5B12FE184FF0BB0F1D6630EEC8A6B4FF"},
+ {"scope":"handoff strengthened Windows recovery assertion, single test filter","passed":1,"failed":0,"filteredOut":55,"logSha256":"8F4435E0A03EF8AA41BCEC337830DFE114B8CD2F4E2C65DA0092798F0D7E85A9"}
+]

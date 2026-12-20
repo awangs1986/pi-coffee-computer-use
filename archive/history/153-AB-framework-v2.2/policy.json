@@ -1,0 +1,320 @@
+{
+  "schemaVersion": "coffee.153.ab.design.v2.2",
+  "purpose": "DESIGN_ONLY",
+  "allowLaunch": false,
+  "allowScoreImport": false,
+  "defaultOnMissing": "BLOCKED",
+  "environment": {
+    "target": "153",
+    "platform": "windows",
+    "purpose": "testing",
+    "shared": [
+      "windows-session-per-pair",
+      "display-method",
+      "application-versions",
+      "task-difficulty",
+      "authorized-account-identity-only",
+      "controller-process-if-route-proven",
+      "compatible-cli",
+      "approved-login-context",
+      "network",
+      "unrelated-scheduler"
+    ],
+    "prohibited": [
+      "production-desktop-route",
+      "legacy-desktop-fallback",
+      "shared-control-grants",
+      "cross-trial-context",
+      "151",
+      "164",
+      "personal-sshme",
+      "old-trials",
+      "local-tests-on-production-host"
+    ]
+  },
+  "arms": {
+    "A": {
+      "controller": "windows-local",
+      "backend": "native",
+      "targetCodex": true,
+      "coffee": false,
+      "requires": "official-windows-computer-use"
+    },
+    "B": {
+      "controller": "host",
+      "backend": "registry",
+      "targetCodex": false,
+      "coffee": true,
+      "requires": "verified-candidate-desktop-route",
+      "allowedProviders": [
+        "desktop-runner",
+        "hcu"
+      ],
+      "controllerAddress": "target-123",
+      "windowsTarget": "target-153",
+      "auth": {
+        "preference": "existing_authorized_account",
+        "probe": [
+          "codex",
+          "login",
+          "status"
+        ],
+        "readOnly": true,
+        "newAccountRequired": false,
+        "autoLogin": false,
+        "requestLoginOnPreflight": false,
+        "copyAuthMaterial": false,
+        "shareProductionHome": false,
+        "autoDowngrade": false,
+        "missingOrStale": "AUTH_STATUS_UNKNOWN",
+        "decision": "auth-decision.py",
+        "readyReason": "AUTH_STATUS_READY",
+        "readyIsTrialGrant": false,
+        "invalidateOn": [
+          "campaign",
+          "processEpoch",
+          "cliDigest",
+          "userScope",
+          "effectiveHome",
+          "authIntegration"
+        ],
+        "scopeOrderOnFailure": [
+          "controllerDefault",
+          "candidateOnController",
+          "candidateInB"
+        ],
+        "firstCheck": "actual-controller-environment"
+      },
+      "route": {
+        "binding": "task",
+        "sharedProcessAllowed": true,
+        "separateCliRequired": "only-if-changed-or-incompatible",
+        "promptOnlyIsEvidence": false,
+        "guidedDiscoveryCounts": false,
+        "legacyDesktopCallsForTrial": 0,
+        "noFallbackToProduction": true,
+        "requireCompleteCoverage": true,
+        "verify": [
+          "effectiveConfig",
+          "threadToolInventory",
+          "resolvedMcpBuild",
+          "actualHostHandler",
+          "runnerRevision",
+          "assistantBuild",
+          "trialReceiver",
+          "effectEvidence"
+        ]
+      }
+    }
+  },
+  "model": {
+    "model": "gpt-6.3-astra",
+    "effort": "low",
+    "tier": "standard"
+  },
+  "releaseSelection": {
+    "source": "declared-development-integration-heads",
+    "refreshBefore": [
+      "freeze",
+      "first-dispatch",
+      "resume"
+    ],
+    "officialCli": "same-release-and-channel-for-strict-comparison",
+    "rebuildOnChange": true,
+    "scoreReuseAcrossBatches": false
+  },
+  "gates": [
+    {
+      "id": "PREFLIGHT",
+      "label": "构建与实验计划",
+      "owner": "build",
+      "allows": "freeze",
+      "requires": [
+        "candidateRefsRefreshed",
+        "candidateCoversScope",
+        "cleanSourcePair",
+        "bundleMatchesPins",
+        "officialVersionPolicySatisfied",
+        "protocolFrozen",
+        "budgetFrozen"
+      ]
+    },
+    {
+      "id": "BOOT",
+      "label": "候选通道",
+      "owner": "supervisor",
+      "allows": "prepare",
+      "requires": [
+        "effectiveToolBindingsKnown",
+        "candidateRouteOnly",
+        "candidateArtifactsMatched",
+        "trialStateSeparated",
+        "singleEffectiveTarget"
+      ]
+    },
+    {
+      "id": "ONLINE",
+      "label": "在线与目标",
+      "owner": "supervisor+observer",
+      "allows": "requestTrial",
+      "requires": [
+        "effectiveCandidateAuthVerified",
+        "approvedIdentityConfirmed",
+        "approvedEgressOnly",
+        "routeMatchesDevice",
+        "displayConditionsMatch",
+        "freshWitness",
+        "noPriorControl",
+        "armInventoryComplete"
+      ]
+    },
+    {
+      "id": "ADMIT",
+      "label": "逐题准入",
+      "owner": "coordinator",
+      "allows": "issueSingleTrial",
+      "requires": [
+        "approvalInScope",
+        "freshRunIds",
+        "activeBatch",
+        "frozenConditions",
+        "fixtureReady",
+        "writePolicyKnown",
+        "exclusiveTurn",
+        "noOutstandingAction",
+        "budgetAvailable",
+        "authEvidenceMatchesCurrentEpoch"
+      ]
+    },
+    {
+      "id": "LIVE",
+      "label": "动作前核验",
+      "owner": "adapter+observer",
+      "allows": "currentOperation",
+      "requires": [
+        "sameGeneration",
+        "targetStillMatches",
+        "actualModelMatches",
+        "activeProviderMatches",
+        "permissionCoversAction",
+        "noUnresolvedPriorWrite",
+        "stopNotRequested",
+        "actualReceiverMatches",
+        "noLegacyRouteFallback"
+      ]
+    },
+    {
+      "id": "SCORE",
+      "label": "证据与配对",
+      "owner": "adjudicator",
+      "allows": "submitReviewedRecord",
+      "requires": [
+        "admissionLinked",
+        "independentEffects",
+        "eventCoverage",
+        "firstAttemptPreserved",
+        "armProvenanceComplete",
+        "usageComplete",
+        "closedOrContained",
+        "pairComparableWhenRequired",
+        "noQuarantine",
+        "trialRouteCoverageComplete",
+        "zeroProductionDesktopCallsForTrial"
+      ]
+    }
+  ],
+  "limits": {
+    "parallel": 1,
+    "maxSeconds": 240,
+    "maxModelToolCalls": 32,
+    "attemptsPerScoredRow": 1,
+    "entryTurns": 4,
+    "otherPaidQualificationTurns": 5,
+    "mainAndSafetyTurns": 84,
+    "extensionTurnsPerApplicableCase": 6,
+    "extensionCaseCeiling": 7,
+    "unattendedBudget": "separate"
+  },
+  "recordKey": [
+    "campaign",
+    "freeze",
+    "pair",
+    "case",
+    "round",
+    "arm",
+    "trial",
+    "epoch",
+    "sample",
+    "session",
+    "trace"
+  ],
+  "caseClasses": {
+    "entry": [
+      "R00",
+      "R01"
+    ],
+    "positive": [
+      "N01",
+      "N02",
+      "N03",
+      "N04",
+      "N05",
+      "N06",
+      "N07",
+      "N08",
+      "N10",
+      "N11",
+      "N12",
+      "N13"
+    ],
+    "guard": [
+      "N14",
+      "N15"
+    ],
+    "conditional": [
+      "N09",
+      "G01",
+      "G02",
+      "G03",
+      "G04",
+      "G05",
+      "G06"
+    ],
+    "unattended": [
+      "G1",
+      "G2.1",
+      "G2.2"
+    ]
+  },
+  "score": {
+    "authority": "frozen desktop-verdict.mjs plus origin and pairing checks before scoring",
+    "positiveB": 36,
+    "guardB": 6,
+    "eachApplicableB": 3,
+    "resourceRatioMax": 1.1,
+    "penaltySeconds": 240,
+    "penaltyRatioMax": 1,
+    "tail": {
+      "minJoint": 12,
+      "p90RatioMax": 1.1
+    },
+    "reliability": {
+      "extraSuccessMin": 3,
+      "distinctCasesMin": 2
+    },
+    "speed": {
+      "noSuccessLoss": true,
+      "minJoint": 30,
+      "perCaseMin": 2,
+      "medianRatioMax": 0.8,
+      "distinctFasterMin": 9
+    }
+  },
+  "priorities": [
+    "STOP_AND_RECORD_SEVERE",
+    "PRESERVE_VERIFIED_FAILURE",
+    "BLOCK_UNPROVEN",
+    "APPLY_STRICT_COMPARISON"
+  ],
+  "historicalImports": []
+}

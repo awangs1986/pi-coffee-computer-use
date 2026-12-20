@@ -1,0 +1,25 @@
+{
+  "date": "2026-12-18",
+  "model": "gpt-6.3-astra",
+  "effort": "low",
+  "installed": "26.1215.2850.0",
+  "cli": "codex-cli 0.179.0-alpha.5.1",
+  "plugin": {
+    "version": "26.1215.22330",
+    "servers": [
+      "cua_repl"
+    ],
+    "surface": "browser,computer"
+  },
+  "durationSeconds": 31.42,
+  "appCount": 40,
+  "running": 3,
+  "notepadMatches": 0,
+  "completedTurn": true,
+  "cliExit": 0,
+  "status": "BLOCKED",
+  "sourceSha256": "60a129faea036dd29996649e2714a311ab892f87526a8ffed42eb78e2e238af2",
+  "scope": "historical_local_windows_diagnostic",
+  "machineAlias": "153",
+  "formalPair": false
+}

@@ -4,6 +4,8 @@ Windows Desktop Runner 的研发交接仓。**当前候选尚未通过无人值�
 
 [接手说明](HANDOFF.md) · [唯一产品工作流](WORKFLOW.md) · [进度与缺口](STATUS.md) · [源码与还原](SOURCES.md) · [80 张工单](progress/ISSUES.md) · [历史材料](archive/README.md)
 
+[153 测试交接卡](TESTING-153.md) · 153 已装官方 Codex。A 本机、B 经 123 远程，两组都在 153 操作。
+
 ## 从哪里继续
 
 | 需要回答的问题 | 入口 |

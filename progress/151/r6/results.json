@@ -1,0 +1,65 @@
+{
+  "release": "R6 development build",
+  "candidate": "0.5.8",
+  "target": "Windows 151",
+  "product": "Cubase Pro 15.0.5",
+  "test": "single isolated desktop RPC diagnostic",
+  "productionPermissionChanged": false,
+  "realWebApproval": false,
+  "realCodexTurn": false,
+  "events": [
+    {
+      "step": "inspect Cubase 15",
+      "ms": 23534,
+      "deviceManaged": true,
+      "transport": "ssh",
+      "assistantVersion": "0.5.8",
+      "status": "observed",
+      "access": "view",
+      "phase": "inspect",
+      "timing": {
+        "deviceMs": 2955,
+        "observationMs": 201,
+        "roundTripMs": 5119,
+        "transportAndUploadMs": 2164,
+        "inferenceMs": null,
+        "feedbackMs": null
+      },
+      "controls": 16,
+      "truncated": false,
+      "imageBytes": 91356,
+      "executor": "omp",
+      "window": "Cubase Pro Hub",
+      "windowWidth": 2054,
+      "windowHeight": 1378,
+      "dpi": 192
+    },
+    {
+      "step": "inspect selected Hub ID with requestControl",
+      "ms": 13191,
+      "deviceManaged": true,
+      "transport": "ssh",
+      "status": "refused",
+      "access": "none",
+      "reason": "desktop_authorization_unavailable",
+      "phase": "authorization"
+    },
+    {
+      "step": "status",
+      "ms": 14,
+      "deviceManaged": true,
+      "transport": "ssh",
+      "access": "none",
+      "reason": "stop_unknown",
+      "phase": "authorization",
+      "state": "stop_unknown"
+    }
+  ],
+  "runCount": 0,
+  "stopConfirmed": false,
+  "stagingPermissionRevoked": true,
+  "assistantWorkersObservedAfterwards": 0,
+  "runningAssistantTasksObservedAfterwards": 0,
+  "lastStage": "stop_unknown",
+  "subsequentChange": "Report transport errors and stop uncertainty separately. Checked on Windows 153 only."
+}

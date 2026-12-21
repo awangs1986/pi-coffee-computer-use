@@ -1,0 +1,371 @@
+diff --git a/packages/desktop-runner/CHANGELOG.md b/packages/desktop-runner/CHANGELOG.md
+index 87db31b..d424e0c 100644
+--- a/packages/desktop-runner/CHANGELOG.md
++++ b/packages/desktop-runner/CHANGELOG.md
+@@ -1,3 +1,7 @@
++## 0.5.8 candidate
++
++- Add a single-use foreground launch for an installed Steinberg Cubase 15. Check process presence and the selected installation again before dispatch. Preserve the 0.5.7 SSH greeting and background parameter restrictions.
++
+ ## 0.5.7 candidate
+ 
+ - Report the packaged worker's provider, release version and file manifest digest during SSH startup. Retain the existing v2 manual sharing protocol.
+diff --git a/packages/desktop-runner/README.md b/packages/desktop-runner/README.md
+index 19e8a13..c2f1336 100644
+--- a/packages/desktop-runner/README.md
++++ b/packages/desktop-runner/README.md
+@@ -1,6 +1,8 @@
+ # PI Coffee Desktop Runner · Windows companion
+ 
+-## SSH transport in 0.5.7
++## SSH transport in 0.5.8
++
++Use `Cubase 15` to inspect existing Cubase15 windows. Resolve multiple windows by the returned IDs. With both control and foreground access, an absent process can offer a single-use launch reference. The worker checks the fixed Steinberg Cubase 15 installation under Program Files on C or D and rejects multiple matches or redirected paths. No model-supplied file or arguments are accepted. Check for a window after a launch request. A missing receipt must never trigger a second launch.
+ 
+ The packaged SSH worker reports its provider, package version and the SHA-256 of its own files.json in the v2 greeting. A pinned primary connection requires an exact match before a grant. Manual WSS pairing is unchanged.
+ 
+@@ -24,7 +26,7 @@ An isolated Notepad test harness can supply a synchronous `testDocument` observe
+ 
+ Use an authorized active Windows console. A disconnected login or lock screen stops dispatch. Starting this package cannot log in or unlock a user. The status file is advisory only. Stop with the visible panel or Ctrl+Alt+F9. After losing a response, inspect the original operation before deciding what to do.
+ 
+-Use the locked ws package and pack-windows.py to produce coffee-057.zip in a new directory. This candidate retains the existing hcu-056.zip fallback. Preserve versioned digests and licenses. The optional COFFEE_ACCEPTANCE_OFFLINE_ROOT points to the pinned runtime bundle for offline tests. Keep the Host copy of ssh-wire.mjs byte-identical to this source.
++Use the locked ws package and pack-windows.py to produce coffee-058.zip in a new directory. This candidate retains the existing hcu-056.zip fallback. Preserve versioned digests and licenses. The optional COFFEE_ACCEPTANCE_OFFLINE_ROOT points to the pinned runtime bundle for offline tests. Keep the Host copy of ssh-wire.mjs byte-identical to this source.
+ 
+ The older setup below remains available for explicitly selected manual sharing.
+ 
+diff --git a/packages/desktop-runner/automatic.mjs b/packages/desktop-runner/automatic.mjs
+index e2b73df..74e1d24 100644
+--- a/packages/desktop-runner/automatic.mjs
++++ b/packages/desktop-runner/automatic.mjs
+@@ -1,12 +1,36 @@
+ import {spawn} from 'node:child_process';
+-import {join} from 'node:path';
++import {dirname,join} from 'node:path';
+ import {once} from 'node:events';
+ import {nativeDriver,launchCalculator} from './native-driver.mjs';
+ import {runPanel} from './provider-panel.mjs';
++import {powershell} from './windows.mjs';
++
++// A fixed local probe returns an installation slot, never an executable path.
++// The action closes over that slot and cannot take arguments from the caller.
++async function cubase15(signal){
++ signal.throwIfAborted();
++ const proc=powershell('cubase-status.ps1',[],{stdio:['ignore','pipe','ignore'],signal,timeout:5000});
++ let slot='';
++ proc.stdout.on('data',chunk=>{slot=(slot+chunk.toString('ascii')).slice(0,64);});
++ const [code]=await once(proc,'close');
++ signal.throwIfAborted();
++ if(code!==0)return {reason:'launch_unavailable'};
++ slot=slot.trim();
++ if(slot==='running')return {reason:'already_running'};
++ if(slot==='missing')return {reason:'not_installed'};
++ if(slot!=='C'&&slot!=='D')return {reason:'launch_unavailable'};
++ const exe=slot+String.raw`:\Program Files\Steinberg\Cubase 15\Cubase15.exe`;
++ return {slot,async start(){
++  signal.throwIfAborted();
++  const child=spawn(exe,[],{cwd:dirname(exe),shell:false,stdio:'ignore'});
++  await once(child,'spawn');
++  child.unref();
++ }};
++}
+ 
+ export function automatic(root,id,slot){
+  return runPanel(root,id,slot,{
+-  backgroundPolicy:1,
++  backgroundPolicy:1,cubase15,
+   async launch(signal,app){
+    signal.throwIfAborted();
+    if(app==='calculator')return launchCalculator(root,signal);
+diff --git a/packages/desktop-runner/cubase-status.ps1 b/packages/desktop-runner/cubase-status.ps1
+new file mode 100644
+index 0000000..16cc245
+--- /dev/null
++++ b/packages/desktop-runner/cubase-status.ps1
+@@ -0,0 +1,19 @@
++# Fixed local discovery only. Do not return paths, process metadata or arguments.
++$ErrorActionPreference='Stop'
++if ([Diagnostics.Process]::GetProcessesByName('Cubase15').Count) { 'running'; exit 0 }
++$slot=$null
++foreach ($drive in @('D','C')) {
++  $file=$drive+':\Program Files\Steinberg\Cubase 15\Cubase15.exe'
++  if (![IO.File]::Exists($file)) { continue }
++  $item=Get-Item -LiteralPath $file -Force
++  if ($slot -or $item.VersionInfo.CompanyName -notmatch 'Steinberg') { 'unavailable'; exit 0 }
++  $part=$item
++  while ($part) {
++    if ($part.Attributes -band [IO.FileAttributes]::ReparsePoint) { 'unavailable'; exit 0 }
++    if ($part -is [IO.FileInfo]) { $part=$part.Directory } else { $part=$part.Parent }
++  }
++  $slot=$drive
++}
++if (!$slot) { 'missing'; exit 0 }
++if ([Diagnostics.Process]::GetProcessesByName('Cubase15').Count) { 'running'; exit 0 }
++$slot
+diff --git a/packages/desktop-runner/on-demand.mjs b/packages/desktop-runner/on-demand.mjs
+index f1fe885..77859cb 100644
+--- a/packages/desktop-runner/on-demand.mjs
++++ b/packages/desktop-runner/on-demand.mjs
+@@ -9,7 +9,9 @@ import {Journal} from './receipts.mjs';
+ const id=row=>createHash('sha256').update(row.identity).digest('hex').slice(0,20);
+ const calculator=row=>/^(calculator(app)?|calc)$/i.test(row.app);
+ const notepad=row=>/^notepad(?:\.exe)?$/i.test(row.app);
+-const coldApps={calculator,notepad};
++const cubase15=row=>/^cubase15(?:\.exe)?$/i.test(row.app);
++const cubaseNames=new Set(['cubase','cubase 15','cubase15','cubase15.exe','steinberg cubase 15']);
++const coldApps={calculator,notepad,cubase15};
+ const refused=reason=>({status:'refused',reason});
+ const windowLimit=24;
+ const canLaunch=(lease,app)=>lease.access==='control'&&
+@@ -39,9 +41,9 @@ function sameWindows(scope,rows){
+ export class OnDemand {
+   automatic=true;
+   maxAccess='control';
+-  #modal; #lease; #selected; #scope; #desktop; #busy=false;
+-  constructor({dir,list,open,report,launch,testDocument,backgroundPolicy,arbiter=new InputArbiter()}){
+-    Object.assign(this,{dir,list,open,report,launch,testDocument,arbiter});
++  #modal; #lease; #selected; #scope; #desktop; #busy=false; #cubaseStarted=false;
++  constructor({dir,list,open,report,launch,cubase15,testDocument,backgroundPolicy,arbiter=new InputArbiter()}){
++    Object.assign(this,{dir,list,open,report,launch,cubase15,testDocument,arbiter});
+     this.backgroundPolicy=backgroundPolicy===1?1:undefined;
+     this.journal=new Journal(dir);
+   }
+@@ -76,7 +78,7 @@ export class OnDemand {
+     this.#busy=true;
+     try{
+       if(tool==='run'&&lease.cold){
+-        const {view,launchRef,until,app}=lease.cold;
++        const {view,launchRef,until,app,slot}=lease.cold;
+         const step=args?.steps?.[0];
+         if(!canLaunch(lease,app)||view!==args?.base||performance.now()>until||
+            Object.keys(args).some(k=>!['base','steps'].includes(k))||!Array.isArray(args.steps)||args.steps.length!==1||
+@@ -89,8 +91,21 @@ export class OnDemand {
+           await record.save('refused',0);
+           return refused('inspect_first');
+         }
+-        lease.started=true;
+-        await this.launch(lease.abort.signal,app);
++        if(app==='cubase15'){
++          const install=await this.cubase15(lease.abort.signal);
++          if(lease!==this.#lease||!lease.lock?.valid()||performance.now()>until||
++             this.#cubaseStarted||!install?.start||slot!==install.slot){
++            await record.save('refused',0);
++            return refused('inspect_first');
++          }
++          // A lost launch receipt must not enable a second attempt after a
++          // new inspection or grant on this worker.
++          lease.started=this.#cubaseStarted=true;
++          await install.start();
++        }else{
++          lease.started=true;
++          await this.launch(lease.abort.signal,app);
++        }
+         await record.save('delivered',0);
+         return {status:'delivered',effect:'launch_requested',sentThrough:1,next:'Inspect '+app+' again.'};
+       }
+@@ -153,6 +168,9 @@ export class OnDemand {
+             if(selector===exactTitle||choices.truncated){this.#clear();return choices;}
+           }
+           matches=selector===exactTitle?matching:matching.filter(w=>id(w)===selector);
++        }else if(cubaseNames.has(name)){
++          // App selectors cannot match another process by title alone.
++          matches=windows.filter(cubase15);
+         }else if(name&&/^[a-f0-9]{20}$/.test(name)){
+           // A stale ID must not reopen a different app whose label equals it.
+           matches=windows.filter(w=>id(w)===name);
+@@ -161,16 +179,25 @@ export class OnDemand {
+           if(name&&!matches.length)matches=windows.filter(w=>w.app.toLowerCase()===name);
+         }
+         const app=['calculator','计算器'].includes(name)?'calculator':
+-          ['notepad','notepad.exe','记事本'].includes(name)?'notepad':undefined;
++          ['notepad','notepad.exe','记事本'].includes(name)?'notepad':
++          cubaseNames.has(name)?'cubase15':undefined;
+         if(!scoped&&!matches.length&&app&&!this.#modal){
+           matches=windows.filter(coldApps[app]);
+           if(!matches.length){
+             this.#clear();
+             const launchBlocked=lease.access!=='control'?'control_required':!canLaunch(lease,app)?'foreground_required':
+-              !this.launch?'launcher_unavailable':lease.started?'already_requested':undefined;
++              !(app==='cubase15'?this.cubase15:this.launch)?'launcher_unavailable':
++              lease.started||app==='cubase15'&&this.#cubaseStarted?'already_requested':undefined;
+             if(launchBlocked)return {...windowChoices([]),launchBlocked};
++            let slot;
++            if(app==='cubase15'){
++              const install=await this.cubase15(lease.abort.signal);
++              if(lease!==this.#lease||!lease.lock?.valid())return refused('stopped');
++              if(!install?.start)return {...windowChoices([]),launchBlocked:install?.reason??'launch_unavailable'};
++              slot=install.slot;
++            }
+             const view=randomUUID(),launchRef=randomUUID();
+-            lease.cold={app,view,launchRef,until:performance.now()+15000};
++            lease.cold={app,slot,view,launchRef,until:performance.now()+15000};
+             return {status:'observed',reason:'app_not_running',view,launchRef,commands:['launch'],next:'Use a single launch step with this ref. Inspect again before input.'};
+           }
+         }
+diff --git a/packages/desktop-runner/package-lock.json b/packages/desktop-runner/package-lock.json
+index ed732eb..2afbf02 100644
+--- a/packages/desktop-runner/package-lock.json
++++ b/packages/desktop-runner/package-lock.json
+@@ -1,12 +1,12 @@
+ {
+   "name": "pi-coffee-desktop-runner",
+-  "version": "0.5.7",
++  "version": "0.5.8",
+   "lockfileVersion": 3,
+   "requires": true,
+   "packages": {
+     "": {
+       "name": "pi-coffee-desktop-runner",
+-      "version": "0.5.7",
++      "version": "0.5.8",
+       "dependencies": {
+         "ws": "8.21.3"
+       },
+diff --git a/packages/desktop-runner/package.json b/packages/desktop-runner/package.json
+index df0c6e0..874f124 100644
+--- a/packages/desktop-runner/package.json
++++ b/packages/desktop-runner/package.json
+@@ -1,6 +1,6 @@
+ {
+   "name": "pi-coffee-desktop-runner",
+-  "version": "0.5.7",
++  "version": "0.5.8",
+   "description": "PI Coffee device-side desktop assistant for authorized Coffee sessions",
+   "type": "module",
+   "engines": { "node": ">=22.19.0" },
+diff --git a/packages/desktop-runner/provider-panel.mjs b/packages/desktop-runner/provider-panel.mjs
+index eb66f08..988536b 100644
+--- a/packages/desktop-runner/provider-panel.mjs
++++ b/packages/desktop-runner/provider-panel.mjs
+@@ -27,7 +27,7 @@ function windows(panel){
+   });
+ }
+ 
+-export async function runPanel(root,id,slot,{open,launch,backgroundPolicy}){
++export async function runPanel(root,id,slot,{open,launch,cubase15,backgroundPolicy}){
+   if(process.platform!=='win32')throw Error('Windows required');
+   const channel=process.argv[5];
+   const {config,dir:profile}=channel===undefined?await loadProfile(root,id,slot):await openPipe(root,slot,channel);
+@@ -70,7 +70,7 @@ export async function runPanel(root,id,slot,{open,launch,backgroundPolicy}){
+       if(line.trim()!=='ready'){stage('unexpected_panel_output');continue;}
+       if(connection||closed)break;
+       stage('connecting');
+-      const desktop=new OnDemand({arbiter,launch,backgroundPolicy,dir:profile,list:()=>windows(panel.pid),open,report});
++      const desktop=new OnDemand({arbiter,launch,cubase15,backgroundPolicy,dir:profile,list:()=>windows(panel.pid),open,report});
+       connection=serve(config,desktop,'PI Coffee · automatic',report,dirname(root));
+     }
+   }finally{clearTimeout(timer);close();await rm(dir,{recursive:true,force:true});}
+diff --git a/packages/desktop-runner/test/cubase-launch.test.mjs b/packages/desktop-runner/test/cubase-launch.test.mjs
+new file mode 100644
+index 0000000..8fcfe4b
+--- /dev/null
++++ b/packages/desktop-runner/test/cubase-launch.test.mjs
+@@ -0,0 +1,109 @@
++import test from 'node:test';
++import assert from 'node:assert/strict';
++import {randomUUID} from 'node:crypto';
++import {execFileSync} from 'node:child_process';
++import {mkdtemp,rm} from 'node:fs/promises';
++import {tmpdir} from 'node:os';
++import {join} from 'node:path';
++import {OnDemand} from '../on-demand.mjs';
++import {powerShellExecutable} from '../windows.mjs';
++
++async function fixture(t){
++ const dir=await mkdtemp(join(tmpdir(),'coffee-cubase-'));
++ const state={rows:[],slot:'D',probes:0,started:0};
++ const d=new OnDemand({dir,report(){},list:async()=>state.rows,
++  open:row=>({close(){},scan:async()=>({identity:row.identity,controls:[]})}),
++  cubase15:async signal=>{
++   signal.throwIfAborted();
++   state.probes++;
++   if(state.blocked)return {reason:state.blocked};
++   return {slot:state.slot,start:async(...args)=>{
++    assert.deepEqual(args,[]);
++    state.started++;
++    if(state.fail)throw Error('unconfirmed');
++   }};
++  }});
++ t.after(async()=>{d.stop();await rm(dir,{recursive:true,force:true});});
++ let grant;
++ return {state,
++  grant(access='control',foreground){
++   d.stop();grant=randomUUID();assert.equal(d.grant(grant,access,foreground),true);
++  },
++  read:(window='Cubase 15',extra={})=>d.call(grant,randomUUID(),'inspect',{window,...extra}),
++  run:(view,extra={})=>d.call(grant,randomUUID(),'run',{base:view.view,steps:[{op:'launch',ref:view.launchRef,...extra}]})
++ };
++}
++
++test('only explicit foreground control can request a fixed Cubase 15 launch',async t=>{
++ const f=await fixture(t);
++ for(const [access,foreground] of [['view',true],['control',undefined],['control',false]]){
++  f.grant(access,foreground);
++  assert.equal((await f.read()).launchRef,undefined);
++ }
++ f.grant('control',true);
++ for(const name of ['C:\\Temp\\Cubase15.exe','Cubase15.exe --anything','Cubase14.exe','Cubase 15 /x'])
++  assert.equal((await f.read(name)).launchRef,undefined);
++ assert.equal((await f.read('Cubase 15',{exactTitle:'Cubase 15'})).launchRef,undefined);
++ assert.equal(f.state.probes,0);
++ const view=await f.read();
++ assert.equal(view.reason,'app_not_running');
++ for(const extra of [{path:'other.exe'},{args:['test']},{value:'test'},{ref:'stale'}])
++  assert.equal((await f.run(view,extra)).reason,'invalid_launch');
++ assert.equal(f.state.started,0);
++ assert.equal((await f.run(view)).effect,'launch_requested');
++ assert.equal(f.state.probes,2);
++ assert.equal((await f.run(view)).status,'refused');
++ assert.equal((await f.read()).launchBlocked,'already_requested');
++ assert.equal(f.state.started,1);
++});
++
++test('observes running Cubase windows by process, then ID, without a launch probe',async t=>{
++ const f=await fixture(t);f.grant('control',true);
++ f.state.rows=[{app:'Other',title:'Cubase 15',identity:'wrong'},
++  {app:'Cubase15',title:'Project',identity:'one'},{app:'Cubase15.exe',title:'Project',identity:'two'}];
++ for(const name of ['Cubase','Cubase15','Cubase15.exe','Steinberg Cubase 15','Cubase 15']){
++  const result=await f.read(name);
++  assert.equal(result.reason,'ambiguous_window');assert.equal(result.windowCount,2);
++  assert.equal(result.launchRef,undefined);
++  for(const {id} of result.windows)assert.equal((await f.read(id)).windowId,id);
++ }
++ f.state.rows.pop();
++ assert.equal((await f.read()).status,'observed');
++ assert.equal(f.state.probes,0);assert.equal(f.state.started,0);
++});
++
++test('refuses missing or hidden processes, a changed installation and races before launch',async t=>{
++ const f=await fixture(t);f.grant('control',true);
++ for(const reason of ['not_installed','already_running','launch_unavailable']){
++  f.state.blocked=reason;
++  const stopped=await f.read();
++  assert.equal(stopped.launchBlocked,reason);
++  assert.equal(stopped.launchRef,undefined);
++ }
++ delete f.state.blocked;
++ let view=await f.read();f.state.slot='C';
++ assert.equal((await f.run(view)).reason,'inspect_first');
++ view=await f.read();f.state.blocked='already_running';
++ assert.equal((await f.run(view)).reason,'inspect_first');
++ delete f.state.blocked;
++ view=await f.read();f.state.rows=[{app:'Cubase15',title:'Hub',identity:'running'}];
++ assert.equal((await f.run(view)).reason,'inspect_first');
++ assert.equal(f.state.started,0);
++});
++
++test('an unknown launch cannot be retried after reinspection or a new grant',async t=>{
++ const f=await fixture(t);f.grant('control',true);
++ f.state.fail=true;
++ const view=await f.read();
++ assert.equal((await f.run(view)).status,'effect_unknown');
++ assert.equal((await f.read()).launchBlocked,'already_requested');
++ f.grant('control',true);
++ assert.equal((await f.read()).launchBlocked,'already_requested');
++ assert.equal(f.state.started,1);
++});
++
++test('Windows parses the installed-application probe without executing it',{skip:process.platform!=='win32'},()=>{
++ const check="$ErrorActionPreference='Stop'; [void][scriptblock]::Create([IO.File]::ReadAllText((Resolve-Path .\\cubase-status.ps1).Path))";
++ execFileSync(powerShellExecutable(),['-NoProfile','-NonInteractive','-EncodedCommand',Buffer.from(check,'utf16le').toString('base64')],
++  {cwd:join(import.meta.dirname,'..'),windowsHide:true,timeout:15000});
++});

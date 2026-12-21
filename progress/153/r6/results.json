@@ -1,0 +1,172 @@
+{
+  "release": "R6",
+  "target": "Windows 153",
+  "node": "v22.23.5",
+  "assistantVersion": "0.5.8",
+  "bundleSHA256": "91405511af1a79ef5b65726681080ec8ea15b0f8bdbedaa3e242f131a161e119",
+  "build": {
+    "buildExitCode": 0,
+    "lintExitCode": 0,
+    "buildSHA256": "235ffae772dac1b0790c85934ba8ea0944166a04d5465239021b4421add85b72",
+    "lintSHA256": "7a537185cb72078bb370674ce5c487e6cc031f8a6d2906ecad5dae4e1cca62dc"
+  },
+  "assistant": {
+    "command": "npm.cmd run check",
+    "total": 144,
+    "passed": 144,
+    "failed": 0,
+    "skipped": 0,
+    "logSHA256": "faeabf56762d2048641dac9a244738bd258efd6ade16bee3f9e76667fa833823"
+  },
+  "server": {
+    "command": "node.exe node_modules/vitest/vitest.mjs run <listed suites> --maxWorkers=3 --reporter=json",
+    "exitCode": 1,
+    "passed": 334,
+    "total": 336,
+    "failed": 2,
+    "skipped": 0,
+    "reportSHA256": "9b1ffbc91e1ad74127c3773cae3076735572f994a6b2d1bcce6dd49701d8b2db",
+    "suites": [
+      {
+        "file": "codex-device-desktop.test.ts",
+        "passed": 3,
+        "failed": 0
+      },
+      {
+        "file": "codex-registry-approval.test.ts",
+        "passed": 10,
+        "failed": 0
+      },
+      {
+        "file": "codex-window-observation.test.ts",
+        "passed": 2,
+        "failed": 0
+      },
+      {
+        "file": "desktop-assistant-build.test.ts",
+        "passed": 10,
+        "failed": 0
+      },
+      {
+        "file": "desktop-assistant-preparation.test.ts",
+        "passed": 5,
+        "failed": 0
+      },
+      {
+        "file": "desktop-bundle-receipts.test.ts",
+        "passed": 2,
+        "failed": 0
+      },
+      {
+        "file": "desktop-client-continuity.test.ts",
+        "passed": 2,
+        "failed": 0
+      },
+      {
+        "file": "desktop-client-pi.test.ts",
+        "passed": 1,
+        "failed": 0
+      },
+      {
+        "file": "desktop-delivery.test.ts",
+        "passed": 8,
+        "failed": 0
+      },
+      {
+        "file": "desktop-device-turns.test.ts",
+        "passed": 15,
+        "failed": 0
+      },
+      {
+        "file": "desktop-discovery.test.ts",
+        "passed": 22,
+        "failed": 0
+      },
+      {
+        "file": "desktop-exit-evidence.test.ts",
+        "passed": 42,
+        "failed": 0
+      },
+      {
+        "file": "desktop-packaged-parameter.test.ts",
+        "passed": 2,
+        "failed": 0
+      },
+      {
+        "file": "desktop-runner-http.test.ts",
+        "passed": 2,
+        "failed": 0
+      },
+      {
+        "file": "desktop-runner-ui.test.ts",
+        "passed": 18,
+        "failed": 0
+      },
+      {
+        "file": "desktop-ssh-windows.test.ts",
+        "passed": 2,
+        "failed": 0
+      },
+      {
+        "file": "desktop-ssh.test.ts",
+        "passed": 141,
+        "failed": 0
+      },
+      {
+        "file": "desktop-window-scope.test.ts",
+        "passed": 22,
+        "failed": 0
+      },
+      {
+        "file": "runner-desktop-permission.test.ts",
+        "passed": 10,
+        "failed": 0
+      },
+      {
+        "file": "runner-guidance.test.ts",
+        "passed": 0,
+        "failed": 1
+      },
+      {
+        "file": "runners-http.test.ts",
+        "passed": 8,
+        "failed": 1
+      },
+      {
+        "file": "runners-ui.test.ts",
+        "passed": 4,
+        "failed": 0
+      },
+      {
+        "file": "tool-registry-rollout.test.ts",
+        "passed": 3,
+        "failed": 0
+      }
+    ],
+    "failures": [
+      {
+        "title": "delivers account test-server changes only to Work, never Chat or SSHME discovery",
+        "reason": "Error: Kernel lease authority directory is unsafe"
+      },
+      {
+        "title": "scopes runner CRUD, redacts secrets, preserves passwords on edit and conditionally adds one pointer",
+        "reason": "AssertionError: expected 438 to be 384 // Object.is equality"
+      }
+    ]
+  },
+  "comparison": {
+    "prior": "R5",
+    "sameFailures": true,
+    "total": 10,
+    "passed": 8,
+    "failed": 2,
+    "reportSHA256": "7703d67211add86d6683ab1002bb2d7ac8d4af3cbfbc653b11f8354aa78c42f3"
+  },
+  "restore": {
+    "server": 37,
+    "device": 9,
+    "reverseCheck": true
+  },
+  "realModelTurns": 0,
+  "realGuiInputs": 0
+}

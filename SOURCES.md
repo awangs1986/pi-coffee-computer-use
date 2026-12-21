@@ -10,6 +10,10 @@
 
 [完整提交、基线及树标识](provenance/sources.json) · [Server 文件](provenance/server.tsv) · [设备文件](provenance/device.tsv) · [Pi 文件](provenance/handoff.tsv)。Server 两端主线一致。Pi 的 Gitea 主线比 GitHub 主线多 166 个提交。设备候选沿用 Gitea 祖先，手动交接分支沿用 GitHub 祖先并单独对齐原 Server 固定的插件源码。这里交接工作成果，保留原仓所有权、依赖和发布流程。
 
+## R6 增量
+
+在 R5 还原目录应用 [R6 的两份增量](tools/r6/README.md)。R6 主助手及桥均为 0.5.8。保留既有原始快照和 R5 发布前候选。对应 [46 个文件的校验清单](tools/r6/files.json)与[实测记录](progress/153/r6/README.md)。
+
 ## R5 增量
 
 [还原说明及两份 Git 补丁](tools/r5/README.md)以 Server R4 和设备 fdaa936 为输入。Server 补丁包含新版主包，配套登记端一起更新。窗口范围和准备流程见还原后 Server 的 `deploy/desktop/README.md`。原始三棵树和来源清单不变。[变更字节摘要](tools/r5/files.json)与 [153 结果](progress/153/r5/README.md)分列。

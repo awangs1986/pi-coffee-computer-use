@@ -1,0 +1,1298 @@
+{
+  "date": "2026-12-21",
+  "scope": "B diagnostic on 153, windowed",
+  "build": "0.7.0",
+  "sha256": "a3e07e83ad2b67d06713d05110837d564d2f3190467358560ba98f6d6fff7935",
+  "patchRestore": {
+    "identical": {
+      "server": 15,
+      "device": 14
+    },
+    "reverseCheck": true
+  },
+  "final": [
+    {
+      "renderer": "dx11",
+      "actor": "isolated 123 Codex CLI",
+      "visualCodes": [
+        418,
+        923
+      ],
+      "applicationEvents": [
+        "ready|dx11|D3D11 HARDWARE FL=0xB000 FLIP_DISCARD|418",
+        "press|1|1|923|429",
+        "release|1|1",
+        "error|COMException|DX11 Present 0x087A0001"
+      ],
+      "client": {
+        "version": "0.7.0",
+        "model": "gpt-6.3-astra",
+        "reasoning": "medium",
+        "cli": "0.179.0-alpha.5.1",
+        "confirmationRequests": 0,
+        "reportedCodes": [
+          418,
+          923
+        ],
+        "events": [
+          {
+            "tool": "inspect",
+            "desktop": "observed",
+            "access": "view",
+            "images": 0,
+            "extent": null,
+            "crop": false,
+            "frame": false
+          },
+          {
+            "tool": "inspect",
+            "desktop": "observed",
+            "access": "control",
+            "images": 1,
+            "extent": [
+              646,
+              389
+            ],
+            "source": "print",
+            "crop": false,
+            "bytes": 19632,
+            "frame": false,
+            "clickReason": "focus_required",
+            "control": true
+          },
+          {
+            "tool": "run",
+            "desktop": "verified",
+            "access": "control",
+            "dispatch": "sent",
+            "images": 0,
+            "extent": null,
+            "crop": false,
+            "frame": false,
+            "ops": [
+              "activate"
+            ]
+          },
+          {
+            "tool": "inspect",
+            "desktop": "observed",
+            "access": "control",
+            "images": 1,
+            "extent": [
+              360,
+              220
+            ],
+            "source": "print",
+            "crop": true,
+            "bytes": 7783,
+            "frame": true,
+            "watch": true
+          },
+          {
+            "tool": "run",
+            "desktop": "delivered",
+            "access": "control",
+            "dispatch": "sent",
+            "images": 1,
+            "extent": [
+              360,
+              220
+            ],
+            "source": "print",
+            "crop": true,
+            "bytes": 7856,
+            "frame": false,
+            "readback": "region_changed",
+            "clickReason": "inspect_again",
+            "ops": [
+              "click",
+              "waitChange"
+            ]
+          },
+          {
+            "tool": "inspect",
+            "desktop": "observed",
+            "access": "control",
+            "images": 1,
+            "extent": [
+              646,
+              389
+            ],
+            "source": "print",
+            "crop": false,
+            "bytes": 19656,
+            "frame": true
+          }
+        ],
+        "withdrawn": true,
+        "revoked": true,
+        "lastOperation": "delivered"
+      }
+    },
+    {
+      "renderer": "dx12",
+      "actor": "supervising Codex via R9 MCP",
+      "visualCodes": [
+        430,
+        826
+      ],
+      "applicationEvents": [
+        "ready|dx12|D3D12 default flip-discard|430",
+        "press|1|1|826|387",
+        "release|1|1"
+      ],
+      "client": {
+        "version": "0.7.0",
+        "events": [
+          {
+            "step": 3,
+            "status": "observed",
+            "access": "view",
+            "focused": false,
+            "picture": {
+              "source": "wgc",
+              "dpi": 96,
+              "captureBounds": {
+                "y": 0,
+                "width": 642,
+                "height": 387,
+                "x": 2
+              },
+              "outputWidth": 642,
+              "outputHeight": 387,
+              "clickReason": "not_authorized",
+              "seq": 1,
+              "bytes": 19164,
+              "clickable": false
+            }
+          },
+          {
+            "step": 4,
+            "status": "observed",
+            "access": "control",
+            "focused": false,
+            "picture": {
+              "source": "wgc",
+              "dpi": 96,
+              "captureBounds": {
+                "y": 112,
+                "width": 390,
+                "height": 218,
+                "x": 135
+              },
+              "region": {
+                "x": 135,
+                "y": 112,
+                "width": 390,
+                "height": 218
+              },
+              "outputWidth": 390,
+              "outputHeight": 218,
+              "clickReason": "focus_required",
+              "seq": 1,
+              "bytes": 8626,
+              "clickable": false
+            }
+          },
+          {
+            "step": 5,
+            "status": "verified",
+            "access": "control",
+            "effect": "active",
+            "dispatch": "sent",
+            "verifiedThrough": 1
+          },
+          {
+            "step": 6,
+            "status": "observed",
+            "access": "control",
+            "focused": true,
+            "picture": {
+              "source": "wgc",
+              "dpi": 96,
+              "captureBounds": {
+                "y": 112,
+                "width": 390,
+                "height": 218,
+                "x": 135
+              },
+              "region": {
+                "x": 135,
+                "y": 112,
+                "width": 390,
+                "height": 218
+              },
+              "outputWidth": 390,
+              "outputHeight": 218,
+              "seq": 2,
+              "bytes": 8645,
+              "canWatch": true,
+              "clickable": true
+            }
+          },
+          {
+            "step": 7,
+            "status": "observed",
+            "access": "control",
+            "focused": true,
+            "picture": {
+              "source": "wgc",
+              "dpi": 96,
+              "captureBounds": {
+                "y": 112,
+                "width": 390,
+                "height": 218,
+                "x": 135
+              },
+              "region": {
+                "x": 135,
+                "y": 112,
+                "width": 390,
+                "height": 218
+              },
+              "outputWidth": 390,
+              "outputHeight": 218,
+              "seq": 3,
+              "bytes": 8648,
+              "canWatch": true,
+              "clickable": true
+            }
+          },
+          {
+            "step": 8,
+            "status": "delivered",
+            "access": "control",
+            "effect": "region_changed",
+            "readback": "region_changed",
+            "dispatch": "sent",
+            "verifiedThrough": 0,
+            "picture": {
+              "source": "wgc",
+              "dpi": 96,
+              "captureBounds": {
+                "y": 112,
+                "width": 390,
+                "height": 218,
+                "x": 135
+              },
+              "region": {
+                "x": 135,
+                "y": 112,
+                "width": 390,
+                "height": 218
+              },
+              "outputWidth": 390,
+              "outputHeight": 218,
+              "clickReason": "inspect_again",
+              "seq": 6,
+              "bytes": 8702,
+              "clickable": false
+            }
+          }
+        ],
+        "withdrawn": true,
+        "revoked": true,
+        "lastOperation": "delivered"
+      }
+    },
+    {
+      "renderer": "gl",
+      "actor": "supervising Codex via R9 MCP",
+      "visualCodes": [
+        289,
+        636
+      ],
+      "applicationEvents": [
+        "ready|gl|OpenGL 4.6 (Compatibility Profile) Mesa 26.3.2 (git-fe31263565) renderer=llvmpipe (LLVM 23.1.7, 256 bits)|289",
+        "press|1|1|636|416",
+        "release|1|1"
+      ],
+      "client": {
+        "version": "0.7.0",
+        "events": [
+          {
+            "step": 3,
+            "status": "observed",
+            "access": "view",
+            "focused": false,
+            "picture": {
+              "source": "print",
+              "dpi": 96,
+              "captureBounds": {
+                "y": 0,
+                "width": 646,
+                "height": 389,
+                "x": 0
+              },
+              "outputWidth": 646,
+              "outputHeight": 389,
+              "clickReason": "not_authorized",
+              "seq": 1,
+              "bytes": 19934,
+              "clickable": false
+            }
+          },
+          {
+            "step": 4,
+            "status": "observed",
+            "access": "control",
+            "focused": false,
+            "picture": {
+              "source": "print",
+              "dpi": 96,
+              "captureBounds": {
+                "y": 112,
+                "width": 390,
+                "height": 218,
+                "x": 135
+              },
+              "region": {
+                "x": 135,
+                "y": 112,
+                "width": 390,
+                "height": 218
+              },
+              "outputWidth": 390,
+              "outputHeight": 218,
+              "clickReason": "focus_required",
+              "seq": 1,
+              "bytes": 8427,
+              "clickable": false
+            }
+          },
+          {
+            "step": 5,
+            "status": "verified",
+            "access": "control",
+            "effect": "active",
+            "dispatch": "sent",
+            "verifiedThrough": 1
+          },
+          {
+            "step": 6,
+            "status": "observed",
+            "access": "control",
+            "focused": true,
+            "picture": {
+              "source": "print",
+              "dpi": 96,
+              "captureBounds": {
+                "y": 112,
+                "width": 390,
+                "height": 218,
+                "x": 135
+              },
+              "region": {
+                "x": 135,
+                "y": 112,
+                "width": 390,
+                "height": 218
+              },
+              "outputWidth": 390,
+              "outputHeight": 218,
+              "seq": 2,
+              "bytes": 8410,
+              "canWatch": true,
+              "clickable": true
+            }
+          },
+          {
+            "step": 7,
+            "status": "observed",
+            "access": "control",
+            "focused": true,
+            "picture": {
+              "source": "print",
+              "dpi": 96,
+              "captureBounds": {
+                "y": 112,
+                "width": 390,
+                "height": 218,
+                "x": 135
+              },
+              "region": {
+                "x": 135,
+                "y": 112,
+                "width": 390,
+                "height": 218
+              },
+              "outputWidth": 390,
+              "outputHeight": 218,
+              "seq": 3,
+              "bytes": 8445,
+              "canWatch": true,
+              "clickable": true
+            }
+          },
+          {
+            "step": 8,
+            "status": "delivered",
+            "access": "control",
+            "effect": "region_changed",
+            "readback": "region_changed",
+            "dispatch": "sent",
+            "verifiedThrough": 0,
+            "picture": {
+              "source": "print",
+              "dpi": 96,
+              "captureBounds": {
+                "y": 112,
+                "width": 390,
+                "height": 218,
+                "x": 135
+              },
+              "region": {
+                "x": 135,
+                "y": 112,
+                "width": 390,
+                "height": 218
+              },
+              "outputWidth": 390,
+              "outputHeight": 218,
+              "clickReason": "inspect_again",
+              "seq": 6,
+              "bytes": 8479,
+              "clickable": false
+            }
+          }
+        ],
+        "withdrawn": true,
+        "revoked": true,
+        "lastOperation": "delivered"
+      }
+    },
+    {
+      "renderer": "vk",
+      "actor": "supervising Codex via R9 MCP",
+      "visualCodes": [
+        125,
+        892
+      ],
+      "applicationEvents": [
+        "ready|vk|Vulkan llvmpipe (LLVM 23.1.7, 256 bits)|125",
+        "press|1|1|892|590",
+        "release|1|1"
+      ],
+      "client": {
+        "version": "0.7.0",
+        "events": [
+          {
+            "step": 3,
+            "status": "observed",
+            "access": "view",
+            "focused": false,
+            "picture": {
+              "source": "wgc",
+              "dpi": 96,
+              "captureBounds": {
+                "y": 0,
+                "width": 642,
+                "height": 387,
+                "x": 2
+              },
+              "outputWidth": 642,
+              "outputHeight": 387,
+              "clickReason": "not_authorized",
+              "seq": 1,
+              "bytes": 18683,
+              "clickable": false
+            }
+          },
+          {
+            "step": 4,
+            "status": "observed",
+            "access": "control",
+            "focused": false,
+            "picture": {
+              "source": "wgc",
+              "dpi": 96,
+              "captureBounds": {
+                "y": 112,
+                "width": 390,
+                "height": 218,
+                "x": 135
+              },
+              "region": {
+                "x": 135,
+                "y": 112,
+                "width": 390,
+                "height": 218
+              },
+              "outputWidth": 390,
+              "outputHeight": 218,
+              "clickReason": "focus_required",
+              "seq": 1,
+              "bytes": 8593,
+              "clickable": false
+            }
+          },
+          {
+            "step": 5,
+            "status": "verified",
+            "access": "control",
+            "effect": "active",
+            "dispatch": "sent",
+            "verifiedThrough": 1
+          },
+          {
+            "step": 6,
+            "status": "observed",
+            "access": "control",
+            "focused": true,
+            "picture": {
+              "source": "wgc",
+              "dpi": 96,
+              "captureBounds": {
+                "y": 112,
+                "width": 390,
+                "height": 218,
+                "x": 135
+              },
+              "region": {
+                "x": 135,
+                "y": 112,
+                "width": 390,
+                "height": 218
+              },
+              "outputWidth": 390,
+              "outputHeight": 218,
+              "seq": 2,
+              "bytes": 8557,
+              "canWatch": true,
+              "clickable": true
+            }
+          },
+          {
+            "step": 7,
+            "status": "observed",
+            "access": "control",
+            "focused": true,
+            "picture": {
+              "source": "wgc",
+              "dpi": 96,
+              "captureBounds": {
+                "y": 112,
+                "width": 390,
+                "height": 218,
+                "x": 135
+              },
+              "region": {
+                "x": 135,
+                "y": 112,
+                "width": 390,
+                "height": 218
+              },
+              "outputWidth": 390,
+              "outputHeight": 218,
+              "seq": 3,
+              "bytes": 8559,
+              "canWatch": true,
+              "clickable": true
+            }
+          },
+          {
+            "step": 8,
+            "status": "delivered",
+            "access": "control",
+            "effect": "region_changed",
+            "readback": "region_changed",
+            "dispatch": "sent",
+            "verifiedThrough": 0,
+            "picture": {
+              "source": "wgc",
+              "dpi": 96,
+              "captureBounds": {
+                "y": 112,
+                "width": 390,
+                "height": 218,
+                "x": 135
+              },
+              "region": {
+                "x": 135,
+                "y": 112,
+                "width": 390,
+                "height": 218
+              },
+              "outputWidth": 390,
+              "outputHeight": 218,
+              "clickReason": "inspect_again",
+              "seq": 6,
+              "bytes": 8816,
+              "clickable": false
+            }
+          }
+        ],
+        "withdrawn": true,
+        "revoked": true,
+        "lastOperation": "delivered"
+      }
+    },
+    {
+      "renderer": "2d",
+      "actor": "supervising Codex via R9 MCP",
+      "visualCodes": [
+        455,
+        605
+      ],
+      "applicationEvents": [
+        "ready|2d|GDI+ WM_PRINT disabled|455",
+        "press|1|1|605|429",
+        "release|1|1"
+      ],
+      "client": {
+        "version": "0.7.0",
+        "events": [
+          {
+            "step": 3,
+            "status": "observed",
+            "access": "view",
+            "focused": false,
+            "picture": {
+              "source": "print",
+              "dpi": 96,
+              "captureBounds": {
+                "y": 0,
+                "width": 646,
+                "height": 389,
+                "x": 0
+              },
+              "outputWidth": 646,
+              "outputHeight": 389,
+              "clickReason": "not_authorized",
+              "seq": 1,
+              "bytes": 19860,
+              "clickable": false
+            }
+          },
+          {
+            "step": 4,
+            "status": "observed",
+            "access": "control",
+            "focused": false,
+            "picture": {
+              "source": "print",
+              "dpi": 96,
+              "captureBounds": {
+                "y": 112,
+                "width": 390,
+                "height": 218,
+                "x": 135
+              },
+              "region": {
+                "x": 135,
+                "y": 112,
+                "width": 390,
+                "height": 218
+              },
+              "outputWidth": 390,
+              "outputHeight": 218,
+              "clickReason": "focus_required",
+              "seq": 1,
+              "bytes": 8522,
+              "clickable": false
+            }
+          },
+          {
+            "step": 5,
+            "status": "verified",
+            "access": "control",
+            "effect": "active",
+            "dispatch": "sent",
+            "verifiedThrough": 1
+          },
+          {
+            "step": 6,
+            "status": "observed",
+            "access": "control",
+            "focused": true,
+            "picture": {
+              "source": "print",
+              "dpi": 96,
+              "captureBounds": {
+                "y": 112,
+                "width": 390,
+                "height": 218,
+                "x": 135
+              },
+              "region": {
+                "x": 135,
+                "y": 112,
+                "width": 390,
+                "height": 218
+              },
+              "outputWidth": 390,
+              "outputHeight": 218,
+              "seq": 2,
+              "bytes": 8534,
+              "canWatch": true,
+              "clickable": true
+            }
+          },
+          {
+            "step": 7,
+            "status": "observed",
+            "access": "control",
+            "focused": true,
+            "picture": {
+              "source": "print",
+              "dpi": 96,
+              "captureBounds": {
+                "y": 112,
+                "width": 390,
+                "height": 218,
+                "x": 135
+              },
+              "region": {
+                "x": 135,
+                "y": 112,
+                "width": 390,
+                "height": 218
+              },
+              "outputWidth": 390,
+              "outputHeight": 218,
+              "seq": 3,
+              "bytes": 8532,
+              "canWatch": true,
+              "clickable": true
+            }
+          },
+          {
+            "step": 8,
+            "status": "delivered",
+            "access": "control",
+            "effect": "region_changed",
+            "readback": "region_changed",
+            "dispatch": "sent",
+            "verifiedThrough": 0,
+            "picture": {
+              "source": "print",
+              "dpi": 96,
+              "captureBounds": {
+                "y": 112,
+                "width": 390,
+                "height": 218,
+                "x": 135
+              },
+              "region": {
+                "x": 135,
+                "y": 112,
+                "width": 390,
+                "height": 218
+              },
+              "outputWidth": 390,
+              "outputHeight": 218,
+              "clickReason": "inspect_again",
+              "seq": 6,
+              "bytes": 8689,
+              "clickable": false
+            }
+          }
+        ],
+        "withdrawn": true,
+        "revoked": true,
+        "lastOperation": "delivered"
+      }
+    }
+  ],
+  "baseline": {
+    "dx11": {
+      "version": "0.6.0",
+      "events": [
+        {
+          "step": 3,
+          "status": "observed",
+          "access": "view",
+          "focused": false,
+          "picture": {
+            "source": "print",
+            "dpi": 96,
+            "captureBounds": {
+              "y": 0,
+              "width": 646,
+              "height": 389,
+              "x": 0
+            },
+            "outputWidth": 646,
+            "outputHeight": 389,
+            "clickReason": "not_authorized",
+            "seq": 1,
+            "bytes": 19844,
+            "clickable": false
+          }
+        },
+        {
+          "step": 4,
+          "status": "observed",
+          "access": "control",
+          "focused": false,
+          "picture": {
+            "source": "print",
+            "dpi": 96,
+            "captureBounds": {
+              "y": 112,
+              "width": 390,
+              "height": 218,
+              "x": 135
+            },
+            "region": {
+              "x": 135,
+              "y": 112,
+              "width": 390,
+              "height": 218
+            },
+            "outputWidth": 390,
+            "outputHeight": 218,
+            "clickReason": "focus_required",
+            "seq": 1,
+            "bytes": 8534,
+            "clickable": false
+          }
+        },
+        {
+          "step": 5,
+          "status": "verified",
+          "access": "control",
+          "effect": "active",
+          "dispatch": "sent",
+          "verifiedThrough": 1
+        },
+        {
+          "step": 6,
+          "status": "observed",
+          "access": "control",
+          "focused": true,
+          "picture": {
+            "source": "print",
+            "dpi": 96,
+            "captureBounds": {
+              "y": 112,
+              "width": 390,
+              "height": 218,
+              "x": 135
+            },
+            "region": {
+              "x": 135,
+              "y": 112,
+              "width": 390,
+              "height": 218
+            },
+            "outputWidth": 390,
+            "outputHeight": 218,
+            "seq": 2,
+            "bytes": 8581,
+            "canWatch": true,
+            "clickable": true
+          }
+        },
+        {
+          "step": 7,
+          "status": "refused",
+          "access": "control",
+          "reason": "stale_frame",
+          "dispatch": "not_sent"
+        }
+      ],
+      "withdrawn": true,
+      "revoked": true,
+      "lastOperation": "refused"
+    },
+    "dx11Application": [
+      "ready|dx11|D3D11 HARDWARE FL=0xB000 FLIP_DISCARD|461"
+    ],
+    "dx12": {
+      "version": "0.6.0",
+      "events": [
+        {
+          "step": 3,
+          "status": "observed",
+          "access": "view",
+          "focused": false,
+          "picture": {
+            "source": "print",
+            "dpi": 96,
+            "captureBounds": {
+              "y": 0,
+              "width": 646,
+              "height": 389,
+              "x": 0
+            },
+            "outputWidth": 646,
+            "outputHeight": 389,
+            "clickReason": "not_authorized",
+            "seq": 1,
+            "bytes": 19887,
+            "clickable": false
+          }
+        }
+      ],
+      "withdrawn": true,
+      "revoked": true,
+      "lastOperation": null
+    },
+    "gl": {
+      "version": "0.6.0",
+      "events": [
+        {
+          "step": 3,
+          "status": "observed",
+          "access": "view",
+          "focused": false,
+          "picture": {
+            "source": "print",
+            "dpi": 96,
+            "captureBounds": {
+              "y": 0,
+              "width": 646,
+              "height": 389,
+              "x": 0
+            },
+            "outputWidth": 646,
+            "outputHeight": 389,
+            "clickReason": "not_authorized",
+            "seq": 1,
+            "bytes": 19945,
+            "clickable": false
+          }
+        }
+      ],
+      "withdrawn": true,
+      "revoked": true,
+      "lastOperation": null
+    }
+  },
+  "fixtureRecheck": {
+    "version": "Scene3",
+    "sha256": "752dce80ff021c78b2850fe33b737d8c5987963e371e897e3b5fec5caf231b50",
+    "client": {
+      "version": "0.7.0",
+      "events": [
+        {
+          "step": 3,
+          "status": "observed",
+          "access": "view",
+          "focused": false,
+          "picture": {
+            "source": "wgc",
+            "dpi": 96,
+            "captureBounds": {
+              "y": 0,
+              "width": 642,
+              "height": 387,
+              "x": 2
+            },
+            "outputWidth": 642,
+            "outputHeight": 387,
+            "clickReason": "not_authorized",
+            "seq": 1,
+            "bytes": 19049,
+            "clickable": false
+          }
+        },
+        {
+          "step": 4,
+          "status": "observed",
+          "access": "control",
+          "focused": false,
+          "picture": {
+            "source": "wgc",
+            "dpi": 96,
+            "captureBounds": {
+              "y": 112,
+              "width": 390,
+              "height": 218,
+              "x": 135
+            },
+            "region": {
+              "x": 135,
+              "y": 112,
+              "width": 390,
+              "height": 218
+            },
+            "outputWidth": 390,
+            "outputHeight": 218,
+            "clickReason": "focus_required",
+            "seq": 1,
+            "bytes": 8617,
+            "clickable": false
+          }
+        },
+        {
+          "step": 5,
+          "status": "verified",
+          "access": "control",
+          "effect": "active",
+          "dispatch": "sent",
+          "verifiedThrough": 1
+        },
+        {
+          "step": 6,
+          "status": "observed",
+          "access": "control",
+          "focused": true,
+          "picture": {
+            "source": "wgc",
+            "dpi": 96,
+            "captureBounds": {
+              "y": 112,
+              "width": 390,
+              "height": 218,
+              "x": 135
+            },
+            "region": {
+              "x": 135,
+              "y": 112,
+              "width": 390,
+              "height": 218
+            },
+            "outputWidth": 390,
+            "outputHeight": 218,
+            "seq": 2,
+            "bytes": 8644,
+            "canWatch": true,
+            "clickable": true
+          }
+        },
+        {
+          "step": 7,
+          "status": "observed",
+          "access": "control",
+          "focused": true,
+          "picture": {
+            "source": "wgc",
+            "dpi": 96,
+            "captureBounds": {
+              "y": 112,
+              "width": 390,
+              "height": 218,
+              "x": 135
+            },
+            "region": {
+              "x": 135,
+              "y": 112,
+              "width": 390,
+              "height": 218
+            },
+            "outputWidth": 390,
+            "outputHeight": 218,
+            "seq": 3,
+            "bytes": 8637,
+            "canWatch": true,
+            "clickable": true
+          }
+        },
+        {
+          "step": 8,
+          "status": "delivered",
+          "access": "control",
+          "effect": "region_changed",
+          "readback": "region_changed",
+          "dispatch": "sent",
+          "verifiedThrough": 0,
+          "picture": {
+            "source": "wgc",
+            "dpi": 96,
+            "captureBounds": {
+              "y": 112,
+              "width": 390,
+              "height": 218,
+              "x": 135
+            },
+            "region": {
+              "x": 135,
+              "y": 112,
+              "width": 390,
+              "height": 218
+            },
+            "outputWidth": 390,
+            "outputHeight": 218,
+            "clickReason": "inspect_again",
+            "seq": 6,
+            "bytes": 8680,
+            "clickable": false
+          }
+        }
+      ],
+      "withdrawn": true,
+      "revoked": true,
+      "lastOperation": "delivered"
+    },
+    "visualCodes": [
+      358,
+      897
+    ],
+    "applicationEvents": [
+      "ready|dx11|D3D11 HARDWARE FL=0xB000 FLIP_DISCARD|358",
+      "press|1|1|897|464",
+      "release|1|1",
+      "display|occluded"
+    ]
+  },
+  "preliminary": {
+    "wgcSizeBefore": "642x387 frame in 646x389 window",
+    "wgcSizeAfter": {
+      "version": "0.7.0",
+      "events": [
+        {
+          "step": 3,
+          "status": "observed",
+          "access": "view",
+          "focused": false,
+          "picture": {
+            "source": "wgc",
+            "dpi": 96,
+            "captureBounds": {
+              "y": 0,
+              "width": 642,
+              "height": 387,
+              "x": 2
+            },
+            "outputWidth": 642,
+            "outputHeight": 387,
+            "clickReason": "not_authorized",
+            "seq": 1,
+            "bytes": 19084,
+            "clickable": false
+          }
+        },
+        {
+          "step": 4,
+          "status": "observed",
+          "access": "control",
+          "focused": false,
+          "picture": {
+            "source": "wgc",
+            "dpi": 96,
+            "captureBounds": {
+              "y": 112,
+              "width": 390,
+              "height": 218,
+              "x": 135
+            },
+            "region": {
+              "x": 135,
+              "y": 112,
+              "width": 390,
+              "height": 218
+            },
+            "outputWidth": 390,
+            "outputHeight": 218,
+            "clickReason": "focus_required",
+            "seq": 1,
+            "bytes": 8552,
+            "clickable": false
+          }
+        },
+        {
+          "step": 5,
+          "status": "verified",
+          "access": "control",
+          "effect": "active",
+          "dispatch": "sent",
+          "verifiedThrough": 1
+        },
+        {
+          "step": 6,
+          "status": "observed",
+          "access": "control",
+          "focused": true,
+          "picture": {
+            "source": "print",
+            "dpi": 96,
+            "captureBounds": {
+              "y": 112,
+              "width": 390,
+              "height": 218,
+              "x": 135
+            },
+            "region": {
+              "x": 135,
+              "y": 112,
+              "width": 390,
+              "height": 218
+            },
+            "outputWidth": 390,
+            "outputHeight": 218,
+            "seq": 2,
+            "bytes": 8501,
+            "canWatch": true,
+            "clickable": true
+          }
+        },
+        {
+          "step": 7,
+          "status": "observed",
+          "access": "control",
+          "focused": true,
+          "picture": {
+            "source": "wgc",
+            "dpi": 96,
+            "captureBounds": {
+              "y": 112,
+              "width": 390,
+              "height": 218,
+              "x": 135
+            },
+            "region": {
+              "x": 135,
+              "y": 112,
+              "width": 390,
+              "height": 218
+            },
+            "outputWidth": 390,
+            "outputHeight": 218,
+            "seq": 3,
+            "bytes": 8555,
+            "canWatch": true,
+            "clickable": true
+          }
+        },
+        {
+          "step": 8,
+          "status": "delivered",
+          "access": "control",
+          "effect": "region_changed",
+          "readback": "region_changed",
+          "dispatch": "sent",
+          "verifiedThrough": 0,
+          "picture": {
+            "source": "wgc",
+            "dpi": 96,
+            "captureBounds": {
+              "y": 112,
+              "width": 390,
+              "height": 218,
+              "x": 135
+            },
+            "region": {
+              "x": 135,
+              "y": 112,
+              "width": 390,
+              "height": 218
+            },
+            "outputWidth": 390,
+            "outputHeight": 218,
+            "clickReason": "inspect_again",
+            "seq": 6,
+            "bytes": 8691,
+            "clickable": false
+          }
+        }
+      ],
+      "withdrawn": true,
+      "revoked": true,
+      "lastOperation": "delivered"
+    }
+  },
+  "componentOnly": {
+    "blank": "print_blank -> wgc",
+    "flat": "print_blank -> wgc",
+    "unavailable": "print_unavailable -> wgc",
+    "locked": "terminal"
+  },
+  "cleanup": {
+    "temporaryRegistrationsRemoved": 12,
+    "sameLogin": true,
+    "sameExplorer": true,
+    "rdpDisconnected": true
+  }
+}

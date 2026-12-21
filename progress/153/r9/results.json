@@ -1,0 +1,220 @@
+{
+  "release": "R9",
+  "date": "2026-12-21",
+  "target": "Windows 153",
+  "node": "v22.23.5",
+  "assistantVersion": "0.7.0",
+  "bundleSHA256": "a3e07e83ad2b67d06713d05110837d564d2f3190467358560ba98f6d6fff7935",
+  "graphicsSHA256": "58ddb593f6dd5fa9973e87ab183bbab6f6535853f9517752fcd756e42c1b0ffa",
+  "fixtureSHA256": "978ea6a96b49697b53507c9472ad83cd5834438e0d36c3a955f6bf9625aed264",
+  "build": {
+    "buildExitCode": 0,
+    "lintExitCode": 0,
+    "buildSHA256": "235ffae772dac1b0790c85934ba8ea0944166a04d5465239021b4421add85b72",
+    "lintSHA256": "7a537185cb72078bb370674ce5c487e6cc031f8a6d2906ecad5dae4e1cca62dc"
+  },
+  "assistant": {
+    "command": "npm.cmd run check",
+    "total": 250,
+    "passed": 250,
+    "failed": 0,
+    "skipped": 0,
+    "cancelled": 0,
+    "logSHA256": "3649c77f3d2f548bcc0239064c2a421040186a46965fd7df6de6168991a90956"
+  },
+  "server": {
+    "command": "Vitest --maxWorkers=3",
+    "exitCode": 1,
+    "total": 407,
+    "passed": 405,
+    "failed": 2,
+    "skipped": 0,
+    "reportSHA256": "2bfa8ae236c0878833a7bd7c17d990e044fd72c761b5531b1d5baffe1804ece3",
+    "suites": [
+      {
+        "name": "codex-device-desktop.test.ts",
+        "total": 4,
+        "passed": 4,
+        "errors": []
+      },
+      {
+        "name": "codex-registry-approval.test.ts",
+        "total": 10,
+        "passed": 10,
+        "errors": []
+      },
+      {
+        "name": "codex-window-observation.test.ts",
+        "total": 2,
+        "passed": 2,
+        "errors": []
+      },
+      {
+        "name": "desktop-assistant-build.test.ts",
+        "total": 10,
+        "passed": 10,
+        "errors": []
+      },
+      {
+        "name": "desktop-assistant-preparation.test.ts",
+        "total": 5,
+        "passed": 5,
+        "errors": []
+      },
+      {
+        "name": "desktop-bundle-receipts.test.ts",
+        "total": 2,
+        "passed": 2,
+        "errors": []
+      },
+      {
+        "name": "desktop-client-continuity.test.ts",
+        "total": 2,
+        "passed": 2,
+        "errors": []
+      },
+      {
+        "name": "desktop-client-pi.test.ts",
+        "total": 1,
+        "passed": 1,
+        "errors": []
+      },
+      {
+        "name": "desktop-components.test.ts",
+        "total": 3,
+        "passed": 3,
+        "errors": []
+      },
+      {
+        "name": "desktop-delivery.test.ts",
+        "total": 8,
+        "passed": 8,
+        "errors": []
+      },
+      {
+        "name": "desktop-device-turns.test.ts",
+        "total": 26,
+        "passed": 26,
+        "errors": []
+      },
+      {
+        "name": "desktop-discovery.test.ts",
+        "total": 22,
+        "passed": 22,
+        "errors": []
+      },
+      {
+        "name": "desktop-exit-evidence.test.ts",
+        "total": 42,
+        "passed": 42,
+        "errors": []
+      },
+      {
+        "name": "desktop-offline-assets.test.ts",
+        "total": 1,
+        "passed": 1,
+        "errors": []
+      },
+      {
+        "name": "desktop-packaged-parameter.test.ts",
+        "total": 2,
+        "passed": 2,
+        "errors": []
+      },
+      {
+        "name": "desktop-receipt-fence.test.ts",
+        "total": 18,
+        "passed": 18,
+        "errors": []
+      },
+      {
+        "name": "desktop-runner-http.test.ts",
+        "total": 2,
+        "passed": 2,
+        "errors": []
+      },
+      {
+        "name": "desktop-runner-ui.test.ts",
+        "total": 18,
+        "passed": 18,
+        "errors": []
+      },
+      {
+        "name": "desktop-ssh-windows.test.ts",
+        "total": 2,
+        "passed": 2,
+        "errors": []
+      },
+      {
+        "name": "desktop-ssh.test.ts",
+        "total": 141,
+        "passed": 141,
+        "errors": []
+      },
+      {
+        "name": "desktop-stop-proof.test.ts",
+        "total": 24,
+        "passed": 24,
+        "errors": []
+      },
+      {
+        "name": "desktop-visual-readback.test.ts",
+        "total": 10,
+        "passed": 10,
+        "errors": []
+      },
+      {
+        "name": "desktop-web-codex.test.ts",
+        "total": 3,
+        "passed": 3,
+        "errors": []
+      },
+      {
+        "name": "desktop-window-scope.test.ts",
+        "total": 22,
+        "passed": 22,
+        "errors": []
+      },
+      {
+        "name": "runner-desktop-permission.test.ts",
+        "total": 10,
+        "passed": 10,
+        "errors": []
+      },
+      {
+        "name": "runner-guidance.test.ts",
+        "total": 1,
+        "passed": 0,
+        "errors": [
+          {
+            "title": "delivers account test-server changes only to Work, never Chat or SSHME discovery",
+            "reason": "Error: Kernel lease authority directory is unsafe"
+          }
+        ]
+      },
+      {
+        "name": "runners-http.test.ts",
+        "total": 9,
+        "passed": 8,
+        "errors": [
+          {
+            "title": "scopes runner CRUD, redacts secrets, preserves passwords on edit and conditionally adds one pointer",
+            "reason": "AssertionError: expected 438 to be 384 // Object.is equality"
+          }
+        ]
+      },
+      {
+        "name": "runners-ui.test.ts",
+        "total": 4,
+        "passed": 4,
+        "errors": []
+      },
+      {
+        "name": "tool-registry-rollout.test.ts",
+        "total": 3,
+        "passed": 3,
+        "errors": []
+      }
+    ]
+  }
+}

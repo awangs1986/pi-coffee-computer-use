@@ -10,9 +10,13 @@
 
 [完整提交、基线及树标识](provenance/sources.json) · [Server 文件](provenance/server.tsv) · [设备文件](provenance/device.tsv) · [Pi 文件](provenance/handoff.tsv)。Server 两端主线一致。Pi 的 Gitea 主线比 GitHub 主线多 166 个提交。设备候选沿用 Gitea 祖先，手动交接分支沿用 GitHub 祖先并单独对齐原 Server 固定的插件源码。这里交接工作成果，保留原仓所有权、依赖和发布流程。
 
+## R9 增量
+
+当前候选为 Windows 0.7.0。在已还原的 R8 两棵树上应用 [R9 补丁](tools/r9/README.md)。[29 个变更文件](tools/r9/files.json)已在 [153 验证](progress/153/r9/README.md)。主包携带 Windows 构建的 CoffeeGraphics.dll，HCU 保持 0.5.6。测试样本、第三方软件渲染库均不进入产品。
+
 ## R8 增量
 
-当前候选为 Windows 0.6.0。先还原 R7，再按 [R8 说明](tools/r8/README.md)将两份补丁应用到对应根目录。[54 个变更文件](tools/r8/files.json)在 [153 实测](progress/153/r8/README.md)目录和补丁还原目录逐一匹配。HCU 仍为 0.5.6。评测工具和输入样本独立于产品。
+R8 为 Windows 0.6.0。先还原 R7，再按 [R8 说明](tools/r8/README.md)将两份补丁应用到对应根目录。[54 个变更文件](tools/r8/files.json)在 [153 实测](progress/153/r8/README.md)目录和补丁还原目录逐一匹配。HCU 仍为 0.5.6。评测工具和输入样本独立于产品。
 
 ## R7 增量
 

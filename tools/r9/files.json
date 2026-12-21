@@ -1,0 +1,35 @@
+{
+  "server": {
+    "deploy/desktop/README.md": "77df7853d20983e6efa01b05c5c6d9e7e1be6f95695b61a6836ee01e0a816aac",
+    "packages/desktop-runner/README.md": "96e449d37b7b118871fe8f638ae4539502c79a8ab4d2a9c3a57388c13fec5120",
+    "packages/desktop-runner/coffee-070.zip": "a3e07e83ad2b67d06713d05110837d564d2f3190467358560ba98f6d6fff7935",
+    "packages/desktop-runner/package.json": "a6284ff014229ffc40d425c347ed47fe61c4e7b0c0764c177388522e1ba0a85a",
+    "scripts/copy-runtime.mjs": "f357ffc943a14226c887efa4118e0ac6023ecadd270b7b8a1ddfed9ab3552dd1",
+    "src/host/desktop/ssh-packages.ts": "cd5d608d6d4f6a9f4a6e72ab4a8ea40b59e9a132716d71c0a2a3de1b437ec7e9",
+    "src/host/desktop/ssh-stream.ts": "a7cd6af3c47bb959ef3525d494aeb0f6ef2cc4c45dadb428e898aa0aca797200",
+    "src/host/desktop/tools.ts": "7739ec9958d4a4803e70c572e7b33bc10450f47af9c0834f89f4e0bb1b746c09",
+    "test/desktop-assistant-build.test.ts": "5431e5069c6d4469bfe6828b9f80060bbc8f6ffe7f8cbfbeae609ec46d3ff883",
+    "test/desktop-bundle-receipts.test.ts": "4d30b2558ee77d1b9df5f8cfedc5ec8855605828b905bdcafc9349e020385aef",
+    "test/desktop-packaged-parameter.test.ts": "68844914255e29e8a41bdff887efbf8b221d0a83f4e2c6b33ea2f5f7d1d6cd72",
+    "test/desktop-runner-http.test.ts": "9ae56ed959a512f2ba255d549d3488117e38e61bf35bffaa0f7fd8603bcfbb9c",
+    "test/desktop-runner-ui.test.ts": "6fd2268217185b2301f363756712f12f4db1b1f87d575c6b5cd669057027ce9f",
+    "test/desktop-stop-proof.test.ts": "c2daf1aa85e3e5e66184c5a55dd14747cd5ea7c26b6d6c7ded1c7fcb81d4fd0b",
+    "test/desktop-visual-readback.test.ts": "b997766d0977ac9c9a9f5afbd74fb70c677ceb29ee49564b94d6d56bc4ac72a2"
+  },
+  "device": {
+    "packages/desktop-runner/CHANGELOG.md": "4b1ae580c8753df1b042302b4667ef16206bf737d5a960dbba0e8c73ef78a91a",
+    "packages/desktop-runner/Graphics.cs": "afb4a2c99095383c232320dad1988772129642755c60c727d73755e4dbb19b1b",
+    "packages/desktop-runner/README.md": "f3a80cb80163c89cc0870c67a0149e3cea46d8902619cf07e88f185bb1a82d11",
+    "packages/desktop-runner/VisualGuard.cs": "e84722f997567915f1ca6202891e800f3befe7acaf0a953e6249794eb2993fa8",
+    "packages/desktop-runner/build-graphics.ps1": "e96a982cd0276398a0d45ce555f575a7b9b8152e986e1cd0bcbfb3cc4698e000",
+    "packages/desktop-runner/capture.mjs": "e5b48c67535ba6abcd7b5c55123c201479eb40c28a3de26bf187d8dfab86ca70",
+    "packages/desktop-runner/desktop.mjs": "163302a60acd85a53485f4a93123d839f315047920829831ac3b27fe89f646c9",
+    "packages/desktop-runner/pack-windows.py": "f3f5450486a6a3e14e1b056db8af6c40255faba57c961d2c0f342292b9064ae3",
+    "packages/desktop-runner/package-lock.json": "9a1c535768768fc32f1d6bed1f961ae99788f9c08e31327a4d36701e498f0a0e",
+    "packages/desktop-runner/package.json": "ed2f00f5782f62ebfa2389503842a2f97ec5b5dc4ac541e9624db3c7bede20df",
+    "packages/desktop-runner/test/visual-readback.test.mjs": "90823c992b1b87120c6f0b580c596e872aeee756024447eb591b181b0d78ac9d",
+    "packages/desktop-runner/visual-readback.mjs": "b6376a7226bbc0fb1d5ce1c7d2e2d242efb1cf3bf1e368e9ae70c174894e9a6e",
+    "packages/desktop-runner/windows.mjs": "dcd0f658fd7b0692a2fd0af8162b2d036fb9040af4ee8a6cbfefb6a476f82813",
+    "packages/desktop-runner/windows.ps1": "b6a91c7d00b4348920a2a973456040accbbeb87022766a32c467dbaee6129150"
+  }
+}

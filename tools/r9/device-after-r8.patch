@@ -1,0 +1,788 @@
+diff --git a/packages/desktop-runner/CHANGELOG.md b/packages/desktop-runner/CHANGELOG.md
+index d424e0c..8985025 100644
+--- a/packages/desktop-runner/CHANGELOG.md
++++ b/packages/desktop-runner/CHANGELOG.md
+@@ -1,3 +1,8 @@
++## 0.7.0 candidate
++
++- Ship window-only Windows Graphics Capture in the primary Windows package. Recover blank PrintWindow observations and expose imageSource=wgc for manual reobservation. Crop the valid content extent and check the DWM bounds.
++- Bind single-click evidence to the observed neighborhood in an animated region. Keep scoped image digests on the device. A changed area is evidence to inspect, never proof of application success.
++
+ ## 0.5.8 candidate
+ 
+ - Add a single-use foreground launch for an installed Steinberg Cubase 15. Check process presence and the selected installation again before dispatch. Preserve the 0.5.7 SSH greeting and background parameter restrictions.
+diff --git a/packages/desktop-runner/Graphics.cs b/packages/desktop-runner/Graphics.cs
+index 0cc29c3..0dc4f76 100644
+--- a/packages/desktop-runner/Graphics.cs
++++ b/packages/desktop-runner/Graphics.cs
+@@ -22,34 +22,50 @@ public sealed class WindowCapture : IDisposable {
+     Direct3D11CaptureFramePool pool;
+     GraphicsCaptureSession session;
+     GraphicsCaptureItem item;
++    // Report fixed stages only, never the target handle, paths or exception text.
++    [ThreadStatic] static string stage;
++    public static string Stage {get{return stage;}}
+     public WindowCapture(P hwnd){
+       try{
+-      if(!GraphicsCaptureSession.IsSupported())throw new Exception("WGC unavailable");
+-      IntPtr device,context;uint level;
+-      Marshal.ThrowExceptionForHR(D3D11CreateDevice(IntPtr.Zero,1,IntPtr.Zero,32,IntPtr.Zero,0,7,out device,out level,out context));
+-      IntPtr dxgi,d3d;
+-      Guid gid=new Guid("54EC77FA-1377-44E6-8C32-88FD5F44C84C");
+-      Marshal.ThrowExceptionForHR(Marshal.QueryInterface(device,ref gid,out dxgi));
+-      Marshal.ThrowExceptionForHR(CreateDirect3D11DeviceFromDXGIDevice(dxgi,out d3d));
+-      dev=(IDirect3DDevice)Marshal.GetObjectForIUnknown(d3d);
+-      Marshal.Release(d3d);Marshal.Release(dxgi);Marshal.Release(context);Marshal.Release(device);
+-      Guid captureGuid=new Guid("79c3f95b-31f7-4ec2-a464-632ef5d30760");
+-      var interop=(IWindowCapture)WindowsRuntimeMarshal.GetActivationFactory(typeof(GraphicsCaptureItem));
+-      var ptr=interop.CreateForWindow(hwnd,ref captureGuid);
+-      item=(GraphicsCaptureItem)Marshal.GetObjectForIUnknown(ptr);Marshal.Release(ptr);
+-      pool=Direct3D11CaptureFramePool.CreateFreeThreaded(dev,DirectXPixelFormat.B8G8R8A8UIntNormalized,2,item.Size);
+-      session=pool.CreateCaptureSession(item);
+-      session.IsCursorCaptureEnabled=false;
+-      session.StartCapture();
++        stage="support";
++        if(!GraphicsCaptureSession.IsSupported())throw new Exception("WGC unavailable");
++        stage="device";
++        P device=P.Zero,context=P.Zero,dxgi=P.Zero,d3d=P.Zero;uint level;
++        try {
++          Marshal.ThrowExceptionForHR(D3D11CreateDevice(P.Zero,1,P.Zero,32,P.Zero,0,7,out device,out level,out context));
++          Guid gid=new Guid("54EC77FA-1377-44E6-8C32-88FD5F44C84C");
++          Marshal.ThrowExceptionForHR(Marshal.QueryInterface(device,ref gid,out dxgi));
++          Marshal.ThrowExceptionForHR(CreateDirect3D11DeviceFromDXGIDevice(dxgi,out d3d));
++          dev=(IDirect3DDevice)Marshal.GetObjectForIUnknown(d3d);
++        } finally {
++          if(d3d!=P.Zero)Marshal.Release(d3d);
++          if(dxgi!=P.Zero)Marshal.Release(dxgi);
++          if(context!=P.Zero)Marshal.Release(context);
++          if(device!=P.Zero)Marshal.Release(device);
++        }
++        stage="window";
++        Guid captureGuid=new Guid("79c3f95b-31f7-4ec2-a464-632ef5d30760");
++        var interop=(IWindowCapture)WindowsRuntimeMarshal.GetActivationFactory(typeof(GraphicsCaptureItem));
++        var ptr=interop.CreateForWindow(hwnd,ref captureGuid);
++        try{item=(GraphicsCaptureItem)Marshal.GetObjectForIUnknown(ptr);}finally{if(ptr!=P.Zero)Marshal.Release(ptr);}
++        stage="pool";
++        var size=item.Size;
++        if(size.Width<1||size.Height<1||(long)size.Width*size.Height>12000000)throw new Exception("size");
++        pool=Direct3D11CaptureFramePool.CreateFreeThreaded(dev,DirectXPixelFormat.B8G8R8A8UIntNormalized,2,size);
++        session=pool.CreateCaptureSession(item);
++        stage="session";
++        session.IsCursorCaptureEnabled=false;
++        session.StartCapture();
+       }catch{Dispose();throw;}
+     }
+ 
+     public Bitmap Read(){
++      stage="frame";
+       var timer=Stopwatch.StartNew();
+       Direct3D11CaptureFrame current=null;
+       try {
+         long received=0;
+-        while(timer.ElapsedMilliseconds<800){
++        while(timer.ElapsedMilliseconds<1800){
+           var next=pool.TryGetNextFrame();
+           if(next!=null){
+             if(current!=null)current.Dispose();
+@@ -59,19 +75,34 @@ public sealed class WindowCapture : IDisposable {
+           if(current!=null&&timer.ElapsedMilliseconds-received>=60)break;
+           System.Threading.Thread.Sleep(4);
+         }
+-        if(current==null||current.ContentSize.Width!=item.Size.Width||
+-          current.ContentSize.Height!=item.Size.Height)throw new Exception("No stable frame");
++        if(current==null)throw new TimeoutException("frame");
++        stage="size";
++        // WGC's texture can include unused rows and columns for invisible
++        // resize borders. ContentSize is the occupied top-left rectangle.
++        // Reject clipped frames. The caller must still match the copied extent
++        // exactly to the current window or DWM extended frame before mapping.
++        int cw=current.ContentSize.Width,ch=current.ContentSize.Height;
++        if(cw<1||ch<1||cw>item.Size.Width||ch>item.Size.Height)
++          throw new Exception("No complete frame");
++        stage="copy";
+         using(var sb=SoftwareBitmap.CreateCopyFromSurfaceAsync(current.Surface).AsTask().GetAwaiter().GetResult()){
+           int w=sb.PixelWidth,h=sb.PixelHeight;
+-          if(w!=item.Size.Width||h!=item.Size.Height||w*(long)h>12000000)throw new Exception("size");
++          if(w<cw||h<ch||w*(long)h>12000000||
++             sb.BitmapPixelFormat!=BitmapPixelFormat.Bgra8)throw new Exception("size");
++          stage="buffer";
+           var raw=new byte[w*h*4];
+           sb.CopyToBuffer(raw.AsBuffer());
+           var handle=GCHandle.Alloc(raw,GCHandleType.Pinned);
+-          try{return OutputCapture.CopyRows(handle.AddrOfPinnedObject(),w*4,w,h);}finally{handle.Free();}
++          try{return OutputCapture.CopyRows(handle.AddrOfPinnedObject(),w*4,cw,ch);}finally{handle.Free();}
+         }
+       }finally{if(current!=null)current.Dispose();}
+     }
+-    public static Bitmap Capture(P hwnd){using(var c=new WindowCapture(hwnd)){return c.Read();}}
++    public static Bitmap Capture(P hwnd){
++      stage="init";
++      using(var c=new WindowCapture(hwnd)){
++        var bmp=c.Read();stage="cleanup";return bmp;
++      }
++    }
+     public void Dispose(){
+       if(session!=null)session.Dispose();
+       if(pool!=null)pool.Dispose();
+diff --git a/packages/desktop-runner/README.md b/packages/desktop-runner/README.md
+index 4c1d65a..d490935 100644
+--- a/packages/desktop-runner/README.md
++++ b/packages/desktop-runner/README.md
+@@ -1,6 +1,12 @@
+ # PI Coffee Desktop Runner · Windows companion
+ 
+-## SSH transport in 0.6.0
++## SSH transport in 0.7.0
++
++The primary bundle includes CoffeeGraphics.dll. Build on x64 Windows with build-graphics.ps1 before packing. The SDK can be replaced by the .winmd reference directory from Microsoft.Windows.SDK.Contracts 10.0.22621.2428 via -MetadataDirectory. Do not install SDK reference files on the target.
++
++Use image=true for the selected window. Automatic capture tries PrintWindow then Windows Graphics Capture for an empty client. For a stale or incomplete picture, inspect the same window with imageSource="wgc". This pins a window-only observation and its follow-up evidence to that source. Never retry an unresolved input. Region units are physical window pixels. Click coordinates are pixels of the returned image, including for cropped or scaled frames.
++
++A native single click with waitChange can watch a target within a moving crop. For crops at least 64 by 64 and up to 320000 pixels, private 8 by 8 tile digests bind the click neighborhood before dispatch and require two matching changed samples afterward. Keep a margin around the target. Other actions retain whole-crop comparison. Always verify the intended outcome in the picture.
+ 
+ Foreground gestures require an explicitly permitted, focused window and a fresh clickable region. Use the returned pixels for both endpoints of a drag. Double-click and drag may be followed only by wait/check for an observable app change. A single native key other than Ctrl+S supports the same readback. Delivery does not prove an edit or save. Never repeat an unresolved input.
+ 
+@@ -30,7 +36,7 @@ An isolated Notepad test harness can supply a synchronous `testDocument` observe
+ 
+ Use an authorized active Windows console. A disconnected login or lock screen stops dispatch. Starting this package cannot log in or unlock a user. The status file is advisory only. Stop with the visible panel or Ctrl+Alt+F9. After losing a response, inspect the original operation before deciding what to do.
+ 
+-Use the locked ws package and pack-windows.py to produce coffee-058.zip in a new directory. This candidate retains the existing hcu-056.zip fallback. Preserve versioned digests and licenses. The optional COFFEE_ACCEPTANCE_OFFLINE_ROOT points to the pinned runtime bundle for offline tests. Keep the Host copy of ssh-wire.mjs byte-identical to this source.
++Use the locked ws package and pack-windows.py to produce coffee-070.zip in a new directory. This candidate retains the existing hcu-056.zip fallback. Preserve versioned digests and licenses. The optional COFFEE_ACCEPTANCE_OFFLINE_ROOT points to the pinned runtime bundle for offline tests. Keep the Host copy of ssh-wire.mjs byte-identical to this source.
+ 
+ The older setup below remains available for explicitly selected manual sharing.
+ 
+diff --git a/packages/desktop-runner/VisualGuard.cs b/packages/desktop-runner/VisualGuard.cs
+index 6f1447c..6a902a7 100644
+--- a/packages/desktop-runner/VisualGuard.cs
++++ b/packages/desktop-runner/VisualGuard.cs
+@@ -233,6 +233,19 @@ public sealed class VisualGuard {
+     public string RegionDigest(Rectangle output) {
+         return Digest(pixels,bounds,output);
+     }
++    // Private row-major grid over the exact source crop. The worker sends
++    // only the JPEG and public geometry across the remote boundary.
++    public string[] RegionTiles(Rectangle output) {
++        if(!bounds.Contains(output)||output.Width<64||output.Height<64||
++           (long)output.Width*output.Height>320000)throw new ArgumentException();
++        var tiles=new string[64];
++        for(int j=0;j<8;j++)for(int i=0;i<8;i++){
++            var area=Rectangle.FromLTRB(output.X+i*output.Width/8,output.Y+j*output.Height/8,
++                output.X+(i+1)*output.Width/8,output.Y+(j+1)*output.Height/8);
++            tiles[8*j+i]=Digest(pixels,bounds,area);
++        }
++        return tiles;
++    }
+     internal static string Digest(byte[] pixels,Rectangle bounds,Rectangle output) {
+         if(!bounds.Contains(output)||output.Width<=0||output.Height<=0)throw new ArgumentException();
+         var row=new byte[output.Width*3];
+diff --git a/packages/desktop-runner/build-graphics.ps1 b/packages/desktop-runner/build-graphics.ps1
+index 2761e3f..01a57a5 100644
+--- a/packages/desktop-runner/build-graphics.ps1
++++ b/packages/desktop-runner/build-graphics.ps1
+@@ -1,8 +1,20 @@
+-# Optional, build on x64 Windows with the Windows 10/11 SDK. No downloads.
++# Build on x64 Windows before packing the primary assistant. No downloads.
++# -MetadataDirectory accepts the extracted Microsoft.Windows.SDK.Contracts
++# 10.0.22621.2428 ref\netstandard2.0 directory containing the .winmd files.
++param([ValidateNotNullOrEmpty()][string]$MetadataDirectory)
++
+ $ErrorActionPreference='Stop'
+ $net=Join-Path $env:SystemRoot 'Microsoft.NET\Framework64\v4.0.30319'
+-$kits=Join-Path ([Environment]::GetEnvironmentVariable('ProgramFiles(x86)')) 'Windows Kits\10\UnionMetadata'
+-$metadata=Get-ChildItem -Path "$kits\10.*\Windows.winmd" | Sort-Object -Property FullName -Descending | Select-Object -First 1
+-if(!$metadata){throw 'Install a Windows 10/11 SDK to build the graphics backend'}
+-& "$net\csc.exe" /nologo /optimize+ /target:library /platform:x64 /r:System.Windows.Forms.dll /r:System.Drawing.dll "/r:$net\System.Runtime.WindowsRuntime.dll" "/r:$net\System.Runtime.dll" "/r:$($metadata.FullName)" "/out:$PSScriptRoot\CoffeeGraphics.dll" "$PSScriptRoot\Graphics.cs"
++if($MetadataDirectory){
++    if(!(Test-Path -LiteralPath $MetadataDirectory -PathType Container)){throw 'MetadataDirectory must be a directory'}
++    $metadata=Get-ChildItem -LiteralPath $MetadataDirectory -Filter '*.winmd' -File | Sort-Object FullName
++    if(!$metadata){throw 'MetadataDirectory contains no .winmd files'}
++}else{
++    $kits=Join-Path ([Environment]::GetEnvironmentVariable('ProgramFiles(x86)')) 'Windows Kits\10\UnionMetadata'
++    $metadata=Get-ChildItem -Path "$kits\10.*\Windows.winmd" -File -ErrorAction SilentlyContinue |
++        Sort-Object { [version]$_.Directory.Name } -Descending | Select-Object -First 1
++    if(!$metadata){throw 'Install a Windows 10/11 SDK or pass -MetadataDirectory to build the graphics backend'}
++}
++$refs=@($metadata | ForEach-Object { "/r:$($_.FullName)" })
++& "$net\csc.exe" /nologo /optimize+ /target:library /platform:x64 /r:System.Windows.Forms.dll /r:System.Drawing.dll "/r:$net\System.Runtime.WindowsRuntime.dll" "/r:$net\System.Runtime.dll" @refs "/out:$PSScriptRoot\CoffeeGraphics.dll" "$PSScriptRoot\Graphics.cs"
+ if($LASTEXITCODE -ne 0){throw 'Graphics build failed'}
+diff --git a/packages/desktop-runner/capture.mjs b/packages/desktop-runner/capture.mjs
+index bae8d8d..30678af 100644
+--- a/packages/desktop-runner/capture.mjs
++++ b/packages/desktop-runner/capture.mjs
+@@ -16,19 +16,22 @@ export class WindowCapture {
+     try{this.#reader?.reset?.();}catch{this.use(null);}
+   }
+   get ocr(){return typeof (this.#reader??this.driver).readText==='function';}
+-  async read(signal,text=false,region){
+-    const reader=this.#reader??this.driver;
+-    if(region&&this.#reader&&reader.regions!==true)throw Error('Unsupported region');
+-    const data=await (text?reader.readText?.(signal):reader.capture(signal,region));
++  async read(signal,text=false,region,imageSource){
++    const adapter=this.#reader;
++    const reader=adapter??this.driver;
++    if(imageSource!==undefined&&(adapter||text||imageSource!=='wgc'))throw Error('window_capture_unavailable');
++    if(region&&adapter&&reader.regions!==true)throw Error('Unsupported region');
++    const data=await (text?reader.readText?.(signal):reader.capture(signal,region,imageSource));
++    if(imageSource!==undefined&&data?.source!==imageSource)throw Error('window_capture_unavailable');
+     signal.throwIfAborted();
+-    if(!this.#reader)return data;
++    if(!adapter)return data;
+     const check=await this.driver.scan(signal);
+     signal.throwIfAborted();
+     if(check.identity!==this.identity||check.blocked||data?.identity!==this.identity)throw Error('Window changed');
+     if(text)return {identity:this.identity,text:data.text,truncated:data.truncated===true};
+     // Never accept a coordinate map, change proof or button hint supplied
+     // by a sidecar. Only the selected window's native worker can issue one.
+-    const {regionDigest,hitTest,captureBounds,clickReason,...evidence}=data;
++    const {regionDigest,regionTiles,hitTest,captureBounds,clickReason,...evidence}=data;
+     return {...evidence,source:reader.source,clickable:false,clickReason:'untrusted_reader'};
+   }
+ }
+@@ -41,7 +44,10 @@ export function externalReader(start,identity){
+   const read=async(signal,kind)=>{
+     signal.throwIfAborted();
+     const current=sidecar??=start();
+-    try{return {...await current.read(signal,kind),identity};}
++    try{
++      const {regionDigest,regionTiles,...data}=await current.read(signal,kind);
++      return {...data,identity};
++    }
+     catch(error){if(sidecar===current)reset();throw error;}
+   };
+   return {version:1,source:'v4',capture:signal=>read(signal,'image'),
+diff --git a/packages/desktop-runner/desktop.mjs b/packages/desktop-runner/desktop.mjs
+index a9931a4..8479efd 100644
+--- a/packages/desktop-runner/desktop.mjs
++++ b/packages/desktop-runner/desktop.mjs
+@@ -3,7 +3,7 @@ import {randomUUID,createHash} from 'node:crypto';
+ import {setTimeout as delay} from 'node:timers/promises';
+ import {label,Memory,pulseValid,validState,when,safeRoutine,difference as diff} from './realtime.mjs';
+ import {WindowCapture} from './capture.mjs';
+-import {sample,compare,observable,stableChange} from './visual-readback.mjs';
++import {sample,clickPatch,compare,observable,stableChange} from './visual-readback.mjs';
+ import {commands,validCommand,validKeys} from './commands.mjs';
+ import {Journal} from './receipts.mjs';
+ 
+@@ -249,10 +249,10 @@ export class Desktop {
+     const controls=state.controls.map(c=>this.driver.setParameter&&parameterAvailable(state,c)?c:{...c,actions:[]});
+     return {...state,commands:[],canSwitch:false,controls};
+   }
+-  async #capture(signal,region,observe) {
++  async #capture(signal,region,observe,imageSource) {
+     this.#frame=undefined;
+-    const raw=await this.#captureSource.read(signal,false,region);
+-    const {regionDigest,...image}=raw??{};
++    const raw=await this.#captureSource.read(signal,false,region,imageSource);
++    const {regionDigest,regionTiles,...image}=raw??{};
+     signal.throwIfAborted();
+     if(!image||image.identity!==this.identity||!Buffer.isBuffer(image.data)||!image.data.length||image.data.length>262144)throw Error('capture_unavailable');
+     const scope=checkedScope(image,region);
+@@ -281,7 +281,8 @@ export class Desktop {
+   }
+   async #inspect(args,signal) {
+     const offset=args?.offset??0;
+-    if(!exact(args,['query','image','ocr','offset','since','region'])||
++    if(!exact(args,['query','image','ocr','offset','since','region','imageSource'])||
++      args.imageSource!==undefined&&(args.image!==true||args.imageSource!=='wgc')||
+       args.region!==undefined&&(!args.image||!validRegion(args.region))||args.since!==undefined&&!string(args.since)||args.query!==undefined&&!string(args.query)||args.image!==undefined&&typeof args.image!=='boolean'||
+       args.ocr!==undefined&&typeof args.ocr!=='boolean'||args.ocr&&args.image||
+       !Number.isInteger(offset)||offset<0||offset>255)return refuse('bad_query');
+@@ -292,7 +293,7 @@ export class Desktop {
+     const captureFailure=error=>{
+       const reason=sessionReason(error?.message);
+       if(reason&&reason!=='desktop_display_unavailable')throw error;
+-      if(reason||['blank_frame','stale_frame'].includes(error?.message))extra.captureReason=error.message;
++      if(reason||/^wgc_(library|init|support|device|window|pool|session|frame|size|copy|buffer|cleanup)$/.test(error?.message)||['blank_frame','stale_frame','window_capture_unavailable','crop_outside_frame','geometry_mismatch'].includes(error?.message))extra.captureReason=error.message;
+     };
+     if((args.ocr||args.image)&&state.display==='unavailable'){
+       extra.capture=args.ocr?'ocr_unavailable':'unavailable';
+@@ -314,7 +315,7 @@ export class Desktop {
+         extra.capture='ocr_unavailable';
+       }
+     }else if(args.image){
+-      try{Object.assign(extra,await this.#capture(signal,args.region,raw=>{patch=sample(raw,state.layout);}));}
++      try{Object.assign(extra,await this.#capture(signal,args.region,raw=>{patch=sample(raw,state.layout);},args.imageSource));}
+       catch(error){
+         captureFailure(error);
+         // Preserve semantic access on an unsupported canvas, but never return
+@@ -343,8 +344,13 @@ export class Desktop {
+       }
+       this.#visualBase={view:this.#view.id,hash,scope,at:performance.now()};
+     }else this.#visualBase=undefined;
++    // Keep the source for whole-window and cropped final evidence, too.
++    // Display grants must re-check screen ownership even during fallback.
++    if(extra.visual?.source==='wgc'&&!['display_timeout','display_cooldown'].includes(extra.visual.fallback))
++      this.#view.imageSource='wgc';
+     if(patch&&extra.image&&state.focused&&state.canSwitch){
+-      this.#view.patch=patch;extra.visual.canWatch=true;
++      this.#view.patch=patch;
++      extra.visual.canWatch=true;
+     }
+     if(this.#lease?.access==='control')extra.routines=this.#memory.names();
+     this.#uncertain=false;
+@@ -395,7 +401,8 @@ export class Desktop {
+     let dispatchAt;
+     const sent=()=>{timing.dispatchMs=(timing.dispatchMs??0)+Math.round(performance.now()-dispatchAt);dispatchAt=performance.now();};
+     const confirmed=()=>{if(dispatchAt!==undefined)timing.appResponseMs=(timing.appResponseMs??0)+Math.round(performance.now()-dispatchAt);dispatchAt=undefined;};
+-    let frame=this.#frame,compared,feedback;
++    const imageSource=this.#view.imageSource;
++    let frame=this.#frame,compared,feedback,patch;
+     this.#frame=undefined;
+     this.#view=undefined;
+     const abort=AbortSignal.any([signal,AbortSignal.timeout(Math.max(0,Math.ceil(end-performance.now())))]);
+@@ -412,10 +419,11 @@ export class Desktop {
+         const first=args.steps[0];
+         if(!physicalFocus(this.identity,previous,state))return refuse('control_lost');
+         if(point(first.op)&&(!frame||frame.id!==first.frame||performance.now()-frame.stamp>15000))return refuse('stale_frame');
+-        // Recheck the exact patch from the user's most recent observation,
+-        // including every raw pixel, before accepting a new native frame number.
+-        await this.#capture(abort,basis.region,image=>{compared=sample(image,state.layout);});
+-        if(compare(basis,compared))return refuse('stale_frame');
++        // Only native single-click comparisons may ignore animation outside
++        // the click neighborhood. All other actions compare the entire crop.
++        if(first.op==='click'&&this.driver.physicalClick===true)patch=clickPatch(basis,first);
++        await this.#capture(abort,basis.region,image=>{compared=sample(image,state.layout);},imageSource);
++        if(compare(basis,compared,patch))return refuse('stale_frame');
+         if(point(first.op)){
+           if(!this.#frame)return refuse('stale_frame');
+           frame={...this.#frame,id:first.frame,stamp:frame.stamp};
+@@ -464,12 +472,12 @@ export class Desktop {
+           feedback=await stableChange(compared,async()=>{
+             await current();
+             let seen;
+-            const result=await this.#capture(abort,basis.region,image=>{seen=sample(image,postLayout);});
++            const result=await this.#capture(abort,basis.region,image=>{seen=sample(image,postLayout);},imageSource);
+             this.#frame=undefined;
+             await current();
+             delete result.frame;result.visual.clickable=false;result.visual.clickReason='inspect_again';
+             return {sample:seen,result};
+-          },step.timeoutMs??2000,abort);
++          },step.timeoutMs??2000,abort,patch);
+           guard();confirmed();status='delivered';effect='region_changed';break;
+         }else if(step.op==='keys'){
+           if(!previous.commands?.includes('keys')||!state.commands?.includes('keys')||!this.driver.keys)
+@@ -643,11 +651,11 @@ export class Desktop {
+       return result;
+     }
+     if(!effect&&!abort.aborted&&(status==='verified'||status==='delivered'&&!gesture(args.steps[0].op)&&!this.driver.physicalClick)){
+-      this.#view={state,id:randomUUID(),issued:performance.now(),game};
++      this.#view={state,id:randomUUID(),issued:performance.now(),game,imageSource};
+       result.nextView=this.#view.id;
+     }
+     if(!abort.aborted&&(args.evidence==='final'||args.evidence==='on_exception'&&status!=='verified')){
+-      try{Object.assign(result,await this.#capture(abort,args.region));
++      try{Object.assign(result,await this.#capture(abort,args.region,undefined,imageSource));
+         // Final evidence can outlive the dispatch context. A new click always
+         // needs an explicit observation of the resulting window.
+         this.#frame=undefined;delete result.frame;result.visual.clickable=false;}
+diff --git a/packages/desktop-runner/pack-windows.py b/packages/desktop-runner/pack-windows.py
+index 39e15b0..fcf78f3 100644
+--- a/packages/desktop-runner/pack-windows.py
++++ b/packages/desktop-runner/pack-windows.py
+@@ -12,6 +12,10 @@ if fallback:
+     names=[name for name in names if not name.startswith(('omp-','native-driver.','automatic.','device.','engines.','v4.'))]
+ else:
+     names=[name for name in names if not name.startswith('hcu-')]
++    graphics=base/'CoffeeGraphics.dll'
++    if not graphics.is_file() or not graphics.stat().st_size:
++        sys.exit('Build CoffeeGraphics.dll with build-graphics.ps1 before packing the primary assistant')
++    names.append(graphics.name)
+ with zipfile.ZipFile(sys.argv[1],'w') as out:
+     hashes={}
+     def add(name, source):
+diff --git a/packages/desktop-runner/package-lock.json b/packages/desktop-runner/package-lock.json
+index e5cd6e1..9fda29e 100644
+--- a/packages/desktop-runner/package-lock.json
++++ b/packages/desktop-runner/package-lock.json
+@@ -1,12 +1,12 @@
+ {
+   "name": "pi-coffee-desktop-runner",
+-  "version": "0.6.0",
++  "version": "0.7.0",
+   "lockfileVersion": 3,
+   "requires": true,
+   "packages": {
+     "": {
+       "name": "pi-coffee-desktop-runner",
+-      "version": "0.6.0",
++      "version": "0.7.0",
+       "dependencies": {
+         "ws": "8.21.3"
+       },
+diff --git a/packages/desktop-runner/package.json b/packages/desktop-runner/package.json
+index dbe9ac7..705ad07 100644
+--- a/packages/desktop-runner/package.json
++++ b/packages/desktop-runner/package.json
+@@ -1,6 +1,6 @@
+ {
+   "name": "pi-coffee-desktop-runner",
+-  "version": "0.6.0",
++  "version": "0.7.0",
+   "description": "PI Coffee device-side desktop assistant for authorized Coffee sessions",
+   "type": "module",
+   "engines": { "node": ">=22.19.0" },
+diff --git a/packages/desktop-runner/test/visual-readback.test.mjs b/packages/desktop-runner/test/visual-readback.test.mjs
+index f849fe6..0c95311 100644
+--- a/packages/desktop-runner/test/visual-readback.test.mjs
++++ b/packages/desktop-runner/test/visual-readback.test.mjs
+@@ -5,6 +5,7 @@ import {mkdtemp,rm} from 'node:fs/promises';
+ import {join} from 'node:path';
+ import {tmpdir} from 'node:os';
+ import {Desktop} from '../desktop.mjs';
++import {externalReader,WindowCapture} from '../capture.mjs';
+ 
+ const area={x:50,y:70,width:160,height:80};
+ const number={op:'keys',keys:['Ctrl+A','-','2','.','5','Enter']};
+@@ -124,3 +125,159 @@ test('activate is an isolated exact-window operation, independent of editable AX
+  assert.equal(r.status,'verified');assert.equal(r.nextView,undefined);assert.equal(r.effect,'active');
+  assert.equal(attempts,1);
+ });
++
++// A nonzero crop origin and a scaled, odd-sized region exercise the native
++// pixel-center mapping. (99,44) in the JPEG hits (199,89) in the physical
++// crop, tile 36. The ±24px patch spans columns 4..5 and rows 3..5.
++const canvas={x:79,y:47,width:321,height:161};
++const tap=v=>({op:'click',frame:v.frame,x:99,y:44});
++const hash=text=>createHash('sha256').update(String(text)).digest('hex');
++async function animated(t,edit,flags={}){
++ const f=await surface(t,flags);
++ const driver=f.app.driver,capture=driver.capture;
++ driver.capture=async(signal,region)=>{
++  const image=await capture(signal,region),n=f.count();
++  image.captureBounds=region;
++  image.regionTiles=Array(64).fill(hash('private'));
++  edit(image,n);
++  image.regionDigest=hash(JSON.stringify(image.regionTiles));
++  return image;
++ };
++ return f;
++}
++test('physical click ignores animation outside the target and returns no private grid data',async t=>{
++ const f=await animated(t,({regionTiles:tiles},n)=>{
++  tiles[0]=hash(n);
++  if(n>2)tiles[36]=hash('clicked');
++ });
++ const v=await f.inspect(canvas);
++ let dispatched;
++ const emit=f.app.driver.click;
++ f.app.driver.click=async(step,image)=>{dispatched=image;return emit();};
++ const r=await f.run(v,[tap(v),observe]);
++ assert.equal(r.status,'delivered');assert.equal(r.readback,'region_changed');
++ assert.equal(r.verifiedThrough,0);assert.equal(r.nextView,undefined);
++ assert.equal(r.frame,undefined);assert.equal(r.visual.clickable,false);
++ assert.equal(f.events(),1);assert.equal(f.count(),4);
++ assert.equal(dispatched.seq,2);
++ for(const output of [v,r,dispatched]){
++  const wire=JSON.stringify(output);
++  assert.doesNotMatch(wire,/regionDigest|regionTiles/);
++  assert.equal(wire.includes(hash('private')),false);
++ }
++ assert.equal((await f.run(v,[tap(v),observe])).reason,'stale_view');
++ assert.equal(f.events(),1);
++});
++test('preflight rejects changes to the point and its neighbors or loss of the tile grid',async t=>{
++ for(const index of [36,29,45,'missing','short']){
++  const f=await animated(t,(image,n)=>{
++   if(n!==2)return;
++   if(index==='missing')delete image.regionTiles;
++   else if(index==='short')image.regionTiles.pop();
++   else image.regionTiles[index]=hash('moved');
++  });
++  const v=await f.inspect(canvas);
++  assert.equal((await f.run(v,[tap(v),observe])).reason,'stale_frame');
++  assert.equal(f.events(),0);
++ }
++});
++test('keys, other gestures, nonphysical and edge clicks keep the strict preflight',async t=>{
++ for(const action of ['keys','doubleClick','drag','nonphysical','edge']){
++  const f=await animated(t,({regionTiles:tiles},n)=>{tiles[63]=hash(n);});
++  if(action==='nonphysical')f.app.driver.physicalClick=false;
++  const v=await f.inspect(canvas),step=action==='keys'?number:tap(v);
++  if(action==='edge')step.x=1;
++  if(action==='doubleClick')step.op=action;
++  if(action==='drag')Object.assign(step,{op:action,toX:110,toY:50});
++  assert.equal((await f.run(v,[step,observe])).reason,'stale_frame');
++  assert.equal(f.events(),0);
++ }
++});
++for(const change of ['elsewhere','edge','moving','missing','scaled','stale']){
++ test('no local click evidence when the postcondition is '+change,async t=>{
++  const f=await animated(t,(image,n)=>{
++   if(n<=2)return;
++   if(change==='missing')delete image.regionTiles;
++   else if(change==='elsewhere'||change==='edge')image.regionTiles[63]=hash('unrelated');
++   else image.regionTiles[36]=hash(change==='moving'?n:'clicked');
++  },{scaled:change==='scaled',stale:change==='stale'});
++  const v=await f.inspect(canvas),step=tap(v);
++  if(change==='edge')step.x=1;
++  const r=await f.run(v,[step,{...observe,timeoutMs:380}]);
++  assert.equal(r.status,'effect_unknown');assert.equal(r.readback,undefined);
++  assert.equal((await f.run(await f.inspect(canvas),[number])).reason,'receipt_unavailable');
++  assert.equal(f.events(),1);
++ });
++}
++test('malformed grids are never exposed or used to issue a watch',async t=>{
++ const f=await animated(t,image=>{delete image.regionTiles[32];});
++ const v=await f.inspect(canvas);
++ assert.equal(v.visual.canWatch,undefined);
++ assert.doesNotMatch(JSON.stringify(v),/regionDigest|regionTiles/);
++ assert.equal((await f.run(v,[tap(v),observe])).reason,'inspect_region_first');
++ assert.equal(f.events(),0);
++});
++test('external readers cannot issue or reveal native tile proofs',async()=>{
++ const identity='23/17/553/4',signal=new AbortController().signal;
++ const read=async()=>({identity,regionTiles:Array(64).fill(hash('x')),regionDigest:hash('raw')});
++ const sidecar=externalReader(()=>({read}),identity);
++ assert.deepEqual(await sidecar.capture(signal),{identity});
++ const capture=new WindowCapture({scan:async()=>({identity})},identity);
++ capture.use({version:1,regions:true,source:'wgc',capture:read});
++ assert.deepEqual(await capture.read(signal,false,canvas),
++  {identity,source:'wgc',clickable:false,clickReason:'untrusted_reader'});
++});
++
++test('window-only capture pins WGC through inspect, preflight and both samples',async t=>{
++ const f=await surface(t),sources=[];
++ const inner=f.app.driver.capture;
++ f.app.driver.capture=async(signal,region,imageSource)=>{
++  sources.push(imageSource);
++  return {...await inner(signal,region),source:'wgc'};
++ };
++ const v=await f.app.call('g',randomUUID(),'inspect',{image:true,region:area,imageSource:'wgc'});
++ assert.equal(v.visual.source,'wgc');
++ const r=await f.run(v,[number,observe]);
++ assert.equal(r.readback,'region_changed');
++ assert.deepEqual(sources,['wgc','wgc','wgc','wgc']);
++});
++test('no monitor mode, sidecar or silent substitution on a WGC request',async t=>{
++ const f=await surface(t);
++ const see=args=>f.app.call('g',randomUUID(),'inspect',args);
++ for(const args of [{imageSource:'wgc'},{image:true,imageSource:'dxgi'},{image:true,imageSource:'print'}]){
++  assert.equal((await see(args)).reason,'bad_query');
++ }
++ const v=await see({image:true,region:area,imageSource:'wgc'});
++ assert.equal(v.captureReason,'window_capture_unavailable');
++ assert.equal(v.frame,undefined);assert.equal(v.image,undefined);
++ const c=new WindowCapture({},'x');
++ let calls=0;c.use({version:1,source:'wgc',capture:async()=>{calls++;}});
++ await assert.rejects(c.read(new AbortController().signal,false,undefined,'wgc'),/window_capture_unavailable/);
++ assert.equal(calls,0);
++});
++test('display fallback retains its own ownership checks instead of requesting window override',async t=>{
++ const f=await surface(t),sources=[];
++ const inner=f.app.driver.capture;
++ f.app.driver.capture=async(signal,region,imageSource)=>{
++  sources.push(imageSource);
++  return {...await inner(signal,region),source:'wgc',fallback:'display_cooldown'};
++ };
++ const v=await f.inspect();
++ assert.equal((await f.run(v,[number,observe])).readback,'region_changed');
++ assert.deepEqual(sources,[undefined,undefined,undefined,undefined]);
++});
++test('whole window WGC remains pinned on final evidence through a semantic nextView',async t=>{
++ const f=await surface(t),sources=[];
++ const inner=f.app.driver.capture;
++ f.app.driver.capture=async(signal,region,imageSource)=>{
++  sources.push(imageSource);
++  return {...await inner(signal,region),source:imageSource??'print'};
++ };
++ const v=await f.app.call('g',randomUUID(),'inspect',{image:true,imageSource:'wgc'});
++ const check={op:'check',ref:'v',value:'0'};
++ const a=await f.run(v,[check]);
++ assert.equal(a.status,'verified');assert.ok(a.nextView);
++ const b=await f.app.call('g',randomUUID(),'run',{base:a.nextView,steps:[check],evidence:'final',region:area});
++ assert.equal(b.visual.source,'wgc');assert.equal(b.frame,undefined);assert.equal(b.visual.clickable,false);
++ assert.deepEqual(sources,['wgc','wgc']);
++});
+diff --git a/packages/desktop-runner/visual-readback.mjs b/packages/desktop-runner/visual-readback.mjs
+index 91fcc90..6489e04 100644
+--- a/packages/desktop-runner/visual-readback.mjs
++++ b/packages/desktop-runner/visual-readback.mjs
+@@ -5,19 +5,50 @@ import {setTimeout as delay} from 'node:timers/promises';
+ 
+ const sameArea=(a,b)=>a&&b&&a.x===b.x&&a.y===b.y&&a.width===b.width&&a.height===b.height;
+ const usable=(a)=>a&&a.width>=8&&a.height>=8&&a.width*a.height<=320000;
++const digest=value=>typeof value==='string'&&/^[0-9a-f]{64}$/.test(value);
+ const native=image=>image?.focused===true&&['print','wgc','dxgi'].includes(image.source)&&
+  Number.isSafeInteger(image.dpi)&&image.dpi>0&&Number.isSafeInteger(image.seq)&&image.seq>0&&
+- typeof image.regionDigest==='string'&&/^[0-9a-f]{64}$/.test(image.regionDigest);
++ digest(image.regionDigest);
+ 
+ export function sample(image,layout){
+  if(!native(image)||!usable(image.region)||!layout)return;
+  const {windowWidth,windowHeight,region,dpi,source,width,height,identity,seq}=image;
++ const grid=image.regionTiles;
++ // Missing means a legacy/small crop. An incomplete proof cannot change modes.
++ if(grid!==undefined&&(region.width<64||region.height<64||!Array.isArray(grid)||
++    grid.length!==64||![...grid].every(digest)))return;
+  return {region:{...region},scope:JSON.stringify([identity,layout,windowWidth,windowHeight,dpi,source,width,height]),
++  width,height,tiles:grid?.slice(),
+   digest:image.regionDigest,seq};
+ }
+-export function compare(before,after){
++
++// Only a physical single click can narrow its comparison. Map JPEG pixel
++// centres exactly like Get-PhysicalPoint, keeping coordinates crop-relative.
++export function clickPatch(before,step){
++ if(!before.tiles)return;
++ const {width,height,region}=before;
++ if(step.x>=width||step.y>=height)throw Error('stale_frame');
++ const x=Math.floor((step.x+0.5)*region.width/width);
++ const y=Math.floor((step.y+0.5)*region.height/height);
++ const overlaps=(i,size,c)=>Math.floor(i*size/8)<=c+24&&Math.floor((i+1)*size/8)>c-24;
++ const indices=[];
++ for(let i=0;i<64;i++){
++  if(overlaps(i%8,region.width,x)&&overlaps(Math.floor(i/8),region.height,y))indices.push(i);
++ }
++ if(!indices.length)throw Error('stale_frame');
++ // Close to a crop edge, retain the whole-crop preflight and stability
++ // requirement. A change away from the click still cannot count as feedback.
++ return {indices,local:Math.min(x,y,region.width-1-x,region.height-1-y)>=8};
++}
++export function compare(before,after,patch,changeOnly=false){
+  if(!before||!after||before.scope!==after.scope||!sameArea(before.region,after.region)||after.seq<=before.seq)
+   throw Error('stale_frame');
++ if(patch){
++  if(!before.tiles||!after.tiles)throw Error('stale_frame');
++  const changed=patch.indices.some(i=>before.tiles[i]!==after.tiles[i]);
++  if(changed&&before.digest===after.digest)throw Error('stale_frame');
++  if(patch.local||changeOnly)return changed;
++ }
+  return before.digest!==after.digest;
+ }
+ // Only one input may precede the observation. Never accept a change as a
+@@ -29,7 +60,7 @@ export function observable(step){
+    !['Ctrl+S','Ctrl+Shift+S','Ctrl+O','Ctrl+N','Ctrl+Enter'].includes(k)&&
+    (k!=='Enter'||i>0&&/^[0-9]$/.test(keys[i-1])));
+ }
+-export async function stableChange(before,read,timeout,signal){
++export async function stableChange(before,read,timeout,signal,patch){
+  const end=performance.now()+timeout;
+  let last=before;
+  while(performance.now()<end){
+@@ -38,8 +69,9 @@ export async function stableChange(before,read,timeout,signal){
+   const {sample:now,result}=await read();
+   signal.throwIfAborted();
+   if(performance.now()>end)break;
+-  const different=compare(before,now);
+-  if(different&&!compare(last,now))return result;
++  const different=compare(before,now,patch,true);
++  const moving=compare(last,now,patch);
++  if(different&&!moving)return result;
+   last=now;
+  }
+  throw Error('change_not_observed');
+diff --git a/packages/desktop-runner/windows.mjs b/packages/desktop-runner/windows.mjs
+index 283e75f..376b0a8 100644
+--- a/packages/desktop-runner/windows.mjs
++++ b/packages/desktop-runner/windows.mjs
+@@ -152,8 +152,8 @@ export function windowWorker(child,{game=false,parameters=false,gestures=false}=
+     },signal),
+     act:(step,control,signal)=>issue({method:'act',op:step.op,ref:control.id,name:control.name,value:step.value},signal),
+     readText:signal=>issue({method:'ocr'},signal),
+-    async capture(signal,region){
+-      const {image,...meta}=await issue({method:'capture',region},signal);
++    async capture(signal,region,imageSource){
++      const {image,...meta}=await issue({method:'capture',region,imageSource},signal);
+       return {...meta,data:Buffer.from(image,'base64'),mimeType:'image/jpeg'};
+     },
+     ...(gestures?{
+diff --git a/packages/desktop-runner/windows.ps1 b/packages/desktop-runner/windows.ps1
+index 21894a4..063af9d 100644
+--- a/packages/desktop-runner/windows.ps1
++++ b/packages/desktop-runner/windows.ps1
+@@ -374,7 +374,8 @@ function Read-ClientImage($Source,$Bounds,[int]$PrintFlags=2){
+   return [WindowCapture]::Capture($target)
+ }
+ . "$PSScriptRoot\local-ocr.ps1"
+-function Get-Image($Point,[switch]$Text,$Region){
++function Get-Image($Point,[switch]$Text,$Region,$ImageSource){
++  if($ImageSource -and ($ImageSource -cne 'wgc' -or $CaptureMode -notin @('auto','wgc'))){throw 'window_capture_unavailable'}
+   $bounds=New-Object CoffeeWindow+Bounds
+   if(![CoffeeWindow]::GetWindowRect($target,[ref]$bounds)){throw 'Window moved'}
+   $w=$bounds.right-$bounds.left
+@@ -384,6 +385,7 @@ function Get-Image($Point,[switch]$Text,$Region){
+   $old=if($Point){[VisualGuard]::Take()}
+   if($Point -and !$old){throw 'Expired'}
+   $sources=if($CaptureMode -eq 'auto'){@('print','wgc')}else{@($CaptureMode)}
++  if($ImageSource){$sources=@('wgc')}
+   if($Point){$sources=@($script:lastSource)}
+   $fallback=$null
+   if(!$Point -and $CaptureMode -eq 'dxgi' -and $script:displayCooldown -and $script:displayCooldown.ElapsedMilliseconds -lt 30000){
+@@ -415,7 +417,7 @@ function Get-Image($Point,[switch]$Text,$Region){
+         $area=[VisualGuard]::Frame($target)
+         if(!$rect.Contains($area)){throw 'Outside window'}
+       }
+-      if($bmp.Width -ne $area.Width -or $bmp.Height -ne $area.Height){throw 'Geometry mismatch'}
++      if($bmp.Width -ne $area.Width -or $bmp.Height -ne $area.Height){throw 'geometry_mismatch'}
+       $vision=New-Object VisualGuard($target,$bmp,$area.X,$area.Y,$source)
+       # Some window renderers ignore PW_RENDERFULLCONTENT. Try regular
+       # PrintWindow for a new observation only; never grab the surrounding
+@@ -439,6 +441,9 @@ function Get-Image($Point,[switch]$Text,$Region){
+         }finally{if($plain){$plain.Dispose()}}
+       }
+       if(!$vision.visible){throw 'blank_frame'}
++      # A compositor can return only flat client pixels and a title bar.
++      # Try WGC for that exact HWND; never widen to an entire monitor.
++      if(!$Point -and $source -eq 'print' -and $CaptureMode -eq 'auto' -and !$vision.detail){throw 'blank_frame'}
+       $again=New-Object CoffeeWindow+Bounds
+       if(![CoffeeWindow]::GetWindowRect($target,[ref]$again) -or $again.left -ne $rect.X -or $again.top -ne $rect.Y -or $again.right -ne $rect.Right -or $again.bottom -ne $rect.Bottom){throw 'Window changed'}
+       Confirm-Target
+@@ -465,7 +470,7 @@ function Get-Image($Point,[switch]$Text,$Region){
+       $output=$area
+       if($Region){
+         $output=[Drawing.Rectangle]::new(($rect.X+$Region.x),($rect.Y+$Region.y),$Region.width,$Region.height)
+-        if(!$area.Contains($output)){throw 'Crop outside client image'}
++        if(!$area.Contains($output)){throw 'crop_outside_frame'}
+         $local=[Drawing.Rectangle]::new(($output.X-$area.X),($output.Y-$area.Y),$output.Width,$output.Height)
+         $crop=$bmp.Clone($local,[Drawing.Imaging.PixelFormat]::Format32bppRgb)
+         $sample=$crop
+@@ -498,7 +503,12 @@ function Get-Image($Point,[switch]$Text,$Region){
+               clickable=$vision.Clickable;hitTest='window'}
+             if($vision.PointScoped){$result.hitTest='point'}
+             if($vision.ClickReason){$result.clickReason=$vision.ClickReason}
+-            if($Region){$result.regionDigest=$vision.RegionDigest($output)}
++            if($Region){
++              $result.regionDigest=$vision.RegionDigest($output)
++              if($Gestures -and $output.Width -ge 64 -and $output.Height -ge 64 -and [long]$output.Width*$output.Height -le 320000){
++                $result.regionTiles=$vision.RegionTiles($output)
++              }
++            }
+             return $result
+           }
+         }finally{$stream.Dispose();$small.Dispose()}
+@@ -506,7 +516,16 @@ function Get-Image($Point,[switch]$Text,$Region){
+       }
+       throw 'Image budget exceeded'
+     }catch{
+-      if($_.Exception.Message -like 'desktop_*' -or $Point -or $CaptureMode -ne 'auto' -or $source -ne 'print'){throw}
++      if($_.Exception.Message -like 'desktop_*' -or $Point -or $_.Exception.Message -in @('crop_outside_frame','geometry_mismatch')){throw}
++      if($source -eq 'wgc' -and $_.Exception.Message -ne 'blank_frame'){
++        $stage=if($script:graphics){[WindowCapture]::Stage}else{'library'}
++        if($stage -cmatch '^(library|init|support|device|window|pool|session|frame|size|copy|buffer|cleanup)$'){
++          throw "wgc_$stage"
++        }
++        throw 'window_capture_unavailable'
++      }
++      if($CaptureMode -ne 'auto' -or $source -ne 'print'){throw}
++      $fallback=if($_.Exception.Message -eq 'blank_frame'){'print_blank'}else{'print_unavailable'}
+     }finally{if($crop){$crop.Dispose()};if($bmp){$bmp.Dispose()}}
+   }
+   throw 'No frame'
+@@ -644,7 +663,7 @@ while($null -ne ($line=[Console]::ReadLine())){
+       'gameState' { Read-Game }
+       'pulse' { Invoke-Game $req }
+       'ocr' { Get-Image $null -Text }
+-      'capture' { Get-Image $null -Region $req.region }
++      'capture' { Get-Image $null -Region $req.region -ImageSource $req.imageSource }
+       'reset' { [VisualGuard]::Reset(); $script:displayCooldown=$null; @{} }
+       'act' { Invoke-Control $req }
+       'parameter' { Invoke-Parameter $req }
+@@ -663,7 +682,7 @@ while($null -ne ($line=[Console]::ReadLine())){
+     [Console]::WriteLine((ConvertTo-Json -InputObject $row -Compress -Depth 5))
+   } catch {
+     $message=$_.Exception.Message
+-    if($message -notin @('blank_frame','desktop_session_disconnected','desktop_session_locked','desktop_session_unknown','desktop_display_unavailable','desktop_input_unavailable')){$message='Window operation unavailable'}
++    if($message -cnotmatch '^wgc_(library|init|support|device|window|pool|session|frame|size|copy|buffer|cleanup)$' -and $message -notin @('blank_frame','window_capture_unavailable','crop_outside_frame','geometry_mismatch','desktop_session_disconnected','desktop_session_locked','desktop_session_unknown','desktop_display_unavailable','desktop_input_unavailable')){$message='Window operation unavailable'}
+     $failure=@{error=$message}
+     if(!$dispatchStarted -and $req.method -cin @('keys','performGesture')){
+       $script:prepared=$null

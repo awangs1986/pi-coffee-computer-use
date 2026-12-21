@@ -1,0 +1,553 @@
+diff --git a/packages/desktop-runner/agents.ts b/packages/desktop-runner/agents.ts
+index f8ef237..78ad9fd 100644
+--- a/packages/desktop-runner/agents.ts
++++ b/packages/desktop-runner/agents.ts
+@@ -46,7 +46,7 @@ export class AgentChannels {
+     return this.get(channel.scope,channel.task)===channel;
+   }
+   pending(scope:string,task:string){return this.get(scope,task)?.pending?.public;}
+-  ask(channel:Channel,purpose:Purpose,control:boolean,res:ServerResponse,upgrade?:string,auto?:AutoWindow):Promise<Decision>{
++  ask(channel:Channel,purpose:Purpose,control:boolean,res:ServerResponse,upgrade?:string,auto?:AutoWindow,operator?:(ticket:WindowRequest)=>Promise<unknown>):Promise<Decision>{
+     if(res.destroyed||channel.pending||!channel.ready||channel!==this.get(channel.scope,channel.task))
+       return Promise.resolve({reason:'not_ready'});
+     const timeout=auto&&!control?26000:60000;
+@@ -59,11 +59,12 @@ export class AgentChannels {
+         delete channel.pending;
+         clearTimeout(timer);res.off('close',cancel);
+         resolve(decision);
+-        channel.changed?.(null);
++        if(!operator)channel.changed?.(null);
+       };
+       channel.pending={public:request,finish};
+       res.once('close',cancel);
+-      channel.changed?.(request);
++      if(operator)void operator(request).catch(()=>finish({reason:'desktop_authorization_unavailable'}));
++      else channel.changed?.(request);
+     });
+   }
+   decide(scope:string,task:string,id:unknown,decision:Decision){
+diff --git a/packages/desktop-runner/dedicated.ts b/packages/desktop-runner/dedicated.ts
+index 99562cb..c610c06 100644
+--- a/packages/desktop-runner/dedicated.ts
++++ b/packages/desktop-runner/dedicated.ts
+@@ -71,7 +71,9 @@ export class DedicatedConsole {
+   return true;
+  }
+  end(who:Holder,role:Role){
+-  if(this.shared?.owner===role&&this.owns(who))this.shared.end();
++  if(!this.owns(who))return;
++  if(this.shared?.owner===role)this.shared.end();
++  else if(!this.shared&&this.managedDisplay&&role==='primary')this.attached?.terminate();
+  }
+  // A stopped input grant and a returned environment are separate receipts.
+  // Rollback cannot infer the latter from a socket closing or a warning log.
+@@ -169,6 +171,10 @@ export class DedicatedConsole {
+  requiresRetained(who:Identity,target:Target){
+   return this.resume?.only===true&&this.matches(who,target);
+  }
++ ownsDisplay(permit:ConsolePermit,who:Identity,target:Target,wire?:SshWire){
++  return this.managedDisplay&&this.requiresRetained(who,target)&&consolePermitKey(permit)===consolePermitKey(this.permit)&&
++   (!wire||this.attached===wire&&this.checks.has(wire)&&(!this.shared||this.shared.owner==='primary'&&!this.shared.signal.aborted));
++ }
+  get managedDisplay(){return this.resume?.managed===true;}
+  blocked(who:Identity,target:Target,link?:unknown){
+   if(this.resume?.only&&target.purpose==='testing'){
+diff --git a/packages/desktop-runner/job-access.ts b/packages/desktop-runner/job-access.ts
+new file mode 100644
+index 0000000..4c1e9a5
+--- /dev/null
++++ b/packages/desktop-runner/job-access.ts
+@@ -0,0 +1,9 @@
++import type {ConsolePermit} from './dedicated.js';
++
++// Supplied only by the isolated Host. Never parsed from a tool or Web request.
++export type JobAccess=Readonly<{
++ permit:ConsolePermit;
++ foreground:boolean;
++ expiresAt:number;
++ current:()=>Promise<boolean>;
++}>;
+diff --git a/packages/desktop-runner/transport.ts b/packages/desktop-runner/transport.ts
+index fb5ffd1..7549b7a 100644
+--- a/packages/desktop-runner/transport.ts
++++ b/packages/desktop-runner/transport.ts
+@@ -11,6 +11,7 @@ import {probeFacts} from './session-probe.js';
+ import {Diagnostics,managedFailure,describe,pairingFailure,recovery,sessionAction,sessionFailure,trace} from './diagnostics.js';
+ import {SshWire} from './ssh-wire.mjs';
+ import {handshake,remoteChannel,sshReason,wireSession} from './ssh-session.js';
++import type {JobAccess} from './job-access.js';
+ import {PreparationFailure,type DedicatedConsole} from './dedicated.js';
+ import {identity} from './identity.js';
+ 
+@@ -27,10 +28,10 @@ type Socket={marker?:string;receiptLookup:boolean;
+   stopping?:{grant:string;finish:(ack:boolean)=>void}};
+ const receiptSession=(link:Socket)=>link.ws instanceof SshWire?wireSession.get(link.ws)??link.epoch:link.epoch;
+ type DocumentDialog={parent:string;opening:boolean;window?:string;save?:string;cancel?:string;open?:string};
+-type Lease={windowId?:string;dialog?:DocumentDialog;tabs?:Set<string>;desktop:string;view?:string;dispatching?:boolean;purpose:Purpose;engine:string;accept?:(ok:boolean)=>void;link:Socket;scope:string;task:string;access:'control'|'view';id:string;token:string;expires:number;ready:boolean;readyBy:number;
++type Lease={checking?:boolean;windowId?:string;dialog?:DocumentDialog;tabs?:Set<string>;desktop:string;view?:string;dispatching?:boolean;purpose:Purpose;engine:string;accept?:(ok:boolean)=>void;link:Socket;scope:string;task:string;access:'control'|'view';id:string;token:string;expires:number;ready:boolean;readyBy:number;
+   current:()=>Promise<boolean>;pending?:{id:string;image?:{mimeType:string;data:string};done:(v:Result)=>void}};
+ type Result={status:string;[k:string]:unknown};
+-export type Options={ssh?:'all'|'registry';manual?:boolean;root:string;bind:string;port:number;provider?:'hcu';operations?:DesktopOperations;managed?:DedicatedConsole};
++export type Options={jobAccess?:JobAccess;ssh?:'all'|'registry';manual?:boolean;root:string;bind:string;port:number;provider?:'hcu';operations?:DesktopOperations;managed?:DedicatedConsole};
+ type Request={action:string;foreground?:boolean;confirmed?:boolean;requestId?:string;purpose?:string;runnerId?:string;device?:string;conversationId?:string;access?:string;grant?:string;epoch?:string};
+ const secret=()=>randomBytes(32).toString('base64url');
+ const validText=(v:unknown,n:number):v is string=>typeof v==='string'&&v.length>0&&v.length<=n&&!/[\x00-\x1f]/.test(v);
+@@ -106,6 +107,8 @@ export class WindowTransport {
+   private readonly operations:DesktopOperations;
+   private readonly writers:Writers;
+   constructor(private readonly config:Options){
++    if(config.jobAccess&&(!config.managed?.managedDisplay||config.ssh!=='registry'||config.manual!==false||config.provider))
++      throw Error('Operator access requires an isolated managed SSH desktop');
+     config.managed?.register(config.provider??'primary');
+     this.operations=config.operations??new DesktopOperations(config.root);
+     this.writers=writers.get(this.operations)??new Map();
+@@ -134,7 +137,7 @@ export class WindowTransport {
+     const local=this.local=localServer((req,res)=>{
+       res.setHeader('content-type','application/json');
+       const channel=this.agents.find(req.headers.authorization);
+-      const lease=[...this.grants.values()].find(g=>!g.accept&&req.headers.authorization==='Bearer '+g.token);
++      const lease=this.config.jobAccess?undefined:[...this.grants.values()].find(g=>!g.accept&&req.headers.authorization==='Bearer '+g.token);
+       if(req.method!=='POST'||req.url!=='/desktop'||(!channel&&!lease)){res.writeHead(403);res.end('{}');return;}
+       req.on('error',()=>{});
+       let body='';
+@@ -437,11 +440,30 @@ export class WindowTransport {
+       link.ws.send(JSON.stringify({type:'stop',grant:g.id,epoch:link.epoch,retire:reason!=='upgrade'}));
+     });
+   }
++  private async checkJob(g:Lease,job:JobAccess){
++    g.checking=true;
++    try{
++      const ok=await g.current();
++      if(this.grants.get(key(g.scope,g.task))!==g)return;
++      const now=Date.now();
++      if(!ok||now>=g.expires||now>=job.expiresAt||g.link.ws.readyState!==WebSocket.OPEN){
++        void this.revoke(g);return;
++      }
++      if(g.expires-now<=10000&&g.expires<job.expiresAt){
++        g.expires=Math.min(job.expiresAt,now+15000);
++        g.link.ws.send(JSON.stringify({type:'renew',grant:g.id,epoch:g.link.epoch}));
++      }
++    }catch{void this.revoke(g);}
++    finally{g.checking=false;}
++  }
+   private sweep(){
+     const now=Date.now();
+     for(const [id,fence] of this.draining)if(fence.until<=now)this.draining.delete(id);
+     for(const [code,t] of this.codes)if(t.until<=now)this.codes.delete(code);
+-    for(const g of this.grants.values())if(g.expires<=now||!g.ready&&g.readyBy<=now)this.revoke(g);
++    for(const g of this.grants.values()){
++      if(g.expires<=now||!g.ready&&g.readyBy<=now)void this.revoke(g);
++      else if(this.config.jobAccess&&g.ready&&!g.checking)void this.checkJob(g,this.config.jobAccess);
++    }
+     for(const link of this.links.values()){
+       if(now-link.last>15000)this.drop(link);
+       else if(now-link.last>=5000&&link.ws.readyState===WebSocket.OPEN)link.ws.ping();
+@@ -683,6 +705,19 @@ export class WindowTransport {
+       return {status:'refused',reason:'target_changed'};
+     let grant=this.grants.get(key(scope,task));
+     const {requestControl,...observation}=args;
++    const job=this.config.jobAccess,managed=this.config.managed,turn=channel.turn;
++    const allowed=async(wire?:SshWire)=>!!job&&!!selected&&!!managed&&channel.registry===true&&
++      !channel.stopped&&channel.ready&&channel.turn===turn&&channel.target===selected&&
++      managed.ownsDisplay(job.permit,channel,selected,wire)&&Date.now()<job.expiresAt&&
++      await job.current()&&!!await selected.valid?.()&&(!wire||await managed.inputAllowed(wire))&&
++      !channel.stopped&&channel.turn===turn&&channel.target===selected&&Date.now()<job.expiresAt;
++    if(job){
++      if(tool==='inspect'&&(!validText(args.window,160)||!args.window.trim()))return {status:'refused',reason:'window_required'};
++      if(!await allowed().catch(()=>false)){
++        if(grant)void this.revoke(grant);
++        return {status:'refused',reason:'desktop_authorization_unavailable',dispatch:'not_sent'};
++      }
++    }
+     const upgrade=requestControl===true&&grant?.access==='view';
+     if(tool==='inspect'&&upgrade&&grant?.link.maxAccess!=='control')
+       return {status:'refused',reason:'device_view_only',next:'Allow actions on the Windows assistant before requesting control.'};
+@@ -729,7 +764,14 @@ export class WindowTransport {
+         if(!link.marker||grant&&grant.link!==link)return {status:'refused',reason:'target_changed'};
+         auto={device,epoch:link.epoch};
+       }
+-      const decision=await this.agents.ask(channel,grant?.purpose??channel.target?.purpose??'standalone',requestControl===true,res,grant?.id,auto);
++      const decision=await this.agents.ask(channel,grant?.purpose??channel.target?.purpose??'standalone',requestControl===true,res,grant?.id,auto,
++        job?async ticket=>{
++          const wire=ticket.auto&&this.links.get(ticket.auto.device)?.ws;
++          if(!(wire instanceof SshWire))throw Error('Managed display unavailable');
++          await this.handleRequest(scope,{action:'connect',conversationId:task,requestId:ticket.id,access:ticket.access,
++            ...ticket.auto},()=>allowed(wire),undefined,channel.engine,job);
++        }:undefined);
++      if(job&&!decision.grant&&!this.grants.has(key(scope,task))&&!this.stopping(scope,task))managed?.end(channel,'primary');
+       if(!decision.grant)return {status:'refused',reason:decision.reason};
+       grant=this.grants.get(key(scope,task));
+       if(!grant||grant.id!==decision.grant)return {status:'refused',reason:'expired'};
+@@ -898,6 +940,7 @@ export class WindowTransport {
+     return this.agents.open(identity,'http://127.0.0.1:'+address.port+'/desktop');
+   }
+   context(scope:string,task:string){
++    if(this.config.jobAccess)return undefined;
+     const g=this.grants.get(key(scope,task)),a=this.local?.address();
+     if(!g||g.accept||g.expires<=Date.now()||!a||typeof a==='string')return undefined;
+     return {url:'http://127.0.0.1:'+a.port+'/desktop',token:g.token,access:g.access,
+@@ -908,6 +951,10 @@ export class WindowTransport {
+       }};
+   }
+   async handle(scope:string,body:Request,current:()=>Promise<boolean>=async()=>false,match?:Match,engine='codex'){
++    if(this.config.jobAccess&&(body.action==='connect'||body.action==='renew'))throw Error('Operator managed desktop');
++    return this.handleRequest(scope,body,current,match,engine);
++  }
++  private async handleRequest(scope:string,body:Request,current:()=>Promise<boolean>,match:Match|undefined,engine:string,job?:JobAccess){
+     if(!this.enabled)throw Error('桌面连接未启用，请检查 Host 内网监听配置');
+     const {action,conversationId:task,device:id}=body;
+     const d=id&&(this.devices.get(id)??this.sshDevices.get(id));
+@@ -964,9 +1011,10 @@ export class WindowTransport {
+     if(body.access==='control'&&link.maxAccess!=='control')throw Error('设备仅允许查看');
+     const agent=this.agents.get(scope,task);
+     const pending=agent?.pending?.public;
++    if(job&&(!pending?.auto||job!==this.config.jobAccess||!agent?.registry||pending.purpose!=='testing'))throw Error('Invalid job');
+     if(body.requestId!==undefined||pending){
+       if(!agent?.ready||!pending||pending.id!==body.requestId||pending.until<=Date.now())throw Error('本次桌面请求已结束');
+-      if(pending.auto&&pending.access==='control'&&body.confirmed!==true)throw Error('请明确确认本轮桌面操作');
++      if(!job&&pending.auto&&pending.access==='control'&&body.confirmed!==true)throw Error('请明确确认本轮桌面操作');
+       if(pending.auto&&(pending.auto.device!==id||pending.auto.epoch!==body.epoch||pending.access!==body.access))throw Error('自动连接目标已改变');
+       if(body.purpose!==undefined&&body.purpose!==pending.purpose)throw Error('当前请求的电脑已改变');
+     }
+@@ -1012,7 +1060,7 @@ export class WindowTransport {
+       if(pending&&agent?.pending?.public===pending)agent.pending.finish({reason:unconfirmed?'stop_unknown':'desktop_busy'});
+       throw Error('桌面正在使用');
+     }
+-    const lease:Lease={scope,task,link,purpose,engine,desktop,access:body.access==='control'?'control':'view',id:randomUUID(),expires:Date.now()+15000,
++    const lease:Lease={scope,task,link,purpose,engine,desktop,access:body.access==='control'?'control':'view',id:randomUUID(),expires:Math.min(job?.expiresAt??Infinity,Date.now()+15000),
+       ready:false,readyBy:Date.now()+30000,token:secret(),current};
+     if(lease.access==='control'){
+       const holder=key(scope,task);
+@@ -1027,7 +1075,7 @@ export class WindowTransport {
+       const timer=setTimeout(()=>this.revoke(lease),4000);
+       lease.accept=ok=>{clearTimeout(timer);delete lease.accept;resolve(ok);};
+       const foreground=this.config.provider!=='hcu'&&lease.access==='control'&&pending?.foreground===true&&
+-       !!pending.auto&&body.confirmed===true&&body.foreground===true;
++       !!pending.auto&&(job?job.foreground===true:body.confirmed===true&&body.foreground===true);
+       link.ws.send(JSON.stringify({type:'grant',grant:lease.id,epoch:link.epoch,access:lease.access,...(foreground?{foreground:true}:{})}));
+     });
+     if(!accepted||this.grants.get(key(scope,task))!==lease)throw Error('设备未确认桌面授权，请刷新后重试');
+diff --git a/src/host/desktop/operator-job.ts b/src/host/desktop/operator-job.ts
+index 8034ca5..d56e0c7 100644
+--- a/src/host/desktop/operator-job.ts
++++ b/src/host/desktop/operator-job.ts
+@@ -113,18 +113,43 @@ export async function hostEpoch(pid:number){
+  if(!/^[0-9]+$/.test(value))throw invalid();
+  return value;
+ }
++// The display registration authorizes reconnect only. A separate immutable
++// operator decision binds interaction to the same job, seat and permit.
++export function interaction(value:unknown,b:Binding|ResumeBinding){
++ const {foreground,expiresAt}=(value??{}) as {foreground:boolean;expiresAt:number};
++ if(typeof foreground!=='boolean'||!Number.isSafeInteger(expiresAt)||expiresAt<=Date.now()||
++    expiresAt>b.permit.expiresAt||!isDeepStrictEqual(value,{...b,source:'operator',purpose:'testing',
++     access:'desktop-control',foreground,expiresAt,revoked:false,takenOver:false}))throw invalid();
++ return {foreground,expiresAt};
++}
++async function readAccess(dir:string,job:Job){
++ const b='mode' in job?resumeBinding(job):binding(job);
++ const read=()=>privateJson(join(dir,'interaction.json'));
++ const original=await read();
++ const limits=interaction(original,b);
++ let stopped=false;
++ return Object.freeze({...limits,permit:Object.freeze({...job.permit}),current:async()=>{
++  if(stopped)return false;
++  try{
++   await authority(dir,job);
++   if(!isDeepStrictEqual(original,await read())||Date.now()>=limits.expiresAt)stopped=true;
++  }catch{stopped=true;}
++  return !stopped;
++ }});
++}
+ export function routing(job:Pick<Job,'runnerRoot'|'permit'>,sessionRoot:string|undefined,registry:string|undefined){
+  const {scope,task}=job.permit;
+  if(!sessionRoot||!isAbsolute(sessionRoot)||!/^[a-zA-Z0-9_@.-]{1,100}$/.test(scope)||['.','..','default'].includes(scope)||
+-    !/^[a-zA-Z0-9_-]{1,128}$/.test(task)||registry!==scope+'/'+task+'=observe'||
++    !/^[a-zA-Z0-9_-]{1,128}$/.test(task)||(registry!==scope+'/'+task+'=observe'&&registry!==scope+'/'+task+'=desktop-control')||
+     join(sessionRoot,scope,'runners')!==job.runnerRoot)throw invalid();
+ }
+ export async function isolateHost(dir:string,sessionRoot:string|undefined,registry:string|undefined){
+  const {job}=await readJob(dir);
+  routing(job,sessionRoot,registry);
+  await authority(dir,job);
++ const jobAccess=registry?.endsWith('=desktop-control')?await readAccess(dir,job):undefined;
+  const socket=socketFor(dir);
+  const config=JSON.stringify({...job.permit,display:'managed',retained:job.retained});
+  const host={pid:process.pid,job:job.job,epoch:await hostEpoch(process.pid)};
+- return {socket,config,register:()=>publish(join(dir,'host.json'),host,true)};
++ return {socket,config,jobAccess,register:()=>publish(join(dir,'host.json'),host,true)};
+ }
+diff --git a/src/host/tool-registry/desktop.ts b/src/host/tool-registry/desktop.ts
+index aa3957f..71a38d4 100644
+--- a/src/host/tool-registry/desktop.ts
++++ b/src/host/tool-registry/desktop.ts
+@@ -62,7 +62,7 @@ export function desktopCapabilities(mode:Mode,primary:Access,fallback?:Access){
+     }
+     if(disposed||signal.aborted)return refused('stopped');
+     if(active.turn===rejectedTurn)return refused('window_changed');
+-    if(mode!=='control'&&(name==='run'||args.requestControl===true))return refused('view_only');
++    if(mode!=='control'&&mode!=='desktop-control'&&(name==='run'||args.requestControl===true))return refused('view_only');
+     if(name==='run'&&(!view||view.id!==args.base||view.turn!==active.turn||view.target!==active.target))return refused('inspect_first');
+     if(busy)return refused('busy');
+     busy=true;
+diff --git a/src/host/tool-registry/registry.ts b/src/host/tool-registry/registry.ts
+index 805d4d0..4c8a130 100644
+--- a/src/host/tool-registry/registry.ts
++++ b/src/host/tool-registry/registry.ts
+@@ -2,7 +2,7 @@ import {Check} from 'typebox/value';
+ import type {TSchema} from 'typebox';
+ import {createHash,randomBytes,randomUUID} from 'node:crypto';
+ 
+-export type Mode='observe'|'control';
++export type Mode='observe'|'control'|'desktop-control';
+ export type Active={
+  binding?:{target:{purpose:'testing'|'sshme';alias:string;generation:string};blocked:boolean};
+  callId?:string;operationId?:string;turn:string;target:string;mode:Mode;current?:()=>Promise<boolean>};
+@@ -115,7 +115,9 @@ export class ToolRegistry {
+   return true;
+  }
+  private eligible(name:string,active:Active){
+-  return (this.definitions.get(name)??[]).filter(d=>d.scopes.includes(this.scope)&&(active.mode==='control'||d.effect!=='write'));
++  return (this.definitions.get(name)??[]).filter(d=>d.scopes.includes(this.scope)&&(
++    active.mode==='control'||d.effect!=='write'||active.mode==='desktop-control'&&
++    d.name==='desktop.run'&&d.entrypointId==='desktop.run'&&d.providerId==='desktop-runner'));
+  }
+  search(input:unknown,active:Active):Result{
+   const result:Result={revision:this.revision,matches:[]};
+diff --git a/src/main.ts b/src/main.ts
+index f1d65f4..d04d048 100644
+--- a/src/main.ts
++++ b/src/main.ts
+@@ -278,25 +278,28 @@ async function run(selectedRole: Role): Promise<void> {
+   const desktopSsh=process.env.PI_COFFEE_DESKTOP_SSH==='all'?'all':
+     process.env.PI_COFFEE_DESKTOP_SSH==='registry'?'registry':undefined;
+   let managed:ReturnType<typeof configuredConsole>;
++  let jobAccess:import('../packages/desktop-runner/job-access.js').JobAccess|undefined;
+   if(operatorRoot){
+     const {isolateHost}=await import('./host/desktop/operator-job.js');
+     const profile=await isolateHost(operatorRoot,sessionRoot,process.env.PI_COFFEE_TOOL_REGISTRY);
+     managed=configuredConsole(profile.config,profile.socket,{requestRoot:join(desktopRoot,'console-requests')});
+     if(!managed)throw Error('Dedicated console registration missing');
++    jobAccess=profile.jobAccess;
+     await profile.register();
+   }else if(wantHost&&desktopSsh){
+     try{managed=configuredConsole(process.env.PI_COFFEE_DESKTOP_CONSOLE,undefined,{requestRoot:join(desktopRoot,'console-requests')});}
+     catch{console.warn('Dedicated console reservation disabled. Check the operator permit and its expiry.');}
+   }
+   host = !wantHost ? undefined : new HostServer({
+-    hcu:(desktopSsh||process.env.PI_COFFEE_HCU_BIND)&&process.env.COFFEE_DESKTOP_ASSETS?new HcuTransport({
++    hcu:!jobAccess&&(desktopSsh||process.env.PI_COFFEE_HCU_BIND)&&process.env.COFFEE_DESKTOP_ASSETS?new HcuTransport({
+       ssh:desktopSsh,managed,manual:!!process.env.PI_COFFEE_HCU_BIND,
+       bind:process.env.PI_COFFEE_HCU_BIND??'127.0.0.1',port:envNumber('PI_COFFEE_HCU_PORT',7444),root:join(desktopRoot,'hcu'),operations
+     }):undefined,
+     isolatedWork:process.env.PI_COFFEE_TOOL_ISOLATION==='on',
+-    toolRegistry:toolPolicy(process.env.PI_COFFEE_TOOL_REGISTRY),
++    toolRegistry:jobAccess?((scope,task)=>scope===jobAccess?.permit.scope&&task===jobAccess.permit.task?
++      'desktop-control':undefined):toolPolicy(process.env.PI_COFFEE_TOOL_REGISTRY),
+     desktop:desktopSsh||process.env.PI_COFFEE_DESKTOP_BIND?new DesktopBridge({
+-      ssh:desktopSsh,managed,manual:!!process.env.PI_COFFEE_DESKTOP_BIND,
++      ssh:desktopSsh,managed,jobAccess,manual:!!process.env.PI_COFFEE_DESKTOP_BIND,
+       bind:process.env.PI_COFFEE_DESKTOP_BIND??'127.0.0.1',
+       port:envNumber('PI_COFFEE_DESKTOP_PORT',7443),
+       root:desktopRoot,operations
+diff --git a/test/desktop-exit-evidence.test.ts b/test/desktop-exit-evidence.test.ts
+index ad90935..6b4c746 100644
+--- a/test/desktop-exit-evidence.test.ts
++++ b/test/desktop-exit-evidence.test.ts
+@@ -273,3 +273,25 @@ it('separates pre-connect failure and explicit preflight refusal even after expi
+   expect(inspectClaim(file,permit,b.retained,id).state).toBe('not_started');
+  }finally{journal.close();await rm(root,{recursive:true,force:true});}
+ });
++
++it('requires a distinct bounded interaction record and exact named routing',async()=>{
++ const {interaction}=await import('../src/host/desktop/operator-job.js');
++ const {toolPolicy}=await import('../src/host/tool-registry/policy.js');
++ const {b}=sample(),root=resolve(tmpdir(),'named');
++ const job={...b,runnerRoot:join(root,'work','runners')};
++ const rule='work/case=desktop-control';
++ expect(toolPolicy(rule)('work','case')).toBeUndefined();
++ expect(()=>routing(job,root,rule)).not.toThrow();
++ for(const invalid of ['default/case=desktop-control',rule+',work/case=observe',rule+' ',rule+',other/test=control'])
++  expect(()=>routing(job,root,invalid)).toThrow();
++ const expiresAt=Date.now()+30000;
++ const record={...b,source:'operator',purpose:'testing',access:'desktop-control',foreground:false,
++  expiresAt,revoked:false,takenOver:false};
++ expect(interaction(record,b)).toEqual({foreground:false,expiresAt});
++ for(const value of [null,{},b,{...record,confirmed:true},{...record,foreground:'true'},
++    {...record,revoked:true},{...record,takenOver:true},{...record,purpose:'sshme'},
++    {...record,expiresAt:Date.now()-1},{...record,expiresAt:b.permit.expiresAt+1},
++    {...record,permit:{...b.permit,generation:'new'}},{...record,retained:{...b.retained,instance:'3'.repeat(64)}},
++    {...record,job:'b'.repeat(32)},{...record,client:'other'}])
++  expect(()=>interaction(value,b)).toThrow();
++});
+diff --git a/test/desktop-ssh.test.ts b/test/desktop-ssh.test.ts
+index f07adea..c77ce94 100644
+--- a/test/desktop-ssh.test.ts
++++ b/test/desktop-ssh.test.ts
+@@ -15,13 +15,14 @@ import {desktopRequest} from '../src/host/desktop/client.js';
+ const cleanup:Array<()=>Promise<void>>=[];
+ afterEach(async()=>{for(const f of cleanup.splice(0).reverse())await f();});
+ async function fixture(engine:'codex'|'pi'='codex',managed?:import('../packages/desktop-runner/dedicated.js').DedicatedConsole,
+- assistant?:import('./desktop-notepad-fixture.js').Assistant){
++ assistant?:import('./desktop-notepad-fixture.js').Assistant,jobAccess?:import('../packages/desktop-runner/job-access.js').JobAccess){
+  const root=await mkdtemp(join(tmpdir(),'ssh153-'));
+  const operations=new DesktopOperations(root);
+- const bridge=new DesktopBridge({root,operations,bind:'127.0.0.1',port:0,ssh:'all',manual:false,managed});
++ const bridge=new DesktopBridge({root,operations,bind:'127.0.0.1',port:0,ssh:jobAccess?'registry':'all',manual:false,managed,jobAccess});
+  cleanup.push(()=>rm(root,{recursive:true,force:true}),()=>bridge.close());
+  await bridge.start();
+  let opens=0,valid=true,reads=0,calls=0;
++ const grants:[string,boolean][]=[];let renewals=0;
+  let loseReceipt=false,lockDuringRun=false;
+  const receipts:string[]=[];
+  let interruptions=0;const observations:Record<string,unknown>[]=[];
+@@ -34,7 +35,7 @@ async function fixture(engine:'codex'|'pi'='codex',managed?:import('../packages/
+   await bridge.handle(id,{action:'connect',conversationId:task,requestId:ticket.id,access:'view',...ticket.auto},async()=>true);
+  };
+  const ctx=bridge.openAgent({scope:id,task,registry:true,generation:'g',engine,
+-   changed:ticket=>{void visible(ticket);},current:async()=>true})!;
++   changed:ticket=>{if(!jobAccess)void visible(ticket);},current:async()=>true})!;
+  ctx.reportToolsReady(true);
+  const target={
+   purpose:'testing' as const,revision:'protected-153',alias:'abcde153',windows:true,
+@@ -52,7 +53,9 @@ async function fixture(engine:'codex'|'pi'='codex',managed?:import('../packages/
+      receipts.push(m.id);
+      reply({type:'receipt',id:m.id,query:m.query,result:{status:'effect_unknown'}});
+     }
++    if(m.type==='renew')renewals++;
+     if(m.type==='grant'){
++     grants.push([m.access,m.foreground===true]);
+      if(assistant&&!assistant.grant(m.grant,m.access,m.foreground))throw Error('simulated grant denied');
+      reply({type:'granted'});
+     }
+@@ -80,7 +83,7 @@ async function fixture(engine:'codex'|'pi'='codex',managed?:import('../packages/
+   expect(auto).toBeDefined();
+   return bridge.handle(id,{action:'connect',conversationId:task,requestId,access,confirmed,foreground,...auto},async()=>true);
+  };
+- return {bridge,operations,receipts,ctx,act,target,id,task,lockWrite:()=>{lockDuringRun=true;},interruptWrite:()=>{loseReceipt=true;},interruptRead:(n=1)=>{interruptions=n;},readArguments:()=>observations,lost:()=>last.terminate(),retire:(reason:string)=>remote.retire(reason),counts:()=>[opens,reads,calls],change:()=>{valid=false;}};
++ return {bridge,operations,receipts,ctx,act,target,id,task,granted:()=>grants,renews:()=>renewals,lockWrite:()=>{lockDuringRun=true;},interruptWrite:()=>{loseReceipt=true;},interruptRead:(n=1)=>{interruptions=n;},readArguments:()=>observations,lost:()=>last.terminate(),retire:(reason:string)=>remote.retire(reason),counts:()=>[opens,reads,calls],change:()=>{valid=false;}};
+ }
+ it('reads a real framed response through the public task HTTP channel without a WSS listener',async()=>{
+  const f=await fixture();
+@@ -469,7 +472,7 @@ it.each(['desktop_session_locked','desktop_session_disconnected','desktop_displa
+  expect(f.bridge.pending(f.id,f.task)).toBeUndefined();
+ });
+ 
+-it.runIf(process.platform==='win32')('reads, saves, closes and reopens the isolated Notepad document through the packaged assistant and owned dialogs',async()=>{
++it.runIf(process.platform==='win32').each(['web','operator'] as const)('reads, saves, closes and reopens the isolated Notepad document through the packaged assistant and owned dialogs (%s)',async route=>{
+  const {notepadApp}=await import('./desktop-notepad-fixture.js');
+  const root=await mkdtemp(join(tmpdir(),'first-save-'));
+  cleanup.push(()=>rm(root,{recursive:true,force:true}));
+@@ -477,7 +480,7 @@ it.runIf(process.platform==='win32')('reads, saves, closes and reopens the isola
+  const app=await notepadApp(root,expected);
+  const {firstSaveObserver}=await import('../scripts/lib/desktop-notepad.mjs');
+  const observer=await firstSaveObserver(app.output,app.decoy,expected);
+- const f=await fixture('codex',undefined,app.assistant);
++ const f=route==='operator'?await authorizedFixture(true,app.assistant):await fixture('codex',undefined,app.assistant);
+  const inspect=(window:string,requestControl=false)=>desktopRequest(f.ctx,'inspect',{window,requestControl});
+  const run=(base:string,step:object)=>desktopRequest(f.ctx,'run',{base,steps:[step]});
+  const ambiguous=await inspect('Check');
+@@ -486,8 +489,9 @@ it.runIf(process.platform==='win32')('reads, saves, closes and reopens the isola
+  expect(check).toMatchObject({status:'observed',access:'view'});
+  const text=check.controls[0].value;
+  const cold=inspect('Notepad',true);
+- const lease=await f.act(true,true) as {device:string;id:string};
++ const webLease=route==='web'?await f.act(true,true):undefined;
+  const start=await cold;
++ const lease=(webLease??(await f.bridge.handle(f.id,{action:'list',conversationId:f.task})).active) as {device:string;id:string};
+  expect(start).toMatchObject({status:'observed',reason:'app_not_running',access:'control'});
+  expect(await run(start.view,{op:'launch',ref:start.launchRef})).toMatchObject({status:'delivered',effect:'launch_requested'});
+  expect(app.launches()).toBe(1);
+@@ -959,3 +963,92 @@ it('only the registered first observation requests a job display, never a status
+  f.lost();
+  await expect.poll(()=>events).toEqual(['display','assistant','release']);
+ });
++
++async function authorizedFixture(foreground:boolean,assistant?:import('./desktop-notepad-fixture.js').Assistant){
++ const {DedicatedConsole}=await import('../packages/desktop-runner/dedicated.js');
++ const registered=permit();
++ const events:string[]=[];
++ let valid=true,healthy=true;
++ const broker=new DedicatedConsole(registered,async()=>{throw Error('no new login');},{
++  login,instance,managed:true,only:true,acquire:async ticket=>{
++   events.push('display');
++   return {ticket:ticket.id,login,instance,revoked:new AbortController().signal,current:async()=>healthy,
++    release:async()=>{events.push('return');}};
++  }
++ });
++ const f=await fixture('codex',broker,assistant,{permit:registered,foreground,expiresAt:registered.expiresAt,
++  current:async()=>valid});
++ return {...f,events,revokeAccess:()=>{valid=false;},loseDisplay:()=>{healthy=false;}};
++}
++
++it('limits preauthorized registry control to desktop operations, checks the grant again and fences a cancelled job',async()=>{
++ const f=await authorizedFixture(false);
++ const {createServer}=await import('node:http');
++ const {once}=await import('node:events');
++ const service=new ToolSessions();
++ const api=createServer((req,res)=>{void service.handle(req,res);});
++ api.listen(0,'127.0.0.1');await once(api,'listening');
++ try{
++  const mode='desktop-control' as const;
++  const routes=desktopCapabilities(mode,{open:async()=>f.ctx,status:()=>f.bridge.status(f.id,f.task)});
++  const ctx=service.open('http://127.0.0.1:'+(api.address() as any).port+'/coffee-tools',
++   {scope:f.id,task:f.task,mode,target:async()=>f.target,current:async()=>true,extensions:routes.capabilities,dispose:routes.dispose});
++  const search=async(query:string)=>JSON.parse((await requestTool(ctx,'search',{query})).content[0].text!).matches;
++  const call=async(handle:string,args:object)=>JSON.parse((await requestTool(ctx,'call',{handle,arguments:args})).content[0].text!);
++  expect(await search('runner.exec')).toHaveLength(0);
++  const [run]=await search('desktop.run');
++  expect(run?.effect).toBe('write');
++  const [inspect]=await search('desktop.inspect');
++  const input={base:'test-view',steps:[{op:'invoke',ref:'one'}]};
++  expect(await call(run.handle,input)).toMatchObject({status:'refused',reason:'inspect_first'});
++  expect(f.counts()).toEqual([0,0,0]);
++  const view=await call(inspect.handle,{window:'Editor',requestControl:true});
++  expect(view).toMatchObject({status:'observed',access:'control'});
++  expect(f.bridge.pending(f.id,f.task)).toBeUndefined();
++  expect(await call(run.handle,input)).toMatchObject({status:'verified'});
++  await call(inspect.handle,{window:'Editor'});
++  f.revokeAccess();
++  expect((await call(run.handle,input)).status).toBe('refused');
++  expect(f.counts()).toEqual([1,2,3]);
++  await expect.poll(()=>f.events).toEqual(['display','return']);
++ }finally{service.close();api.closeAllConnections();api.close();}
++});
++
++it.each(['revoked','other-target','missing-window','health-lost'] as const)('refuses unattended control on %s',async reason=>{
++ const f=await authorizedFixture(false);
++ if(reason==='revoked')f.revokeAccess();
++ if(reason==='health-lost')f.loseDisplay();
++ if(reason==='other-target')f.bridge.select(f.id,f.task,{...f.target,revision:'other'});
++ const args={requestControl:true,...(reason==='missing-window'?{}:{window:'Editor'})};
++ const reply=await desktopRequest(f.ctx,'inspect',args);
++ expect(reply.status).toBe('refused');
++ expect(f.counts()).toEqual([0,0,0]);
++ expect(f.bridge.pending(f.id,f.task)).toBeUndefined();
++});
++
++it('keeps an isolated view read-only until explicitly upgraded, never exchanges Web confirmation for job authority',async()=>{
++ const f=await authorizedFixture(false);
++ const first=await desktopRequest(f.ctx,'inspect',{window:'Editor'});
++ expect(first.access).toBe('view');
++ const active=(await f.bridge.handle(f.id,{action:'list',conversationId:f.task})).active!;
++ await expect(f.bridge.handle(f.id,{action:'renew',conversationId:f.task,grant:active.id})).rejects.toThrow();
++ await expect(f.bridge.handle(f.id,{action:'connect',conversationId:f.task,access:'control',confirmed:true})).rejects.toThrow();
++ expect(await desktopRequest(f.ctx,'run',{base:first.view,steps:[{op:'invoke',ref:'one'}]})).toMatchObject({status:'refused',reason:'view_only'});
++ expect(f.counts()).toEqual([1,1,1]);
++ expect(await desktopRequest(f.ctx,'inspect',{window:'Editor',requestControl:true})).toMatchObject({access:'control'});
++ expect(f.granted()).toEqual([['view',false],['control',false]]);
++ expect(f.bridge.context(f.id,f.task)).toBeUndefined();
++ f.loseDisplay();
++ await expect.poll(()=>f.events,{timeout:4000}).toEqual(['display','return']);
++ expect(f.counts()).toEqual([1,2,2]);
++});
++it('renews only a current operator grant without a Web client and releases an idle revoked grant',async()=>{
++ const f=await authorizedFixture(true);
++ expect(await desktopRequest(f.ctx,'inspect',{window:'Editor',requestControl:true})).toMatchObject({access:'control'});
++ expect(f.granted()).toEqual([['control',true]]);
++ await expect.poll(()=>f.renews(),{timeout:9000}).toBe(1);
++ f.revokeAccess();
++ await expect.poll(()=>f.events,{timeout:4000}).toEqual(['display','return']);
++ expect(f.renews()).toBe(1);
++ expect(f.counts()).toEqual([1,1,1]);
++},16000);

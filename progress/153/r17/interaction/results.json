@@ -1,0 +1,48 @@
+{
+  "date": "2026-12-20",
+  "target": "Windows 153",
+  "base": "a20f055 + R2 + R3",
+  "patchSha256": "d9d1a136ae61ae514f9e55198ed3522be1cd51938effa8a3b57e624350a485e8",
+  "buildExit": 0,
+  "lintExit": 0,
+  "desktop": {
+    "status": "FAIL",
+    "files": 43,
+    "missing": [],
+    "passed": 442,
+    "failed": 34,
+    "skipped": 0,
+    "failures": {
+      "kernelLease": 32,
+      "piFsync": 2
+    },
+    "sha256": "58b648cd8486ba7f4db7ebe222d70223fa0b50556e09e4bb6c3081bfe4ef7c18"
+  },
+  "registry": {
+    "status": "FAIL",
+    "files": 2,
+    "passed": 3,
+    "failed": 8,
+    "skipped": 0,
+    "failures": {
+      "kernelLease": 7,
+      "linuxOnlySourceRead": 1
+    },
+    "sha256": "cffd8c8f75bfbffe172634f17b65159e8d6406ecf65d1fab3d0ea8ce748b2301"
+  },
+  "application": "simulated",
+  "realGuiWrite": false,
+  "modelTrials": 0,
+  "verifiedFiles": {
+    "packages/desktop-runner/job-access.ts": "de0dc7b1b76f501320eed66231be005af5d514612a6d29ab4629767a57d25d98",
+    "packages/desktop-runner/agents.ts": "a5a1579e7e07a1213b1a74077f314bf772409c3822843cb609fa4256acb06037",
+    "packages/desktop-runner/dedicated.ts": "b576f366835a2755049e6283f0fce7380b1d8ed60d237916741e8b8ce618532d",
+    "packages/desktop-runner/transport.ts": "5e81c3d012f0ce45ea2832b7e03ecda7d7c40dbfa98ac0579e4cb2a34e3b8ba9",
+    "src/host/desktop/operator-job.ts": "d2fd90e6e2497dff722d0f1cb1aed77f4d83e65b6773ac3db9fb02ea35d4396c",
+    "src/main.ts": "12cd8bc34f418b1a4645954b3135d06ec9b4697123a450ffff7a7ab5068b94cb",
+    "src/host/tool-registry/registry.ts": "08fc5c8068b7dda0b44db2f47a079df47efc6986575898d565af360b8c41d96c",
+    "src/host/tool-registry/desktop.ts": "922c0b2962d499df6adc2fe9013e974c010b27c456293a2513b1d7287f420b65",
+    "test/desktop-ssh.test.ts": "9154b4d673efb7b376167ff98ece4004b3c223a6b255408649b17b3222b7bd71",
+    "test/desktop-exit-evidence.test.ts": "bae7ac6caf9411dbd48b8cf6d0248807f8032e6096406a2c2c18ff5797503c24"
+  }
+}

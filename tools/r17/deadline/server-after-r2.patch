@@ -1,0 +1,72 @@
+diff --git a/packages/desktop-runner/dedicated.ts b/packages/desktop-runner/dedicated.ts
+--- a/packages/desktop-runner/dedicated.ts
++++ b/packages/desktop-runner/dedicated.ts
+@@ -201,7 +201,7 @@
+   const {signal}=controller;
+   const expired=()=>controller.abort(Error('desktop_session_unknown'));
+   const timer=setTimeout(expired,p.expiresAt-Date.now());
+-  const deadline=setTimeout(expired,30000);
++  let deadline=setTimeout(expired,30000);
+   const check=setInterval(()=>{if(!current())controller.abort(Error('target_changed'));},100);
+   const valid=()=>!signal.aborted&&Date.now()<p.expiresAt&&current();
+   const stop=new Promise<never>((_,reject)=>{
+@@ -240,6 +240,13 @@
+    lease=grant;
+    if(existing&&(grant.login!==existing.login||grant.instance!==existing.instance))throw Error('desktop_session_unknown');
+    lease.revoked.addEventListener('abort',expired,{once:true});
++   // A managed display can take most of the 30s acquisition budget.
++   // Start a separate bounded setup window only after matching its ticket
++   // and retained seat. Never extend the permit or suppress revocation.
++   if(this.managedDisplay&&valid()&&!grant.revoked.aborted){
++    clearTimeout(deadline);
++    deadline=setTimeout(expired,60000);
++   }
+    const confirmed=async()=>valid()&&!grant.revoked.aborted&&await grant.current()&&
+     await target.valid?.()&&!grant.revoked.aborted&&valid();
+    try{
+diff --git a/test/desktop-managed-deadline.test.ts b/test/desktop-managed-deadline.test.ts
+new file mode 100644
+--- /dev/null
++++ b/test/desktop-managed-deadline.test.ts
+@@ -0,0 +1,41 @@
++import {PassThrough} from 'node:stream';
++import {afterEach,expect,it,vi} from 'vitest';
++import {DedicatedConsole,type Provider} from '../packages/desktop-runner/dedicated.js';
++import {SshWire} from '../packages/desktop-runner/ssh-wire.mjs';
++
++afterEach(()=>vi.useRealTimers());
++
++it.each(['ready','timeout','expiry','revoked','ordinary'] as const)(
++ 'bounds component staging separately after a verified managed display: %s',async mode=>{
++  vi.useFakeTimers();
++  const who={scope:'work',task:'r17',generation:'one',engine:'codex' as const,registry:true,current:async()=>true};
++  const target={revision:'a'.repeat(64),purpose:'testing' as const,windows:true,valid:async()=>true,match:async()=>async()=>true};
++  const retained={login:'b'.repeat(64),instance:'c'.repeat(64)};
++  const permit={scope:who.scope,task:who.task,generation:who.generation,revision:target.revision,identity:'test',
++    expiresAt:Date.now()+(mode==='expiry'?33000:150000)};
++  const revoked=new AbortController();
++  let starts=0,releases=0,opens=0;
++  const wait=(ms:number)=>new Promise<void>(resolve=>setTimeout(resolve,ms));
++  const acquire:Provider=async ticket=>{
++   starts++;
++   await wait(19000);
++   return {...retained,ticket:ticket.id,revoked:revoked.signal,current:async()=>true,release:async()=>{releases++;}};
++  };
++  const broker=new DedicatedConsole(permit,acquire,{...retained,only:true,managed:mode!=='ordinary',acquire});
++  let wire:SshWire|undefined;
++  const result=broker.recover(who,target,()=>true,async()=>{
++   opens++;
++   await wait(mode==='timeout'?65000:17000);
++   wire=new SshWire(new PassThrough(),new PassThrough(),'host');
++   return wire;
++  },retained).then(()=>true,()=>false);
++  await vi.advanceTimersByTimeAsync(25000);
++  expect([starts,opens,releases]).toEqual([1,1,0]);
++  if(mode==='revoked')revoked.abort();
++  await vi.advanceTimersByTimeAsync(mode==='timeout'?55000:11000);
++  const ready=await result;
++  wire?.terminate();
++  await vi.advanceTimersByTimeAsync(5000);
++  expect([starts,opens,releases,wire?.readyState]).toEqual([1,1,1,3]);
++  expect(ready).toBe(mode==='ready');
++ });

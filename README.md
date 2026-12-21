@@ -1,19 +1,21 @@
 # PI Coffee Computer Use
 
-Windows Desktop Runner 的研发交接仓。**当前候选尚未通过无人值守验收。** 最新工作停在 17。原项目运行中的 Host、Web 与设备配置未改变。
+在 PI Coffee 网页里，用户把本地软件里的工作交给服务器上的 Agent。桌面助手负责在用户电脑上感知、操作和核验。**验收看用户拿到的成果能否达到本地 Codex 的水平。**
 
-[接手说明](HANDOFF.md) · [唯一产品工作流](WORKFLOW.md) · [进度与缺口](STATUS.md) · [源码与还原](SOURCES.md) · [80 张工单](progress/ISSUES.md) · [历史材料](archive/README.md)
+[R5 / 0.5.7 候选](tools/r5/README.md)已在 153 构建。受限窗口观察与一次后台数字修改已通过跨包模拟联调。真实 Codex 选窗和应用效果仍待核实。见[本版报告](progress/153/r5/README.md)。
 
-[153 测试交接卡](TESTING-153.md) · 153 已装官方 Codex。A 本机、B 经 123 远程，两组都在 153 操作。
+[R4 开发诊断](progress/153/diagnosis-20261220/REPORT.md)已定位首个阻塞。真实 Codex 找到观察工具后仍要人工确认。独立助手已读对同名两窗和 D3D11 局部画面，真实操作与持久化尚未验收。
 
-## 从哪里继续
+这是 Windows Desktop Runner 的研发交接仓。候选未发布。153 已用隔离候选从锁屏接回原登录，读对校准窗随机码并恢复锁屏。真实人工关窗后的 17–19 仍待验收。见[153 实机记录](progress/153/r17/lifecycle/README.md)。
 
-| 需要回答的问题 | 入口 |
+| 想了解什么 | 从这里开始 |
 |---|---|
-| 为什么 SSH 已连接，锁屏后却没有发起 RDP | [首次观察与会话决策](WORKFLOW.md) |
-| 原登录关窗后能否自动完成任务 | [17–19 的下一步与通过条件](STATUS.md) |
-| 最新候选有哪些代码 | [Server](sources/server/) · [Windows 助手](sources/device/packages/desktop-runner/) · [Pi 交接插件](sources/handoff/packages/context-handoff/) |
-| 如何获得完整可构建的原项目目录 | [基线和还原方法](SOURCES.md) · [各版本完整 Git 标识](provenance/sources.json) |
-| 哪些已测，哪些仍然失败 | [Windows 回归](progress/153/README.md) · [正式现场手册](sources/server/docs/testing/tool-registry-153.md) |
+| 新接手先读什么 | [153 测试交接卡](TESTING-153.md) · [接手顺序](HANDOFF.md) |
+| 用户怎样使用，什么结果算完成 | [唯一产品工作流](WORKFLOW.md) · [设计修订索引](docs/README.md) |
+| 已经做到了什么，哪些还没接通 | [状态](STATUS.md) · [能力证据表](progress/CAPABILITIES.md) · [R4 真实模型诊断](progress/153/diagnosis-20261220/REPORT.md) |
+| 到什么程度才算完成 | [P0–P6 交付清单、缺口和验收标准](ROADMAP.md) |
+| 下一步先做什么 | [开发诊断清单](progress/153/DIAGNOSTICS.md) · [诊断记录表](progress/153/DIAGNOSTICS.csv) · [17–19 正式验收安排](docs/development/windows-153-scope.md) |
+| 如何查看和还原候选 | [源码来源](SOURCES.md) · [Server](sources/server/) · [Windows 助手](sources/device/packages/desktop-runner/) · [Pi 插件](sources/handoff/packages/context-handoff/) |
+| 如何追溯以前的结论 | [Windows 回归](progress/153/README.md) · [历史档案](archive/README.md) · [文件校验](SHA256SUMS) |
 
-新会话先读交接说明和工作流。归档中的早期目标、版本、授权条件和临时操作不可直接用于当前任务。下载仓库后可按 [SHA256SUMS](SHA256SUMS) 核实文件。
+日常工作流、产品设计、实现快照与试验记录分开维护。源码快照和早期草案用于追溯。不能从历史材料继承本轮权限，也不能把某次实验的操作步骤变成用户长期负担。

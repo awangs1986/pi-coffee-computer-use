@@ -1,0 +1,17 @@
+{
+  "at": "2026-12-20T20:08:19.530Z",
+  "platform": "win32",
+  "node": "v22.23.5",
+  "check": "record consistency only",
+  "rows": 6,
+  "sourceDigests": 4,
+  "returned": 3,
+  "modelPrompts": 1,
+  "registryToMcp": 22,
+  "images": 5,
+  "bytes": 18430,
+  "evidence": "9b6f07020b12117b5b702ef4ff3f7538887aca32244935315c5dfa2b945fa236",
+  "component": "107951a6acd4ea9ace5f3b157dd417cb3ad983a996de039b1ff34a69c974ab98",
+  "csv": "d36e7ef1fe4edcbf37d49a3fd3f5070499944e166c2257c3c7f9bf0168b405f4",
+  "status": "consistent"
+}

@@ -10,6 +10,14 @@
 
 [完整提交、基线及树标识](provenance/sources.json) · [Server 文件](provenance/server.tsv) · [设备文件](provenance/device.tsv) · [Pi 文件](provenance/handoff.tsv)。Server 两端主线一致。Pi 的 Gitea 主线比 GitHub 主线多 166 个提交。设备候选沿用 Gitea 祖先，手动交接分支沿用 GitHub 祖先并单独对齐原 Server 固定的插件源码。这里交接工作成果，保留原仓所有权、依赖和发布流程。
 
+## R5 增量
+
+[还原说明及两份 Git 补丁](tools/r5/README.md)以 Server R4 和设备 fdaa936 为输入。Server 补丁包含新版主包，配套登记端一起更新。窗口范围和准备流程见还原后 Server 的 `deploy/desktop/README.md`。原始三棵树和来源清单不变。[变更字节摘要](tools/r5/files.json)与 [153 结果](progress/153/r5/README.md)分列。
+
+## 旧设计与修订稿
+
+[设计修订索引](docs/README.md)按原文件名给出当前产品判断。下列源码和 sources/server/docs 中的文档保留候选原始字节，供核对当时实现与还原版本。当前产品行为以 [WORKFLOW.md](WORKFLOW.md) 为准，证据与缺口见 [能力证据表](progress/CAPABILITIES.md)。
+
 ## 按问题找代码
 
 | 现场 | 首先查看 |
@@ -24,6 +32,8 @@
 | 回归和评分 | [Server 用例](sources/server/test/) · [助手用例](sources/device/packages/desktop-runner/test/) · [独立评分](sources/server/scripts/desktop-score.mjs) · [专项汇总](sources/server/scripts/desktop-check-report.mjs) |
 
 ## 还原完整源码树
+
+[R2 恢复候选](tools/r17/return/README.md)提供从 a20f055 开始的累计补丁。应用后再叠加 [R3 Host 准备超时补丁](tools/r17/deadline/README.md)，含新增五项测试。需要还原隔离控制候选时，再应用 [R4 桌面操作增量](tools/r17/interaction/README.md)。仅 R4 及之前的运营端沿用 R2。原始候选树仍按以下固定来源还原。
 
 克隆本仓后从根目录执行以下命令。只需要 Git、Python 3 和原仓主线读取权限。脚本使用固定提交和原始文件标识，分别在临时克隆中计算 Git 树，一致后才导出至全新目录。它不会写回原仓，导出目录没有 Git 历史。可用 `--mirror` 指向有同一祖先的可信原仓镜像。不要把口令放进命令。两套 Pi 输出不能相互覆盖。
 

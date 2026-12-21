@@ -2,6 +2,8 @@
 
 这里保留不同轮次的调研、方案、评审、测试和故障证据。它们回答当时做过什么。产品当前判断以[工作流](../WORKFLOW.md)和[进度](../STATUS.md)为准。旧目录中的相对路径可能指向原交付包、未随附的日志或合成数据。相同内容只保留一份，原名与去向见[文件对照表](../provenance/history.tsv)。
 
+原设计已在[修订索引](../docs/README.md)逐项对应现行稿。旧版锁屏停止规则、操作员在场条件和旧机型只解释当时记录，不能作为本轮产品目标。
+
 | 专题 | 可追溯材料 |
 |---|---|
 | 早期目标与第三方参考 | [初始研究](../sources/server/docs/research/desktop-runner-20261215.md) · [Freefall 与 Cua](history/PI-Coffee-Freefall-Cua-review-20261215.md) · [Oh My Pi](history/oh-my-pi-desktop-20261217.md) · [实时能力](../sources/server/docs/spec/desktop-realtime.md) |

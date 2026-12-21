@@ -1,0 +1,166 @@
+{
+  "release": "R5",
+  "assistantVersion": "0.5.7",
+  "target": "Windows 153",
+  "node": "v22.23.5",
+  "scope": "single B-side development diagnostic",
+  "realModelTurns": 0,
+  "realGuiInput": 0,
+  "build": {
+    "buildExitCode": 0,
+    "lintExitCode": 0,
+    "commands": [
+      "npm.cmd run build",
+      "npm.cmd run lint"
+    ],
+    "bundleSHA256": "d365a2be4d4cf442a79b8b2dd380c10d3c807a3f484af7297a92dc6f03ad5924"
+  },
+  "assistant": {
+    "command": "npm.cmd run check",
+    "passed": 139,
+    "failed": 0,
+    "skipped": 0,
+    "total": 139,
+    "logSHA256": "1cad3fc891935bdd06c677f71e9f93ec349ce9fe0467eeacf76151404bcf49ae"
+  },
+  "server": {
+    "command": "node.exe node_modules/vitest/vitest.mjs run <listed test files> --maxWorkers=3 --reporter=json",
+    "passed": 253,
+    "failed": 8,
+    "skipped": 0,
+    "total": 261,
+    "logSHA256": "dd5a051df1eb5f52749942707f3d27185fc2c31eda2b26cd5b6036e82a58a882",
+    "suites": [
+      {
+        "file": "codex-registry-approval.test.ts",
+        "passed": 10,
+        "failed": 0
+      },
+      {
+        "file": "codex-window-observation.test.ts",
+        "passed": 2,
+        "failed": 0
+      },
+      {
+        "file": "desktop-assistant-build.test.ts",
+        "passed": 10,
+        "failed": 0
+      },
+      {
+        "file": "desktop-assistant-preparation.test.ts",
+        "passed": 5,
+        "failed": 0
+      },
+      {
+        "file": "desktop-bundle-receipts.test.ts",
+        "passed": 2,
+        "failed": 0
+      },
+      {
+        "file": "desktop-client-continuity.test.ts",
+        "passed": 2,
+        "failed": 0
+      },
+      {
+        "file": "desktop-client-pi.test.ts",
+        "passed": 1,
+        "failed": 0
+      },
+      {
+        "file": "desktop-delivery.test.ts",
+        "passed": 8,
+        "failed": 0
+      },
+      {
+        "file": "desktop-discovery.test.ts",
+        "passed": 21,
+        "failed": 0
+      },
+      {
+        "file": "desktop-exit-evidence.test.ts",
+        "passed": 42,
+        "failed": 0
+      },
+      {
+        "file": "desktop-packaged-parameter.test.ts",
+        "passed": 1,
+        "failed": 0
+      },
+      {
+        "file": "desktop-runner-http.test.ts",
+        "passed": 2,
+        "failed": 0
+      },
+      {
+        "file": "desktop-runner-ui.test.ts",
+        "passed": 15,
+        "failed": 0
+      },
+      {
+        "file": "desktop-ssh-windows.test.ts",
+        "passed": 2,
+        "failed": 0
+      },
+      {
+        "file": "desktop-ssh.test.ts",
+        "passed": 105,
+        "failed": 0
+      },
+      {
+        "file": "desktop-window-scope.test.ts",
+        "passed": 22,
+        "failed": 0
+      },
+      {
+        "file": "tool-registry-rollout.test.ts",
+        "passed": 3,
+        "failed": 0
+      },
+      {
+        "file": "tool-registry.test.ts",
+        "passed": 0,
+        "failed": 8
+      }
+    ],
+    "sameFailedTitlesAndReasonsAsR4Registry": true,
+    "failures": [
+      {
+        "name": "a Work agent discovers its current test environment without attaching a desktop",
+        "reason": "Error: Kernel lease authority directory is unsafe"
+      },
+      {
+        "name": "routes a test command to the confirmed environment and refuses stale bindings",
+        "reason": "Error: Kernel lease authority directory is unsafe"
+      },
+      {
+        "name": "only transfers files in scope, verifies digest on both sides and publishes without overwrite",
+        "reason": "Error: Kernel lease authority directory is unsafe"
+      },
+      {
+        "name": "reports only checked Windows and WSL readiness without opening extra connections",
+        "reason": "Error: Kernel lease authority directory is unsafe"
+      },
+      {
+        "name": "uploads the measured private copy despite a source rename and refuses to publish a corrupt download",
+        "reason": "Error: Kernel lease authority directory is unsafe"
+      },
+      {
+        "name": "isolated Codex can read, search and patch a bounded source file without any local command capability",
+        "reason": "AssertionError: expected undefined to deeply equal [ { line: 1, …(1) } ]"
+      },
+      {
+        "name": "returns an anonymous operation trace even when a command cannot reach a target",
+        "reason": "Error: Kernel lease authority directory is unsafe"
+      },
+      {
+        "name": "blocks an interrupted runner command even if a new CLI session rediscovers it and changes its timeout",
+        "reason": "Error: Kernel lease authority directory is unsafe"
+      }
+    ]
+  },
+  "fixture": {
+    "name": "R5ParameterLab",
+    "compiledOnly": true,
+    "sha256": "f54180a757e17045f134406b77ff0e73e1bdff2fbc210d48a41d2dd30cf30f5c"
+  }
+}

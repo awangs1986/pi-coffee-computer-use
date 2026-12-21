@@ -1,0 +1,1323 @@
+diff --git a/deploy/desktop/README.md b/deploy/desktop/README.md
+new file mode 100644
+index 0000000000000000000000000000000000000000..9475232a9e6029ccc8d04e2e794aafc9836f9b7c
+--- /dev/null
++++ b/deploy/desktop/README.md
+@@ -0,0 +1,36 @@
++# Windows 17 · 独立作业显示服务
++
++本目录服务于一次已获准的 Windows testing 原登录试验。仅支持一个独立登记的 Windows 人工客户端，经直连 TCP 3389 使用系统 mstsc。由运营方确认人工来源完整、各端时钟一致、允许在正常断开后使用独立的受管连接。多人、多站点、网关、主动锁屏、接管、身份不明或无法证明全部人工退出时禁止准入。个人 SSHME、空机和健康物理控制台各有独立流程。
++
++本包不含任何授权记录、运行配置、账号、认证材料、题面或目标地址。仅在批准的隔离部署中接入。Host 和运营端使用可信服务身份。模型及任务子进程必须由部署环境隔离，不能写作业目录、服务管道、审批或预约日志。目录权限不能防止拥有同一 UID 且不受隔离的任意进程。没有外部隔离、独立授权或可信观察通道时保持关闭。
++
++## 构建与边界
++
++- Host 由含本补丁的完整 Server 构建。运营端独立包只包含下列入口及其依赖，不含 Host 或模型。Node.js 至少 22.19，依赖内置 SQLite、Linux 原生内核模块、OpenSSH、Xvfb 和 xauth。使用已配置的 Work Runner 及已核实的主机身份。既有 Runner 使用口令时还需 sshpass。153 上需有与候选一致的 0.5.6 主包。此版没有验证干净设备首次安装或替换旧进程。
++- 私有 runtime 采用 Debian 13 amd64 的 FreeRDP 3.15.0+dfsg-2.1+deb13u3，原包来源和摘要在 runtime/packages.json。保留动态库相对软链接，宿主需提供匹配的系统动态库。部署目录须为绝对真实路径，不含空白和冒号，属可信服务身份或 root，组和其他人不可写。只有 FreeRDP 子进程使用该库目录。独立包不向系统路径安装任何文件。
++- 作业目录、Runner 目录、每台物理桌面唯一的长期预约目录均为不同的服务私有绝对路径，目录 0700，普通文件 0600，无符号链接。作业目录下的 console.sock 全路径最多 103 字节。每次作业使用新目录，不能更换长期预约目录绕开待核实记录。
++
++## 运行顺序
++
++1. 运营方选择已获准的具名项目任务，核实实际代次和唯一 Windows testing 目标。登记与 Host 共用 PI_COFFEE_SESSION_DIR 和唯一的 PI_COFFEE_TOOL_REGISTRY，后者值为 `<scope>/<task>=observe`。scope 不得为空、default 或目录别名。仅接受 `<sessionDir>/<scope>/runners`。不读取默认测试机。
++2. 人工客户端正常连接时，运营端从私有目录读取 request.json。其顶级字段只允许 runnerRoot、journalRoot、permit、display、client。permit 含 scope、task、generation、identity、expiresAt，截止时间为未来两小时内的 Unix 毫秒。display 含 host、user、domain、fingerprint、display，依次为与 Runner 相符的 IPv4 和用户、域、经独立核实的证书 SHA-256 十六进制摘要、专用的空闲 X 显示号。client 为实际工作站名。运行 `node dist/src/desktop-register.js <作业目录>`。核对活动且解锁的 WTS 登录、外壳和最近一次登录或重连事件，写入一次性 job.json。该文件记录事实，不签发许可。
++3. 独立运营方审核后，通过受保护的通道提供 authorization.json。该记录只含 job.json 的 permit、retained、job、client、registeredRecord 及独立决策 source、allowReconnect、complete、revoked、userLocked、takenOver。仅接受 operator 来源，确认许可有效、人工来源完整、无撤销、无主动锁定、无接管。审批方负责在条件变化时撤销记录。工具、观察器和测试夹具无签发权限。
++4. 以专用 Host 模式运行对应 Server，使用 `node dist/src/main.js host`。除上述两个变量，还需 PI_COFFEE_DESKTOP_JOB_ROOT 指向作业目录，PI_COFFEE_DESKTOP_SSH 为 registry，PI_COFFEE_TOOL_ISOLATION 为 on，PI_COFFEE_MISHU 为 off。不要混用旧控制台配置、手工监听或另一套托管源布局。Host 写入唯一的 host.json。核验该任务实际加载的接收器、主备提供方、唯一目标、服务身份和代次。此时勿提前发起窗口观察。
++5. 在登记的人工客户端工作站使用 watch-client.ps1。参数 Job 来自登记，ClientProcessId 为原 mstsc 进程，Server 为已核实的地址。将其标准输出通过经认证、独占的运营通道传给监督程序。已登记进程、活动 TCP 连接和客户端名都须匹配。进程真正正常退出且无剩余活动连接后仍需连续报送。最小化、网络掉线、进程崩溃、管道中断都不能证明人工关窗。
++6. 由部署方以两个相互独立的继承式 FIFO 启动 `node dist/src/desktop-supervise.js <作业目录> <runtime目录>`。FD 3 是专用一次性认证输入，FD 4 是上述观察流。认证材料不得从模型、SSH 配置、日志或命令行复制。FD 3 只转给显示服务，FD 4 只转给独立观察器。监督程序创建无 TCP 监听的独立 X 显示和临时 Xauthority，随后启动观察器与服务。收到 operator_display_armed 并核实全部条件后才可进入人工退出阶段。
++7. 独立观察器从 Windows 助手的受校验脚本和会话事件中核实登录、外壳及工作站。登记的 21 或 25 事件后须紧接同一会话的 24 事件，客户端退出时间相差至多 10 秒，须有两次相符的断开采样。心跳按序到达，间隔不超过 5 秒。批准的退出证据由观察器产生，心跳不能刷新首次准入的 30 秒期限。观察流须持续到归还。
++8. 收到 exit_observed 后，具名任务才通过候选工具对获准应用首次 inspect。显示服务只接受登记 Host 的内核 UID、PID 和启动时刻。原登录和断开事件再次核对两遍后，才可能发起一次独立的受管连接。真正的助手交互仍走原通道。这里仅开放观察，不授予窗口写权。
++9. 确认业务结束后按原任务停止，核实原号回执。服务也处理失联、过期、撤权和 SIGTERM。只关闭自建客户端，不注销借用登录。客户端结束后，核实原登录、原外壳、非控制台、断开且恢复锁定。结果不明时保留预约，不重发。监督程序收尾时停止自建进程组，尝试清除临时 Xauthority。异常退出或存在其他运行文件时由运营方核对残留。
++
++## 回执与回退
++
++运营端执行 `node dist/src/desktop-receipt.js <原作业目录>`，无需已启动的服务或尚未过期的许可。只读核对原 Host 申请和 SQLite 预约，保留长期目录和原申请文件。jobRef 和 requestRef 为截短摘要，服务事件和退出观察按 jobRef 关联。日志不得夹带注册文件、原始申请、认证信息或桌面内容。
++
++| state | 结论 |
++|---|---|
++| not_sent | 同号未送达记录成立且无冲突的预约 |
++| not_started | 服务在连接器启动前明确拒绝，空实例记录已归还 |
++| returned | 同号借用预约已归还，外壳摘要匹配。另核对健康、启动、真实显示与操作端退出证据 |
++| unknown | 无法确认，退出码 2。若有 recordedPhase，它只记录历史阶段。禁止更换申请号重试 |
++
++新模式默认关闭。已归还后停用该作业的独立部署即可。缺少证据或进程异常退出时保留私有现场，待运营方核清原预约和自建进程。不要删除预约库、重新登记同一试次、复用退出记录或将请求切往默认目标。真实验收仍需独立保存首次观察、持有、失联、到期、停止、原登录留存和保护状态的事实。单一回执不能代替全部证据。
+diff --git a/deploy/desktop/watch-client.ps1 b/deploy/desktop/watch-client.ps1
+new file mode 100644
+index 0000000000000000000000000000000000000000..8c7ee9a1a50f8930568836f860ee77a587acd172
+--- /dev/null
++++ b/deploy/desktop/watch-client.ps1
+@@ -0,0 +1,46 @@
++# Run only on the operator's enrolled Windows workstation. Stdout is a
++# dedicated transport to the independent observer. No screen or input access.
++param(
++ [Parameter(Mandatory=$true)][ValidatePattern('^[0-9a-f]{32}$')][string]$Job,
++ [Parameter(Mandatory=$true)][int]$ClientProcessId,
++ [Parameter(Mandatory=$true)][ipaddress]$Server
++)
++$ErrorActionPreference='Stop'
++$ProgressPreference='SilentlyContinue'
++$client=Get-Process -Id $ClientProcessId -ErrorAction Stop
++if($client.Path -ine (Join-Path $env:SystemRoot 'System32\mstsc.exe') -or
++   $client.SessionId -ne [Diagnostics.Process]::GetCurrentProcess().SessionId){throw 'Unregistered client'}
++# Retain an OS process handle while the client is running. PID reuse and
++# a missing exit code must never be interpreted as a clean close.
++$handle=$client.Handle
++if($handle -eq [IntPtr]::Zero){throw 'Client handle unavailable'}
++$started=$client.StartTime.ToUniversalTime()
++$seq=0
++$closed=$false
++while($true){
++ try {
++  $all=@(Get-NetTCPConnection -RemoteAddress $Server.IPAddressToString -RemotePort 3389 -State Established -ErrorAction Stop)
++ } catch {
++  if($_.FullyQualifiedErrorId -notlike 'CmdletizationQuery_NotFound*'){throw}
++  $all=@()
++ }
++ $client.Refresh()
++ if(!$client.HasExited){
++  if($closed -or $client.StartTime.ToUniversalTime() -ne $started -or $all.Count -gt 1){throw 'Inventory changed'}
++  if($all.Count -ne 1){
++   if(!$seq){throw 'Missing initial connection'}
++   Start-Sleep -Milliseconds 200
++   continue
++  }
++  if($all[0].OwningProcess -ne $ClientProcessId){throw 'Unexpected client'}
++  $state='connected'
++ }else{
++  if(!$seq -or $all.Count -ne 0 -or $client.ExitCode -ne 0){throw 'Exit unconfirmed'}
++  $closed=$true
++  $state='closed'
++ }
++ $seq++
++ [Console]::WriteLine((@{seq=$seq;state=$state;at=[DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds();job=$Job;client=$env:COMPUTERNAME}|ConvertTo-Json -Compress))
++ [Console]::Out.Flush()
++ Start-Sleep -Milliseconds 900
++}
+diff --git a/docs/development/windows-session-manager.md b/docs/development/windows-session-manager.md
+index df063943fe00f7215f6d6776b5ba4f3c0bca4f9a..ffe16f6d59046244c656cc01b3ccef1e4cd66df3 100644
+--- a/docs/development/windows-session-manager.md
++++ b/docs/development/windows-session-manager.md
+@@ -142,3 +142,9 @@ SSH 主通道首次观察时，Host 将可核实的失败阶段写入 `availabil
+ | assistant_unavailable | 显示许可已取得，随后助手组件不可用。另查归还回执 |
+ 
+ 这里的 dispatch 指 GUI 请求。它显示 not_sent 时，仍有可能已经发起显示连接。缺少直接证据时，SSH、助手和登录状态均保持 unknown。不要求用户另开登录。普通 SSH 和空机策略的原有回执保持不变。
++
++## 单工作站退出观察与持有
++
++Windows 17 的隔离候选增加 [运营端作业入口](../../deploy/desktop/README.md)。它限定具名 Work 项目和一台已登记的人工 mstsc 工作站，要求独立授权与连续客户端观察。先登记真实活动连接和事件号，后核实客户端正常退出、两次断开与 Windows 事件顺序。模型不能签发授权。只读 observe 模式经该作业自己的 IPC 申请显示，主备共享原预约。新流程不改变未设置 PI_COFFEE_DESKTOP_JOB_ROOT 时的旧服务配置。
++
++服务再次核对断开事件并校验私有 FreeRDP 3 运行时。心跳、用户接管、授权、目标、登录与外壳分别影响可用性。归还须确认自建客户端退出且原会话恢复断开和锁定。独立回执查询以只读方式关联原申请和预约日志，不领取旧作业，不触发新连接。仅有旧事件、当前锁定状态或过去的 held 阶段都不足以认定本轮通过。单工作站以外的客户端来源、主动锁屏恢复、冷启动及真实 GUI 仍须分别验证。
+diff --git a/docs/index.md b/docs/index.md
+index 02add8a2d5c49d1636efdad30fe1dfb3f4ecc2a2..0e14ac0774d45305aa5b6712ff899fb43367274f 100644
+--- a/docs/index.md
++++ b/docs/index.md
+@@ -1,3 +1,5 @@
++- [Windows 17 独立作业与关窗观察](../deploy/desktop/README.md) · [受管显示及原号回执](development/windows-session-manager.md#单工作站退出观察与持有) · 单工作站隔离候选，未部署。
++
+ - [受管显示未就绪时的诊断](development/windows-session-manager.md#受管显示未就绪时的诊断) · Windows 17 候选，仅报告本次能确认的处理阶段。
+ 
+ - [Windows 153 作业显示候选](development/windows-session-manager.md#作业显示的候选配置) · [逐题准入与成本统计](testing/tool-registry-153.md#评测者的工具) · [联合评分与单项对齐](testing/tool-registry-153.md#判定一致性)。默认关闭，独立实机验收未完成。
+diff --git a/docs/spec/desktop-ssh.md b/docs/spec/desktop-ssh.md
+index a730a1bfcdc7d324ad6851f535a2f089fa734e8f..2c7726b832ba7d24dad3db00ea93ddc86bf1fc59 100644
+--- a/docs/spec/desktop-ssh.md
++++ b/docs/spec/desktop-ssh.md
+@@ -77,3 +77,7 @@ Host 按账号和任务保留最近一批的回执，主备共用。超过 12 
+ 明确未派发后重新观察。另存为对话框允许继续设置文件名，确认保存后若只有送达或丢失回执，保留 save_requested，禁止代交。独立核验进程以原设备、授权、操作号和文件核验结果调用 Host 内部的 confirmSave，核实后标为 waiting_reopen。新视图和当前授权仍是关闭、重开的前置。部署侧尚须接入独立核验进程。普通已验证操作允许重新观察后继续。
+ 
+ 每端上限仍为 4096 项。0.5.5 起主备设备包的查询与执行入口都按 24 小时到期。到期后查询只返回结果未知。清理时可回收已验证或已拒绝的记录，未决及仅送达的操作只保留无正文的防重标记，重启后仍拒绝按原授权和操作号再次派发。升级时原三元组的摘要路径只有在已知原账号、任务和代次时才能迁移，冲突时保留双方并阻断。旧部署若已遗失原代次，必须先由管理方核清旧记录，不能从单向摘要找回归属。
++
++## Windows 17 的独立显示候选
++
++仅在运营方配置独立作业目录的具名 testing 任务启用。原登录和人工 RDP 退出须独立取证，显示申请、桌面助手握手、窗口观察与归还分别保留结果。受管连接仅维持显示。命令、文件、窗口动作和局部图仍由原有工具链处理。作业配置、证书指纹及认证材料不作为工具参数。继续禁止通过 SSH 执行 GUI 输入。一次作业只允许原号核对，无法证实归还时停止。见[观察与持有](../development/windows-session-manager.md#单工作站退出观察与持有)。
+diff --git a/packages/desktop-runner/console-broker.ts b/packages/desktop-runner/console-broker.ts
+index 459ea10d0feecadf2827d347a1e66f54e883fdd1..eefdc1c5f9355d9959a8c17e79a9c35aa5e10fe0 100644
+--- a/packages/desktop-runner/console-broker.ts
++++ b/packages/desktop-runner/console-broker.ts
+@@ -1,8 +1,7 @@
+-import {createHash} from 'node:crypto';
+ import {mkdirSync,readFileSync,writeFileSync} from 'node:fs';
+ import {join} from 'node:path';
+ import {request} from 'node:http';
+-import {validExisting,type ExistingLogin,DedicatedConsole,PreparationFailure,type ConsolePermit,type RequestRecord,type Provider} from './dedicated.js';
++import {consolePermitKey,validExisting,type ExistingLogin,DedicatedConsole,PreparationFailure,type ConsolePermit,type RequestRecord,type Provider} from './dedicated.js';
+ 
+ // This socket belongs to the deployment operator. No listener, network URL,
+ // password, command or provider selection is exposed to the tool or task.
+@@ -126,7 +125,7 @@ function localProvider(socket:string,rdp?:RdpPolicy,retained?:ExistingLogin,mana
+ }
+ 
+ function requestRecord(root:string,socket:string,p:ConsolePermit):RequestRecord & {notSent:(id:string)=>void}{
+- const key=createHash('sha256').update(JSON.stringify([p.scope,p.task,p.generation,p.identity,p.revision,p.expiresAt])).digest('hex');
++ const key=consolePermitKey(p);
+  const path=join(root,key);
+  return {
+   prior(){
+diff --git a/packages/desktop-runner/console-journal.ts b/packages/desktop-runner/console-journal.ts
+index 715af037b3575ec9c6f15fc7086b8ec15d9c9442..ed2ff068f89c09ac9da8efadef5fdd5460499f9d 100644
+--- a/packages/desktop-runner/console-journal.ts
++++ b/packages/desktop-runner/console-journal.ts
+@@ -1,6 +1,6 @@
+-import {createHash,randomUUID} from 'node:crypto';
++import {randomUUID} from 'node:crypto';
+ import {DatabaseSync} from 'node:sqlite';
+-import type {ConsolePermit} from './dedicated.js';
++import {consolePermitKey,type ConsolePermit} from './dedicated.js';
+ 
+ type Phase='lost'|'enabling'|'opening'|'held'|'releasing'|'released';
+ type Entry={id:string;instance:string;phase:Phase;started:number;ownership:string};
+@@ -12,7 +12,7 @@ export class ConsoleJournal {
+  private readonly owner=randomUUID();
+  private readonly key:string;
+  constructor(file:string,p:ConsolePermit){
+-  this.key=createHash('sha256').update(JSON.stringify([p.scope,p.task,p.generation,p.identity,p.revision,p.expiresAt])).digest('hex');
++  this.key=consolePermitKey(p);
+   this.db=new DatabaseSync(file);
+   this.db.exec(`CREATE TABLE IF NOT EXISTS leases (
+     permit TEXT PRIMARY KEY,id TEXT UNIQUE,owner TEXT,instance TEXT,phase TEXT,started INTEGER,expires INTEGER,ownership TEXT);
+diff --git a/packages/desktop-runner/dedicated.ts b/packages/desktop-runner/dedicated.ts
+index eda0ec9364c718e8143b251533253e39a921ddd8..08fcc1e1ee13d8a177835dd77f80e6a2c26b123f 100644
+--- a/packages/desktop-runner/dedicated.ts
++++ b/packages/desktop-runner/dedicated.ts
+@@ -1,10 +1,14 @@
+-import {randomUUID} from 'node:crypto';
++import {createHash,randomUUID} from 'node:crypto';
+ import type {Identity,Target} from './agents.js';
+ import type {SshWire} from './ssh-wire.mjs';
+ 
+ export type ConsolePermit=Readonly<Pick<Identity,'scope'|'task'|'generation'> & {
+   revision:string;identity:string;expiresAt:number;
+ }>;
++// Stable across the Host, the independent service and offline receipt reads.
++export function consolePermitKey(p:ConsolePermit){
++ return createHash('sha256').update(JSON.stringify([p.scope,p.task,p.generation,p.identity,p.revision,p.expiresAt])).digest('hex');
++}
+ type Ticket=ConsolePermit & {id:string;signal:AbortSignal;current:()=>Promise<boolean>};
+ export type DisplayStage='reservation_blocked'|'service_unreachable'|'preflight_refused'|
+  'exit_not_confirmed'|'result_unknown'|'assistant_unavailable';
+diff --git a/src/desktop-exit-observer.ts b/src/desktop-exit-observer.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..fdda3ba66ca3743332b90929c1c331100e4d941e
+--- /dev/null
++++ b/src/desktop-exit-observer.ts
+@@ -0,0 +1,69 @@
++// Operator entry point, launched before the human RDP client exits.
++// stdin is the supervisor-owned pipe from the enrolled client watcher.
++import {fstatSync} from 'node:fs';
++import {unlink} from 'node:fs/promises';
++import {join} from 'node:path';
++import {setTimeout as delay} from 'node:timers/promises';
++import {jobRef,authority,binding,publish,readJob} from './host/desktop/operator-job.js';
++import {ExitObserver,readTransition} from './host/desktop/exit-evidence.js';
++
++async function main(){
++ if(process.platform!=='linux'||process.argv.length!==3||!fstatSync(0).isFIFO())throw Error();
++ const dir=process.argv[2];
++ const {job,target}=await readJob(dir);
++ const stop=new AbortController();
++ const witness=new ExitObserver(binding(job));
++ const proof=join(dir,'approved-exit.json');
++ await authority(dir,job);
++ // A job may never be re-armed after a crash or an interrupted timeline.
++ await publish(join(dir,'observer-started.json'),{job:job.job},true);
++ let started=false,closed=false,buffer='',reported=false,armed=false;
++ const fail=()=>{witness.stop();stop.abort();};
++ process.once('SIGTERM',fail);
++ process.once('SIGINT',fail);
++ process.stdin.on('data',(data:Buffer)=>{
++  try{
++   buffer+=data.toString('utf8');
++   if(buffer.length>4096)throw Error();
++   let nl;
++   while((nl=buffer.indexOf('\n'))>=0){
++    const row=JSON.parse(buffer.slice(0,nl));buffer=buffer.slice(nl+1);
++    witness.heartbeat(row,Date.now());started=true;
++    closed=row.state==='closed';
++   }
++  }catch{fail();}
++ });
++ process.stdin.once('end',fail);process.stdin.once('error',fail);
++ const deadline=setTimeout(fail,Math.min(15000,Math.max(0,job.permit.expiresAt-Date.now())));
++ try{
++  const signal=stop.signal;
++  while(!started)await delay(100,undefined,{signal});
++  clearTimeout(deadline);
++  while(!signal.aborted){
++   witness.live(Date.now());
++   await authority(dir,job);
++   const seat=await readTransition(target,signal);
++   const phase=witness.observe(seat,Date.now());
++   if(phase==='armed'&&!armed){
++    await publish(join(dir,'armed.json'),{job:job.job,at:Date.now()},true);
++    console.log('observer_armed');armed=true;
++   }
++   if(phase==='confirmed')break;
++   await delay(600,undefined,{signal});
++  }
++  while(!signal.aborted&&closed){
++   const access=await authority(dir,job);
++   if(!await target.valid())throw Error();
++   const snapshot=witness.snapshot(access,Date.now());
++   if(snapshot.observedAt>=snapshot.confirmedAt){
++    await publish(proof,snapshot);
++    if(!reported){console.log(JSON.stringify({event:'exit_observed',jobRef:jobRef(job),at:snapshot.confirmedAt}));reported=true;}
++   }
++   await delay(400,undefined,{signal});
++  }
++ }finally{
++  clearTimeout(deadline);fail();process.stdin.destroy();
++  await unlink(proof).catch(()=>{});
++ }
++}
++main().catch(()=>{console.error('Observer stopped. No further display admission.');process.exitCode=1;});
+diff --git a/src/desktop-managed.ts b/src/desktop-managed.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..f54438c36e4d318f821b9c05831590593a79bbbe
+--- /dev/null
++++ b/src/desktop-managed.ts
+@@ -0,0 +1,77 @@
++// Independent operator service for a single registered task. No public listener.
++import {fstatSync} from 'node:fs';
++import {join} from 'node:path';
++import {once} from 'node:events';
++import {kernelPeerCredentials} from './host/linux-file-lease.js';
++import {listenJobDisplay} from './host/desktop/job-display.js';
++import {freeRdpProvider} from './host/desktop/freerdp-display.js';
++import type {Seat} from './host/desktop/exit-evidence.js';
++import {verifiedRuntime} from './host/desktop/display-runtime.js';
++import {jobRef,approved,authority,hostEpoch,privateJson,readJob,socketFor} from './host/desktop/operator-job.js';
++
++async function main(){
++ if(process.platform!=='linux'||process.argv.length!==4||!fstatSync(3).isFIFO())throw Error();
++ const [, ,dir,runtime]=process.argv;
++ const {job,target}=await readJob(dir);
++ await authority(dir,job);
++ const {permit,retained,display}=job;
++ const host=await privateJson(join(dir,'host.json'));
++ if(host.job!==job.job||await hostEpoch(host.pid)!==host.epoch)throw Error();
++ if(process.env.DISPLAY!==display.display||!process.env.XAUTHORITY?.startsWith('/'))throw Error();
++ await verifiedRuntime(runtime);
++ let lastSeat:Seat|undefined;
++ const launch=freeRdpProvider(display,runtime,async()=>!!lastSeat&&await target.valid()&&
++  await approved(dir,job,true,lastSeat)&&await hostEpoch(host.pid)===host.epoch);
++ const abort=new AbortController();
++ let starts=0,attempted=false,checks=0,latest='unknown',released=false,confirmed=false;
++ const server=await listenJobDisplay(socketFor(dir),{
++  target,permit,retained,witnessed:true,revoked:abort.signal,journal:join(job.journalRoot,'reservation.sqlite'),
++  authorize:async peer=>{
++   const fd=(peer as typeof peer&{_handle?:{fd?:number}})._handle?.fd;
++   if(fd===undefined)return false;
++   const identity=kernelPeerCredentials(fd);
++   return identity.uid===process.getuid?.()&&identity.pid===host.pid&&await hostEpoch(host.pid)===host.epoch;
++  },
++  onProbe:reason=>{checks++;latest=reason;},
++  approvedExit:async(signal,seat)=>{
++   const ok=!signal.aborted&&!!seat&&await approved(dir,job,true,seat);
++   if(ok){confirmed=true;lastSeat=seat;}
++   return ok;
++  },
++  authority:async signal=>{
++   if(signal.aborted)return false;
++   if(confirmed)return approved(dir,job,false);
++   await authority(dir,job);
++   return !signal.aborted;
++  },
++  start:async(client,signal)=>{
++   if(attempted||signal.aborted||!lastSeat||!await approved(dir,job,true,lastSeat))throw Error();
++   attempted=true;
++   const child=await launch(client,signal);starts++;
++   return child;
++  },
++  report:summary=>{
++   released=summary.event==='released';
++   console.log(JSON.stringify({...summary,jobRef:jobRef(job),checks,latest,attempted,starts,managedRdpBytes:attempted?null:0,at:Date.now()}));
++  }
++ });
++ const closed=once(server,'close');
++ let stopping=false,checking=false;
++ const stop=()=>{
++  if(stopping)return;
++  stopping=true;abort.abort();server.close();
++ };
++ const guard=setInterval(async()=>{
++  if(checking||stopping)return;
++  checking=true;
++  try{
++   await authority(dir,job);
++   if((confirmed&&!released&&!await approved(dir,job,false))||Date.now()>=permit.expiresAt)stop();
++  }catch{stop();}finally{checking=false;}
++ },500);
++ process.once('SIGTERM',stop);process.once('SIGINT',stop);
++ console.log('display_service_listening');
++ await closed;
++ clearInterval(guard);
++}
++main().catch(()=>{console.error('Managed display service unavailable. Registration unchanged.');process.exitCode=1;});
+diff --git a/src/desktop-receipt.ts b/src/desktop-receipt.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..b480256104de8c1f724ab04f79053fd18a76edc2
+--- /dev/null
++++ b/src/desktop-receipt.ts
+@@ -0,0 +1,32 @@
++// Offline, read-only operator query. Expiry prevents connection but does
++// not prevent reconciliation. Absence of the Host claim means unknown.
++import {lstat,realpath} from 'node:fs/promises';
++import {join,dirname} from 'node:path';
++import {consolePermitKey} from '../packages/desktop-runner/dedicated.js';
++import {inspectClaim} from './host/desktop/job-receipt.js';
++import {privateDir,privateJson,privateText,routing,jobRef,type Job} from './host/desktop/operator-job.js';
++
++async function lookup(){
++ if(process.platform!=='linux'||process.argv.length!==3)throw Error();
++ const dir=process.argv[2];
++ await privateDir(dir);
++ const job:Job=await privateJson(join(dir,'job.json'));
++ const {runnerRoot,journalRoot,permit,retained}=job;
++ if(!/^[a-f0-9]{32}$/.test(job.job))throw Error();
++ const session=dirname(dirname(runnerRoot));
++ routing(job,session,permit.scope+'/'+permit.task+'=observe');
++ await privateDir(journalRoot);
++ const request=join(session,'desktop-runner','console-requests',consolePermitKey(permit));
++ const id=await privateText(request);
++ const missing=(error:NodeJS.ErrnoException)=>{if(error.code!=='ENOENT')throw error;return undefined;};
++ const unsent=await privateText(request+'.unsent').catch(missing);
++ const path=join(journalRoot,'reservation.sqlite');
++ const stat=await lstat(path).catch(missing);
++ if(stat&&(!stat.isFile()||stat.uid!==process.getuid?.()||stat.nlink!==1||(stat.mode&0o077)!==0||
++   await realpath(path)!==path))throw Error();
++ return {jobRef:jobRef(job),...inspectClaim(stat?path:undefined,permit,retained,id,unsent)};
++}
++lookup().catch(()=>({state:'unknown'})).then(result=>{
++ console.log(JSON.stringify(result));
++ if(result.state==='unknown')process.exitCode=2;
++});
+diff --git a/src/desktop-register.ts b/src/desktop-register.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..c3fdd72c122bd4da70fc04fc9a598c866fdee220
+--- /dev/null
++++ b/src/desktop-register.ts
+@@ -0,0 +1,41 @@
++// Capture facts while the approved human client is connected. This process
++// does not issue permission, open an RDP connection or operate an application.
++import {randomBytes} from 'node:crypto';
++import {join} from 'node:path';
++import {RunnerManager} from './host/runners.js';
++import {binding,privateDir,privateJson,publish,socketFor,routing,type Job} from './host/desktop/operator-job.js';
++import {displayArguments} from './host/desktop/freerdp-display.js';
++import {readTransition,validateBinding} from './host/desktop/exit-evidence.js';
++
++async function register(){
++ if(process.platform!=='linux'||process.argv.length!==3)throw Error();
++ const dir=process.argv[2];
++ await privateDir(dir);
++ const request=await privateJson(join(dir,'request.json'));
++ const {runnerRoot,journalRoot,permit,display,client}=request;
++ if(Object.keys(request).sort().join(',')!=='client,display,journalRoot,permit,runnerRoot'||
++  !display||Object.keys(display).sort().join(',')!=='display,domain,fingerprint,host,user'||
++  !permit||Object.keys(permit).sort().join(',')!=='expiresAt,generation,identity,scope,task')throw Error();
++ socketFor(dir);
++ await privateDir(runnerRoot);await privateDir(journalRoot);
++ if(new Set([dir,runnerRoot,journalRoot]).size!==3||!/^:[1-9][0-9]{1,4}$/.test(display.display))throw Error();
++ displayArguments(display,'PC000000000000');
++ const manager=new RunnerManager(runnerRoot,'testing');
++ const target=await manager.desktopTarget();
++ const {runners}=await manager.list();
++ if(!target?.windows||!await target.valid()||runners.length!==1||
++    runners[0].host!==display.host||runners[0].username!==display.user)throw Error();
++ const now=Date.now();
++ if(!Number.isSafeInteger(permit.expiresAt)||permit.expiresAt<=now||permit.expiresAt>now+7200000)throw Error();
++ routing({permit,runnerRoot},process.env.PI_COFFEE_SESSION_DIR,process.env.PI_COFFEE_TOOL_REGISTRY);
++ const seat=await readTransition(target,AbortSignal.timeout(9500));
++ if(seat.Connection!=='active'||seat.Lock!=='unlocked'||seat.Ownership!=='matched'||seat.Console!==false||
++    seat.Client!==client||seat.Reason!=='desktop_session_active'||![21,25].includes(seat.Event))throw Error();
++ const job:Job={runnerRoot,journalRoot,permit:{...permit,revision:target.revision},
++  registeredRecord:seat.Record,retained:{login:seat.Login,instance:seat.Instance},client,display,job:randomBytes(16).toString('hex')};
++ validateBinding(binding(job));
++ if(!await target.valid())throw Error();
++ await publish(join(dir,'job.json'),job,true);
++ console.log('original_seat_registered');
++}
++register().catch(()=>{console.error('Registration blocked. Verify the active original seat and operator assignment.');process.exitCode=1;});
+diff --git a/src/desktop-supervise.ts b/src/desktop-supervise.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..268d116be27dbb1969c509689ae74718e128480f
+--- /dev/null
++++ b/src/desktop-supervise.ts
+@@ -0,0 +1,94 @@
++// Dedicated operator service. FD 3 is an operator credential pipe and FD 4
++// is an authenticated observer stream. Neither is inherited by the Host.
++import {spawn,type ChildProcess} from 'node:child_process';
++import {closeSync,fstatSync} from 'node:fs';
++import {lstat,mkdtemp,unlink,rmdir,writeFile} from 'node:fs/promises';
++import {randomBytes} from 'node:crypto';
++import {join} from 'node:path';
++import {fileURLToPath} from 'node:url';
++import {setTimeout as wait} from 'node:timers/promises';
++import {readJob,authority,socketFor,hostEpoch,privateJson} from './host/desktop/operator-job.js';
++import {verifiedRuntime} from './host/desktop/display-runtime.js';
++
++async function exists(path:string){
++ try{return await lstat(path);}catch(error){
++  if((error as NodeJS.ErrnoException).code!=='ENOENT')throw error;
++ }
++}
++async function main(){
++ if(process.platform!=='linux'||process.argv.length!==4||![3,4].every(fd=>fstatSync(fd).isFIFO()))throw Error();
++ process.umask(0o077);
++ const [, ,dir,runtime]=process.argv;
++ const {job,target}=await readJob(dir);
++ await authority(dir,job);
++ const host=await privateJson(join(dir,'host.json'));
++ if(host.job!==job.job||await hostEpoch(host.pid)!==host.epoch)throw Error();
++ const display=job.display.display;
++ if(!/^:[1-9][0-9]{1,4}$/.test(display))throw Error();
++ const xsocket='/tmp/.X11-unix/X'+display.slice(1);
++ const socket=socketFor(dir);
++ if(await exists(xsocket)||await exists(socket)||await exists(join(dir,'observer-started.json'))||
++    await exists(join(dir,'approved-exit.json'))||await exists(join(dir,'armed.json')))throw Error();
++ await verifiedRuntime(runtime);
++ const home=await mkdtemp(join(dir,'x-'));
++ const auth=join(home,'Xauthority');
++ const env={HOME:home,PATH:'/usr/bin:/bin',LANG:'C.UTF-8',DISPLAY:display,XAUTHORITY:auth};
++ const children:ChildProcess[]=[];
++ let stopping=false;
++ const stop=()=>{stopping=true;};
++ process.on('SIGTERM',stop);process.on('SIGINT',stop);
++ const expired=()=>Date.now()>=job.permit.expiresAt;
++ const start=(file:string,args:string[],stdio:('inherit'|'ignore'|'pipe'|number)[])=>{
++  const child=spawn(file,args,{stdio,env,detached:true});
++  child.on('error',stop);children.push(child);
++  return child;
++ };
++ const exited=(p:ChildProcess)=>p.exitCode!==null||p.signalCode!==null;
++ const until=async(check:()=>Promise<boolean>,ms:number)=>{
++  const end=Date.now()+ms;
++  while(!await check()){
++   if(stopping||expired()||Date.now()>end||children.some(exited))throw Error();
++   await wait(100);
++  }
++ };
++ const entry=(file:string)=>fileURLToPath(new URL(file,import.meta.url));
++ try{
++  await writeFile(auth,'',{flag:'wx',mode:0o600});
++  const writer=spawn('/usr/bin/xauth',['-f',auth,'source','-'],{env,stdio:['pipe','ignore','ignore'],timeout:4000});
++  const written=new Promise(resolve=>{writer.once('error',()=>resolve(false));writer.once('exit',code=>resolve(code===0));});
++  writer.stdin.on('error',stop);
++  writer.stdin.end('add '+display+' . '+randomBytes(16).toString('hex')+'\n');
++  if(!await written||stopping)throw Error();
++  start('/usr/bin/Xvfb',[display,'-auth',auth,'-nolisten','tcp','-screen','0','1600x960x24'],['ignore','ignore','ignore']);
++  await until(async()=>!!(await exists(xsocket))?.isSocket(),6000);
++  start(process.execPath,[entry('./desktop-exit-observer.js'),dir],[4,'inherit','inherit']);
++  closeSync(4);
++  await until(async()=>!!await exists(join(dir,'armed.json')),25000);
++  if((await privateJson(join(dir,'armed.json'))).job!==job.job||!await target.valid())throw Error();
++  const service=start(process.execPath,[entry('./desktop-managed.js'),dir,runtime],['ignore','inherit','inherit',3]);
++  closeSync(3);
++  await until(async()=>!!(await exists(socket))?.isSocket(),8000);
++  console.log('operator_display_armed');
++  while(!expired()&&!stopping){
++   if(children.some(exited)){
++    if(service.exitCode!==0)throw Error();
++    break;
++   }
++   await wait(250);
++  }
++ }finally{
++  for(const child of children.reverse()){
++   if(!child.pid)continue;
++   if(!exited(child)){
++    child.kill('SIGTERM');
++    const end=Date.now()+13500;
++    while(!exited(child)&&Date.now()<end)await wait(100);
++   }
++   // Each child was started in a separate group, including its owned RDP client.
++   try{process.kill(-child.pid,exited(child)?'SIGTERM':'SIGKILL');}catch{/* already gone */}
++  }
++  await unlink(auth).catch(()=>{});
++  await rmdir(home).catch(()=>{});
++ }
++}
++main().catch(()=>{console.error('Display supervision stopped. Check the registered task and return receipt.');process.exitCode=1;});
+diff --git a/src/host/desktop/display-runtime.ts b/src/host/desktop/display-runtime.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..ea8b1c63e4a7cdcdf7fdf056c145945638f2b4ca
+--- /dev/null
++++ b/src/host/desktop/display-runtime.ts
+@@ -0,0 +1,35 @@
++import {createHash} from 'node:crypto';
++import {lstat,readFile,realpath,readdir,readlink} from 'node:fs/promises';
++import {isAbsolute,join} from 'node:path';
++
++export const displayFiles={
++ 'usr/bin/xfreerdp3':'f111a291be5177344a4a20182c7865fca7c142537acc021168b4c40a3c4c8b2b',
++ 'usr/lib/x86_64-linux-gnu/libfreerdp-client3.so.3.15.0':'4eaebfaf132af84c9522094c6a11511e291c74dd922407b03e0b29bc168fdfcc',
++ 'usr/lib/x86_64-linux-gnu/libfreerdp3.so.3.15.0':'95348a7a5f7b77408235d4142703e5d4ee36b17ee2491359ff09f1596769269d',
++ 'usr/lib/x86_64-linux-gnu/libwinpr3.so.3.15.0':'b15dc7a80c66c335e7fdecfea5225b7b4ffda457adad30b8863ff12fe198f9bf'
++};
++const invalid=()=>Error('FreeRDP release unavailable');
++export async function verifiedRuntime(root:string){
++ if(!isAbsolute(root)||root.includes(':')||/\s/.test(root)||process.arch!=='x64')throw invalid();
++ const libs=join(root,'usr/lib/x86_64-linux-gnu');
++ const safe=async(file:string,dir:boolean)=>{
++  const s=await lstat(file);
++  if((dir?!s.isDirectory():!s.isFile())||(s.mode&0o022)!==0||
++   (s.uid!==0&&s.uid!==process.getuid?.())||await realpath(file)!==file)throw invalid();
++ };
++ for(const dir of [root,join(root,'usr'),join(root,'usr/bin'),join(root,'usr/lib'),libs])await safe(dir,true);
++ const allowed=new Set<string>();
++ for(const [rel,expected] of Object.entries(displayFiles)){
++  const path=join(root,rel);
++  await safe(path,false);
++  if(createHash('sha256').update(await readFile(path)).digest('hex')!==expected)throw invalid();
++  if(rel.startsWith('usr/lib/')){
++   const name=rel.split('/').at(-1)!;
++   const link=name.replace(/\.15\.0$/,'');
++   if(await readlink(join(libs,link))!==name)throw invalid();
++   allowed.add(name);allowed.add(link);
++  }
++ }
++ if((await readdir(libs)).some(name=>!allowed.has(name)))throw invalid();
++ return {binary:join(root,'usr/bin/xfreerdp3'),libraries:libs};
++}
+diff --git a/src/host/desktop/exit-evidence.ts b/src/host/desktop/exit-evidence.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..b4170b1407412aa7492819e53a5b122ac8d12767
+--- /dev/null
++++ b/src/host/desktop/exit-evidence.ts
+@@ -0,0 +1,128 @@
++// Only the operator observer owns this object. No model/tool action can label
++// an exit, set the authorization flags or provide the remote session sample.
++import {isDeepStrictEqual} from 'node:util';
++import {validConsolePermit} from '../../../packages/desktop-runner/console-broker.js';
++import {validExisting,type ConsolePermit,type ExistingLogin} from '../../../packages/desktop-runner/dedicated.js';
++import type {Target} from '../../../packages/desktop-runner/agents.js';
++import {probe} from './vm-console.js';
++
++export type Binding={permit:ConsolePermit;retained:ExistingLogin;job:string;client:string;registeredRecord:number};
++export type Authority=Binding & {
++ source:'operator';allowReconnect:true;complete:true;revoked:false;userLocked:false;takenOver:false;
++};
++type Pulse={job:string;client:string;seq:number;at:number;state:'connected'|'closed'};
++export type Seat={
++ Login:string;Instance:string;Ownership:string;Connection:string;Lock:string;Console:boolean;Client:string;
++ Reason:string;Event:number;Record:number;EventAt:number;Previous:number;
++};
++export type ExitProof=Authority & {
++ humanClients:0;confirmedAt:number;observedAt:number;baselineRecord:number;disconnectRecord:number;
++};
++const bad=()=>Error('Independent exit not established');
++const recent=(at:number,now:number,age:number)=>Number.isSafeInteger(at)&&at>0&&at<=now&&now-at<=age;
++export function validateBinding(b:Binding){
++ if(!b||!Number.isSafeInteger(b.registeredRecord)||b.registeredRecord<=0||!validExisting(b.retained)||!validConsolePermit(b.permit)||
++  typeof b.job!=='string'||!/^[a-f0-9]{32}$/.test(b.job)||
++  typeof b.client!=='string'||!/^[a-z0-9_-]{1,63}$/i.test(b.client))throw bad();
++}
++export function checkAuthority(value:unknown,b:Binding):asserts value is Authority{
++ validateBinding(b);
++ const {permit,retained,job,client,registeredRecord}=b;
++ if(!isDeepStrictEqual(value,{permit,retained,job,client,registeredRecord,source:'operator',allowReconnect:true,
++   complete:true,revoked:false,userLocked:false,takenOver:false}))throw bad();
++}
++export function currentProof(proof:ExitProof,b:Binding,now:number,firstUse=true,seat?:Seat){
++ if(!proof)return false;
++ const {confirmedAt,observedAt,baselineRecord,disconnectRecord,humanClients,...authority}=proof;
++ try{checkAuthority(authority,b);}catch{return false;}
++ if(seat&&(seat.Event!==24||seat.Previous!==baselineRecord||seat.Record!==disconnectRecord||
++    seat.Connection!=='disconnected'||seat.Console!==false||seat.Ownership!=='matched'||
++    seat.Reason!=='desktop_session_disconnected'||!['locked','unlocked'].includes(seat.Lock)||
++    seat.Login!==b.retained.login||seat.Instance!==b.retained.instance||
++    !recent(seat.EventAt,confirmedAt,30000)))return false;
++ return humanClients===0&&baselineRecord===b.registeredRecord&&Number.isSafeInteger(baselineRecord)&&baselineRecord>0&&
++  Number.isSafeInteger(disconnectRecord)&&disconnectRecord>baselineRecord&&
++  recent(observedAt,now,5000)&&recent(confirmedAt,now,firstUse?30000:7200000)&&
++  confirmedAt<=observedAt&&now<b.permit.expiresAt;
++}
++
++// Add only the two most recent session transitions for the selected user.
++// No raw account, address, arbitrary event detail or command is exported.
++const tail=probe.indexOf('$s | Select-Object Reason,Login');
++if(tail<0)throw Error('Missing WTS observation contract');
++export const transitionProbe=probe.slice(0,tail)+String.raw`$n=[Security.Principal.WindowsIdentity]::GetCurrent().Name
++$ev=@(Get-WinEvent -FilterHashtable @{LogName='Microsoft-Windows-TerminalServices-LocalSessionManager/Operational';Id=21,23,24,25} -MaxEvents 32|Where-Object {$_.Properties.Count -ge 2 -and $_.Properties[1].Value -eq $s.Id -and $_.Properties[0].Value -eq $n}|Select-Object -First 2)
++if(!$ev.Count){throw 'events'}
++@{Login=$s.Login;Instance=$s.Instance;Connection=$s.Connection;Lock=$s.Lock;Ownership=$s.Ownership;Reason=$s.Reason;Console=$seat;Client=[CoffeeConsoleSeat]::Client($s.Id);Event=$ev[0].Id;Record=$ev[0].RecordId;Previous=$ev[1].RecordId;EventAt=([DateTimeOffset]$ev[0].TimeCreated).ToUnixTimeMilliseconds()}|ConvertTo-Json -Compress
++}`;
++export async function readTransition(target:Target,signal:AbortSignal):Promise<Seat>{
++ if(!target.windows||target.blocked||target.purpose!=='testing'||!target.runner||
++    signal.aborted||!await target.valid?.())throw bad();
++ const result=await target.runner.run({kind:'exec',environment:'windows',desktopSetup:true,
++  desktopTimeoutMs:8500,command:transitionProbe,signal});
++ if(signal.aborted||result.code!==0||result.stdout.length>2048||!await target.valid?.())throw bad();
++ return JSON.parse(result.stdout);
++}
++
++// This profile supports one independently enrolled human client. The operator
++// must exclude other client sources. A disconnected-only start is never enough.
++export class ExitObserver {
++ private last?:Pulse;
++ private receivedAt=0;
++ private prior?:{record:number;at:number};
++ private closedAt?:number;
++ private first?:number;
++ private confirmed?:number;
++ private disconnected?:number;
++ private failed=false;
++ constructor(private readonly binding:Binding){validateBinding(binding);}
++ private reject():never{this.failed=true;throw bad();}
++ stop(){this.failed=true;}
++ heartbeat(p:Pulse,now:number){
++  if(this.failed||!p||p.job!==this.binding.job||p.client!==this.binding.client||
++    !Number.isSafeInteger(p.seq)||p.seq!==(this.last?.seq??0)+1||
++    !Number.isSafeInteger(p.at)||p.at>now+1000||now-p.at>4000||now>=this.binding.permit.expiresAt||
++    this.last&&(!recent(this.receivedAt,now,5000)||p.at<=this.last.at||p.at-this.last.at>5000)||
++    !['connected','closed'].includes(p.state))this.reject();
++  if(p.state==='closed'){
++   if(!this.prior)this.reject();
++   this.closedAt??=p.at;
++  }else if(this.closedAt!==undefined)this.reject();
++  this.last={...p};this.receivedAt=now;
++ }
++ live(now:number){
++  if(this.failed||!this.last||!recent(this.receivedAt,now,5000)||now>=this.binding.permit.expiresAt)this.reject();
++ }
++ observe(row:Seat,now:number){
++  this.live(now);
++  const {retained,client}=this.binding;
++  if(!row||row.Login!==retained.login||row.Instance!==retained.instance||
++    row.Ownership!=='matched'||row.Console!==false||!Number.isSafeInteger(row.Record)||row.Record<=0||
++    !Number.isSafeInteger(row.EventAt)||row.EventAt<=0||row.EventAt>now+1000||this.confirmed!==undefined)this.reject();
++  if(row.Connection==='active'){
++   if(row.Record!==this.binding.registeredRecord||this.disconnected||this.closedAt||row.Lock!=='unlocked'||row.Client!==client||
++     row.Reason!=='desktop_session_active'||![21,25].includes(row.Event)||
++     this.prior&&this.prior.record!==row.Record)this.reject();
++   this.prior??={record:row.Record,at:now};
++   return 'armed';
++  }
++  if(!this.prior||row.Connection!=='disconnected'||row.Reason!=='desktop_session_disconnected'||
++     !['locked','unlocked'].includes(row.Lock)||row.Event!==24||row.Record<=this.prior.record||
++     row.Previous!==this.prior.record||row.EventAt<this.prior.at||!recent(row.EventAt,now,30000)||
++     this.disconnected!==undefined&&this.disconnected!==row.Record)this.reject();
++  this.disconnected=row.Record;
++  if(!this.closedAt)return 'waiting';
++  if(Math.abs(row.EventAt-this.closedAt)>10000||!recent(this.closedAt,now,30000))this.reject();
++  if(!this.first){this.first=now;return 'waiting';}
++  if(now-this.first<500||now-this.first>10000)this.reject();
++  this.confirmed=now;
++  return 'confirmed';
++ }
++ snapshot(authority:unknown,now:number):ExitProof{
++  this.live(now);
++  try{checkAuthority(authority,this.binding);}catch{return this.reject();}
++  if(!this.confirmed||!this.prior||!this.disconnected||this.last?.state!=='closed')this.reject();
++  return {...authority,humanClients:0,confirmedAt:this.confirmed,observedAt:this.receivedAt,
++    baselineRecord:this.prior.record,disconnectRecord:this.disconnected};
++ }
++}
+diff --git a/src/host/desktop/freerdp-display.ts b/src/host/desktop/freerdp-display.ts
+index 859bbff123d2889b60fd3b33db3ead7780bcb73a..9cc9c1de5500d3813c656ee2ead7f600775c364e 100644
+--- a/src/host/desktop/freerdp-display.ts
++++ b/src/host/desktop/freerdp-display.ts
+@@ -1,5 +1,6 @@
+ // Operator registration only. FreeRDP maintains a display, never a second
+ // input transport. The dedicated credential is inherited via an operator pipe.
++import {verifiedRuntime} from './display-runtime.js';
+ import {spawn} from 'node:child_process';
+ import {isIPv4} from 'node:net';
+ import type {DisplayChild} from './job-display.js';
+@@ -14,15 +15,17 @@ export function displayArguments(r:FreeRdpRegistration,client:string){
+   '/from-stdin:force','/sec:nla','/cert:fingerprint:sha256:'+r.fingerprint,'/size:1600x960',
+   '-clipboard','-grab-keyboard','-mouse-motion','-auto-reconnect','/audio-mode:2','/log-level:ERROR'];
+ }
+-export function freeRdpProvider(registration:FreeRdpRegistration){
++export function freeRdpProvider(registration:FreeRdpRegistration,runtimeRoot?:string,admit?:()=>Promise<boolean>){
+  const policy=Object.freeze({...registration});
+  let used=false;
+  return async(client:string,signal:AbortSignal):Promise<DisplayChild>=>{
+   if(process.platform!=='linux'||used||signal.aborted||process.env.DISPLAY!==policy.display||
+      !process.env.XAUTHORITY?.startsWith('/'))throw Error('No dedicated display');
+   used=true;
+-  const child=spawn('/usr/bin/xfreerdp3',displayArguments(policy,client),{
+-   stdio:[3,'ignore','ignore'],env:{PATH:'/usr/bin:/bin',DISPLAY:policy.display,
++  const runtime=runtimeRoot?await verifiedRuntime(runtimeRoot):undefined;
++  if((admit&&!await admit())||signal.aborted)throw Error('Display revoked');
++  const child=spawn(runtime?.binary??'/usr/bin/xfreerdp3',displayArguments(policy,client),{
++   stdio:[3,'ignore','ignore'],env:{...(runtime?{LD_LIBRARY_PATH:runtime.libraries}:{}),PATH:'/usr/bin:/bin',DISPLAY:policy.display,
+     XAUTHORITY:process.env.XAUTHORITY,HOME:process.env.HOME,LANG:'C.UTF-8'}
+   });
+   let ended=false;
+diff --git a/src/host/desktop/job-display.ts b/src/host/desktop/job-display.ts
+index 5adb25920b013a5c29410303e5cb0edfcc80a0e9..d18c466c65941a9de5e59b68a094589d180cea93 100644
+--- a/src/host/desktop/job-display.ts
++++ b/src/host/desktop/job-display.ts
+@@ -8,6 +8,7 @@ import {DisplayNotStarted,listenConsole,type ConsoleServiceOptions,type ConsoleD
+ import {validConsolePermit} from '../../../packages/desktop-runner/console-broker.js';
+ import {readSessionProbe} from '../../../packages/desktop-runner/session-probe.js';
+ import {probe} from './vm-console.js';
++import {transitionProbe,type Seat} from './exit-evidence.js';
+ 
+ export type DisplayChild={active:()=>boolean;close:()=>Promise<void>};
+ type Options={
+@@ -15,7 +16,11 @@ type Options={
+  onProbe?:(reason:string)=>void;
+  // Independent observer checks the approved closure and excludes active
+  // takeover/lock/revocation. Missing/expired evidence never grants a connection.
+- approvedExit:(signal:AbortSignal)=>Promise<boolean>;
++ approvedExit:(signal:AbortSignal,seat?:Seat)=>Promise<boolean>;
++ // Require the same disconnect on both preflight samples and a protected return.
++ witnessed?:boolean;
++ // Isolated jobs also recheck their operator grant during the entire lease.
++ authority?:(signal:AbortSignal)=>Promise<boolean>;
+  start:(client:string,signal:AbortSignal)=>Promise<DisplayChild>;
+ };
+ type Registration=Options & Pick<ConsoleServiceOptions,'authorize'|'report'|'revoked'> & {journal:string};
+@@ -25,10 +30,11 @@ export async function prepareJobDisplay(options:Options,signal:AbortSignal):Prom
+  const error=()=>Error('desktop_session_unknown');
+  const valid=async()=>!signal.aborted&&validConsolePermit(permit)&&validExisting(retained)&&
+   target.purpose==='testing'&&target.windows&&!target.blocked&&target.revision===permit.revision&&
+-  await target.valid?.()&&!signal.aborted&&Date.now()<permit.expiresAt;
++  await target.valid?.()&&(!options.authority||await options.authority(signal))&&!signal.aborted&&Date.now()<permit.expiresAt;
+  const client='PC'+randomBytes(6).toString('hex');
+  let child:DisplayChild|undefined,ended=false,closing:Promise<void>|undefined;
+  let dispatched=false;
++ let detached:Seat|undefined;
+  let reason:DisplayNotStarted['reason']='desktop_rdp_unavailable';
+  const close=()=>{
+   ended=true;
+@@ -40,20 +46,23 @@ export async function prepareJobDisplay(options:Options,signal:AbortSignal):Prom
+   let reason='desktop_console_probe_failed';
+   try{
+    const op=await runner.run({kind:'exec',environment:'windows',desktopSetup:true,
+-    desktopTimeoutMs:cleanup?7500:8000,command:probe,signal:cleanup?AbortSignal.timeout(7500):signal});
++    desktopTimeoutMs:cleanup?7500:8000,
++    command:options.witnessed&&!cleanup&&!dispatched?transitionProbe:probe,signal:cleanup?AbortSignal.timeout(7500):signal});
+    if(op.code!==0||op.stdout.length>2048||(cleanup?!await target.valid?.():!await valid()))throw error();
+    const row=JSON.parse(op.stdout);
+    reason='desktop_console_mismatch';
+    if(row?.Ownership!=='matched'||row.Login!==retained.login||row.Instance!==retained.instance)throw error();
+    if(row.Connection==='disconnected'&&row.Reason==='desktop_session_disconnected'&&
+       ['locked','unlocked'].includes(row.Lock)&&row.Console===false){
++    if(!dispatched)detached=row;
++    if(cleanup&&options.witnessed&&row.Lock!=='locked')throw error();
+     reason='desktop_session_disconnected';
+     return 'detached';
+    }
+    const state=readSessionProbe(op.stdout).reason;
+    if(state!=='desktop_session_active'){reason=state;throw error();}
+    const seat=row.Console===true?'physical':row.Console===false&&row.Client===client?'managed':undefined;
+-   if(!seat)throw error();
++   if(!seat||options.witnessed&&seat==='physical')throw error();
+    reason=state;
+    return seat;
+   }finally{
+@@ -65,10 +74,14 @@ export async function prepareJobDisplay(options:Options,signal:AbortSignal):Prom
+  const sample=()=>readSeat();
+  try{
+   const initial=await sample();
++  if(initial==='physical'&&options.authority){
++   reason='desktop_rdp_denied';
++   if(await options.approvedExit(signal)!==true)throw error();
++  }
+   if(initial==='detached'){
+    const confirmExit=async()=>{
+     reason='desktop_rdp_denied';
+-    if(await options.approvedExit(signal)!==true)throw error();
++    if(await options.approvedExit(signal,detached)!==true)throw error();
+     reason='desktop_rdp_unavailable';
+     if(!await valid())throw error();
+    };
+@@ -102,7 +115,15 @@ export async function prepareJobDisplay(options:Options,signal:AbortSignal):Prom
+    await close();
+    // A child exit alone is not proof of a returned desktop. Read only the
+    // original seat metadata with a new, bounded cleanup signal, never input.
+-   if(child&&await readSeat(true)==='managed')throw error();
++   if(child){
++    // Windows may report the old managed client briefly after process exit.
++    // Recheck only that seat, never restart the client or touch another one.
++    const until=Date.now()+2000;
++    while(await readSeat(true)==='managed'){
++     if(Date.now()>=until)throw error();
++     await wait(250);
++    }
++   }
+   }};
+  }catch{
+   if(!dispatched)throw new DisplayNotStarted(reason);
+diff --git a/src/host/desktop/job-receipt.ts b/src/host/desktop/job-receipt.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..351be2c01316b9a4bc47957a6f3a2aac0dd2bbf5
+--- /dev/null
++++ b/src/host/desktop/job-receipt.ts
+@@ -0,0 +1,29 @@
++// Join a single original claim to the reservation journal. Never restore
++// ownership, refresh a lease, run a command or infer release from elapsed time.
++import {createHash} from 'node:crypto';
++import {DatabaseSync} from 'node:sqlite';
++import {consolePermitKey,validExisting,type ConsolePermit,type ExistingLogin} from '../../../packages/desktop-runner/dedicated.js';
++import {validConsolePermit} from '../../../packages/desktop-runner/console-broker.js';
++
++export function inspectClaim(file:string|undefined,permit:ConsolePermit,retained:ExistingLogin,id:string,unsent?:string){
++ const unknown={state:'unknown'} as const;
++ if(!validConsolePermit(permit,true)||!validExisting(retained)||
++    !/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(id))return unknown;
++ const requestRef=createHash('sha256').update(id).digest('hex').slice(0,24);
++ const key=consolePermitKey(permit);
++ if(unsent!==undefined&&unsent!==id)return unknown;
++ const absent=unsent===id?{state:'not_sent',requestRef}:unknown;
++ if(file===undefined)return absent;
++ const db=new DatabaseSync(file,{readOnly:true});
++ try{
++  const rows=db.prepare('SELECT permit,id,phase,ownership,instance,expires FROM leases WHERE permit=? OR id=?').all(key,id);
++  if(!rows.length)return absent;
++  const [row]=rows;
++  if(unsent!==undefined||rows.length!==1||row.permit!==key||row.id!==id||row.expires!==permit.expiresAt)return unknown;
++  if(row.phase==='released'&&row.instance===''&&row.ownership==='')return {state:'not_started',requestRef};
++  if(row.phase==='released'&&row.instance===retained.instance&&row.ownership==='borrowed')
++   return {state:'returned',requestRef};
++  // Even 'held' is a recorded phase, never a present-tense health result.
++  return {state:'unknown',requestRef,recordedPhase:['opening','held','releasing','lost'].includes(String(row.phase))?row.phase:'unknown'};
++ }finally{db.close();}
++}
+diff --git a/src/host/desktop/operator-job.ts b/src/host/desktop/operator-job.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..cf47fed5a9e21f7e549b7fc95839cf68f792e66c
+--- /dev/null
++++ b/src/host/desktop/operator-job.ts
+@@ -0,0 +1,113 @@
++// File paths and authorization come from the deployment operator, outside
++// every model workspace. No RPC handler writes operator policy.
++import {constants} from 'node:fs';
++import {lstat,open,realpath,rename,unlink,link} from 'node:fs/promises';
++import {dirname,isAbsolute,join} from 'node:path';
++import {createHash,randomUUID} from 'node:crypto';
++import {validConsolePermit} from '../../../packages/desktop-runner/console-broker.js';
++import {displayArguments,type FreeRdpRegistration} from './freerdp-display.js';
++import type {Binding,ExitProof,Seat} from './exit-evidence.js';
++import {validateBinding,checkAuthority,currentProof} from './exit-evidence.js';
++import {RunnerManager} from '../runners.js';
++import {isDeepStrictEqual} from 'node:util';
++
++export type Job=Binding & {runnerRoot:string;journalRoot:string;display:FreeRdpRegistration};
++const invalid=()=>Error('Private job registration unavailable');
++export async function privateDir(dir:string){
++ if(typeof dir!=='string'||!isAbsolute(dir)||dir.split('/').includes('sshme'))throw invalid();
++ const info=await lstat(dir);
++ if(!info.isDirectory()||info.uid!==process.getuid?.()||(info.mode&0o077)!==0||await realpath(dir)!==dir)throw invalid();
++}
++export function jobRef(job:Pick<Job,'job'>){
++ return createHash('sha256').update(job.job).digest('hex').slice(0,24);
++}
++export async function privateJson(path:string){
++ return JSON.parse(await privateText(path));
++}
++export async function privateText(path:string){
++ await privateDir(dirname(path));
++ const file=await open(path,constants.O_RDONLY|constants.O_NOFOLLOW|constants.O_NONBLOCK);
++ try{
++  const stat=await file.stat();
++  if(!stat.isFile()||stat.uid!==process.getuid?.()||stat.nlink!==1||(stat.mode&0o077)!==0||stat.size>8192)throw invalid();
++  const bytes=await file.readFile();
++  if(bytes.length!==stat.size)throw invalid();
++  return bytes.toString('utf8');
++ }finally{await file.close();}
++}
++export async function publish(path:string,value:unknown,first=false){
++ await privateDir(dirname(path));
++ const tmp=path+'.'+randomUUID()+'.tmp';
++ const file=await open(tmp,'wx',0o600);
++ try{
++  try{await file.writeFile(JSON.stringify(value));await file.sync();}finally{await file.close();}
++  if(first)await link(tmp,path);else await rename(tmp,path);
++ }finally{await unlink(tmp).catch(()=>{});}
++}
++export function binding(j:Job):Binding{
++ return {permit:j.permit,retained:j.retained,client:j.client,registeredRecord:j.registeredRecord,job:j.job};
++}
++export function socketFor(dir:string){
++ const path=join(dir,'console.sock');
++ if(!isAbsolute(dir)||Buffer.byteLength(path)>103)throw invalid();
++ return path;
++}
++export async function readJob(dir:string){
++ await privateDir(dir);
++ const job:Job=await privateJson(join(dir,'job.json'));
++ if(!job||Object.keys(job).sort().join(',')!=='client,display,job,journalRoot,permit,registeredRecord,retained,runnerRoot'||
++    !job.permit||!validConsolePermit(job.permit)||!job.display||
++    Object.keys(job.display).sort().join(',')!=='display,domain,fingerprint,host,user')throw invalid();
++ validateBinding(binding(job));
++ await privateDir(job.runnerRoot);
++ await privateDir(job.journalRoot);
++ if(dir===job.runnerRoot||dir===job.journalRoot||job.runnerRoot===job.journalRoot)throw invalid();
++ displayArguments(job.display,'PC000000000000');
++ const manager=new RunnerManager(job.runnerRoot,'testing');
++ const target=await manager.desktopTarget();
++ const {runners}=await manager.list();
++ if(runners.length!==1||!target?.windows||!await target.valid()||target.revision!==job.permit.revision||
++    job.display.host!==runners[0].host||job.display.user!==runners[0].username)throw invalid();
++ return {job,target};
++}
++export async function authority(dir:string,job:Job){
++ const record=await privateJson(join(dir,'authorization.json'));
++ checkAuthority(record,binding(job));
++ if(!isDeepStrictEqual(job,await privateJson(join(dir,'job.json'))))throw invalid();
++ return record;
++}
++export async function approved(dir:string,job:Job,firstUse:boolean,seat?:Seat){
++ try{
++  await authority(dir,job);
++  const proof:ExitProof=await privateJson(join(dir,'approved-exit.json'));
++  return currentProof(proof,binding(job),Date.now(),firstUse,seat);
++ }catch{return false;}
++}
++
++// Match the PID to its kernel start time, including after worker restarts.
++// The operator launches both processes. An RPC payload cannot select a socket.
++export async function hostEpoch(pid:number){
++ if(process.platform!=='linux'||!Number.isSafeInteger(pid)||pid<=1)throw invalid();
++ const path='/proc/'+pid;
++ if((await lstat(path)).uid!==process.getuid?.())throw invalid();
++ const {readFile}=await import('node:fs/promises');
++ const raw=await readFile(path+'/stat','utf8');
++ const value=raw.slice(raw.lastIndexOf(')')+2).split(' ')[19];
++ if(!/^[0-9]+$/.test(value))throw invalid();
++ return value;
++}
++export function routing(job:Pick<Job,'runnerRoot'|'permit'>,sessionRoot:string|undefined,registry:string|undefined){
++ const {scope,task}=job.permit;
++ if(!sessionRoot||!isAbsolute(sessionRoot)||!/^[a-zA-Z0-9_@.-]{1,100}$/.test(scope)||['.','..','default'].includes(scope)||
++    !/^[a-zA-Z0-9_-]{1,128}$/.test(task)||registry!==scope+'/'+task+'=observe'||
++    join(sessionRoot,scope,'runners')!==job.runnerRoot)throw invalid();
++}
++export async function isolateHost(dir:string,sessionRoot:string|undefined,registry:string|undefined){
++ const {job}=await readJob(dir);
++ routing(job,sessionRoot,registry);
++ await authority(dir,job);
++ const socket=socketFor(dir);
++ const config=JSON.stringify({...job.permit,display:'managed',retained:job.retained});
++ const host={pid:process.pid,job:job.job,epoch:await hostEpoch(process.pid)};
++ return {socket,config,register:()=>publish(join(dir,'host.json'),host,true)};
++}
+diff --git a/src/host/pi-adapter.ts b/src/host/pi-adapter.ts
+index 8505ecf6504da89a66978e25de890a3c38f26c8a..db7242fb504a59a100bcdfa90fd30ca29c2451cd 100644
+--- a/src/host/pi-adapter.ts
++++ b/src/host/pi-adapter.ts
+@@ -77,7 +77,7 @@ export const HOST_STRIPPED_ENV_KEYS = [
+   "PI_COFFEE_SERPER_KEY",
+   "PI_COFFEE_RELAY_TOKENS",
+   "SERPER_API_KEY",
+-  "PI_COFFEE_TOOL_ISOLATION","PI_COFFEE_DESKTOP_SSH","PI_COFFEE_DESKTOP_CONSOLE","PI_COFFEE_TOOL_REGISTRY","COFFEE_DESKTOP_ASSETS","PI_COFFEE_HCU_BIND","PI_COFFEE_HCU_PORT",
++  "PI_COFFEE_TOOL_ISOLATION","PI_COFFEE_DESKTOP_SSH","PI_COFFEE_DESKTOP_CONSOLE","PI_COFFEE_DESKTOP_JOB_ROOT","PI_COFFEE_TOOL_REGISTRY","COFFEE_DESKTOP_ASSETS","PI_COFFEE_HCU_BIND","PI_COFFEE_HCU_PORT",
+   "COFFEE_TOOLS_ISOLATED","COFFEE_TOOLS_URL","COFFEE_TOOLS_TOKEN","COFFEE_DESKTOP_TOKEN","COFFEE_DESKTOP_URL","COFFEE_DESKTOP_ACCESS",
+   "PI_COFFEE_GITEA_CLIENT_SECRET",
+   // Host-side Gitea forge token (workspace/git helper); never inherit into Agent children.
+diff --git a/src/main.ts b/src/main.ts
+index b9ade759c1a18d6dca7567c772482c758aac6c3b..f1d65f488164430b144620df7b15a2565be271f5 100644
+--- a/src/main.ts
++++ b/src/main.ts
+@@ -77,6 +77,13 @@ if (role !== "host" && role !== "web" && role !== "relay" && role !== "all") {
+ async function run(selectedRole: Role): Promise<void> {
+   process.umask(0o077);
+   const wantHost = selectedRole !== "web" && selectedRole !== "relay";
++  const operatorRoot=process.env.PI_COFFEE_DESKTOP_JOB_ROOT;
++  delete process.env.PI_COFFEE_DESKTOP_JOB_ROOT;
++  if(operatorRoot!==undefined&&(!operatorRoot||selectedRole!=='host'||process.env.PI_COFFEE_MANAGED_PROFILE_FILE||
++      process.env.PI_COFFEE_DESKTOP_SSH!=='registry'||process.env.PI_COFFEE_TOOL_ISOLATION!=='on'||
++      process.env.PI_COFFEE_DESKTOP_CONSOLE||process.env.PI_COFFEE_DESKTOP_BIND||
++      process.env.PI_COFFEE_HCU_BIND||process.env.PI_COFFEE_MISHU==='on'))
++    throw Error('Incompatible isolated display settings');
+   if(wantHost&&process.env.PI_COFFEE_COLD_ENROLLMENT_PROFILE&&!process.env.PI_COFFEE_MANAGED_PROFILE_FILE)throw new Error('Cold enrollment requires a managed source profile');
+   if(wantHost&&process.env.PI_COFFEE_ORDINARY_SOURCE_PROFILE&&process.env.PI_COFFEE_MANAGED_PROFILE_FILE)throw new Error('Select one backup source profile');
+   const captureLimits=wantHost&&(process.env.PI_COFFEE_BACKUP_ROOT||process.env.PI_COFFEE_MANAGED_PROFILE_FILE||process.env.PI_COFFEE_ORDINARY_SOURCE_PROFILE)?{maxBytes:positiveBackupBound('PI_COFFEE_BACKUP_MAX_BYTES',1024*1024*1024),maxFiles:positiveBackupBound('PI_COFFEE_BACKUP_MAX_FILES',100000),captureTimeoutMs:positiveBackupBound('PI_COFFEE_BACKUP_CAPTURE_TIMEOUT_MS',30000,1800000)}:undefined;
+@@ -271,7 +278,13 @@ async function run(selectedRole: Role): Promise<void> {
+   const desktopSsh=process.env.PI_COFFEE_DESKTOP_SSH==='all'?'all':
+     process.env.PI_COFFEE_DESKTOP_SSH==='registry'?'registry':undefined;
+   let managed:ReturnType<typeof configuredConsole>;
+-  if(wantHost&&desktopSsh){
++  if(operatorRoot){
++    const {isolateHost}=await import('./host/desktop/operator-job.js');
++    const profile=await isolateHost(operatorRoot,sessionRoot,process.env.PI_COFFEE_TOOL_REGISTRY);
++    managed=configuredConsole(profile.config,profile.socket,{requestRoot:join(desktopRoot,'console-requests')});
++    if(!managed)throw Error('Dedicated console registration missing');
++    await profile.register();
++  }else if(wantHost&&desktopSsh){
+     try{managed=configuredConsole(process.env.PI_COFFEE_DESKTOP_CONSOLE,undefined,{requestRoot:join(desktopRoot,'console-requests')});}
+     catch{console.warn('Dedicated console reservation disabled. Check the operator permit and its expiry.');}
+   }
+diff --git a/test/desktop-exit-evidence.test.ts b/test/desktop-exit-evidence.test.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..501f8995663284793a24e18927f8272ac473f1cf
+--- /dev/null
++++ b/test/desktop-exit-evidence.test.ts
+@@ -0,0 +1,275 @@
++import {it,expect} from 'vitest';
++import {execFile} from 'node:child_process';
++import {promisify} from 'node:util';
++import {mkdir,mkdtemp,rm} from 'node:fs/promises';
++import {tmpdir} from 'node:os';
++import {join,resolve} from 'node:path';
++import {ExitObserver,currentProof,readTransition,transitionProbe,type Seat} from '../src/host/desktop/exit-evidence.js';
++import {prepareJobDisplay} from '../src/host/desktop/job-display.js';
++import {runnerInvocation} from '../src/host/runner-ssh.js';
++import {sshPackages} from '../src/host/desktop/ssh-packages.js';
++import {socketFor,routing} from '../src/host/desktop/operator-job.js';
++import {displayFiles} from '../src/host/desktop/display-runtime.js';
++
++function sample(){
++ const t=Date.now();
++ const b={registeredRecord:176,job:'a'.repeat(32),client:'DESK1',retained:{login:'1'.repeat(64),instance:'2'.repeat(64)},
++  permit:{scope:'work',task:'case',generation:'g',identity:'fixture',revision:'b'.repeat(64),expiresAt:t+120000}};
++ const authority={...b,source:'operator',complete:true,allowReconnect:true,userLocked:false,revoked:false,takenOver:false};
++ const w=new ExitObserver(b);
++ const active:Seat & {Display:string}={Display:'unknown',Login:b.retained.login,Instance:b.retained.instance,Ownership:'matched',Connection:'active',
++  Lock:'unlocked',Client:b.client,Reason:'desktop_session_active',Console:false,Event:25,Record:176,Previous:171,EventAt:t-5000};
++ const detached:Seat={...active,Connection:'disconnected',Lock:'locked',Reason:'desktop_session_disconnected',
++  Event:24,Record:180,Previous:176,EventAt:t+400};
++ const pulse=(seq:number,state:'connected'|'closed',at:number)=>w.heartbeat({job:b.job,client:b.client,seq,state,at},at);
++ const arm=()=>{pulse(1,'connected',t);expect(w.observe(active,t+100)).toBe('armed');};
++ const exit=()=>{
++  arm();pulse(2,'closed',t+500);
++  expect(w.observe(detached,t+550)).toBe('waiting');pulse(3,'closed',t+1350);
++  expect(w.observe(detached,t+1350)).toBe('confirmed');
++  return w.snapshot(authority,t+1350);
++ };
++ return {t,w,b,authority,active,detached,pulse,arm,exit};
++}
++it('admits only a fresh matching exit and never refreshes the 30s admission time',()=>{
++ const {t,w,exit,authority,b,pulse}=sample();
++ const proof=exit();
++ expect(currentProof(proof,b,t+1350)).toBe(true);
++ expect(currentProof(proof,b,t+1349)).toBe(false);
++ expect(currentProof(proof,b,t+6400)).toBe(false);
++ for(let i=4;i<=35;i++)pulse(i,'closed',t+1350+(i-3)*1000);
++ const later=w.snapshot(authority,t+33350);
++ expect(later.confirmedAt).toBe(proof.confirmedAt);
++ expect(currentProof(later,b,t+33350)).toBe(false);
++ expect(currentProof(later,b,t+33350,false)).toBe(true);
++ expect(currentProof(later,{...b,job:'c'.repeat(32)},t+33350,false)).toBe(false);
++});
++it.each([{revoked:true},{userLocked:true},{complete:false},{takenOver:true},{source:'agent'},
++ {allowReconnect:false},{client:'other'},{permit:null},{retained:null},{extra:1}])('stops after invalid operator input %j',patch=>{
++ const {t,w,exit,authority}=sample();exit();
++ expect(()=>w.snapshot({...authority,...patch},t+1400)).toThrow();
++ expect(()=>w.snapshot(authority,t+1401)).toThrow();
++});
++it.each([{Previous:99},{Record:176},{Event:25},{Login:'3'.repeat(64)},{Instance:'4'.repeat(64)},
++ {Lock:'unknown'},{Ownership:'unknown'},{Console:true},{EventAt:0},{EventAt:Number.MAX_SAFE_INTEGER}])(
++ 'rejects a discontinuous or changed Windows transition %j',patch=>{
++ const {arm,w,t,detached,pulse}=sample();arm();pulse(2,'closed',t+600);
++ expect(()=>w.observe({...detached,...patch},t+650)).toThrow();
++});
++it('rejects an already disconnected login without an active client observation',()=>{
++ const {pulse,t,detached,w}=sample();
++ pulse(1,'connected',t);expect(()=>w.observe(detached,t+600)).toThrow();
++});
++it('will not treat a living or minimized client as closed',()=>{
++ const {arm,t,detached,w,authority,pulse}=sample();arm();
++ pulse(2,'connected',t+600);expect(w.observe(detached,t+700)).toBe('waiting');
++ expect(()=>w.snapshot(authority,t+800)).toThrow();
++});
++it('stops on heartbeat loss, duplicated evidence, a missing pulse or a client return',()=>{
++ for(const cause of ['lost','duplicate','gap','returned','stopped']){
++  const {exit,t,w,pulse,authority}=sample();exit();
++  if(cause==='lost')expect(()=>w.live(t+7000)).toThrow();
++  if(cause==='duplicate')expect(()=>pulse(3,'closed',t+2100)).toThrow();
++  if(cause==='gap')expect(()=>pulse(5,'closed',t+2200)).toThrow();
++  if(cause==='returned')expect(()=>pulse(4,'connected',t+2100)).toThrow();
++  if(cause==='stopped')w.stop();
++  expect(()=>w.snapshot(authority,t+2400)).toThrow();
++ }
++});
++it('revocation between independent checks prevents display start',async()=>{
++ const {b,detached}=sample();let allowed=true,starts=0,checks=0;
++ const target={purpose:'testing' as const,windows:true,revision:b.permit.revision,valid:async()=>true,match:async()=>async()=>true,
++   runner:{stateRoot:'',workdir:'',run:async()=>({code:0,stdout:JSON.stringify(detached),stderr:''})}};
++ await expect(prepareJobDisplay({...b,target,authority:async()=>allowed,
++   approvedExit:async()=>{if(++checks===2)allowed=false;return true;},
++   start:async()=>{starts++;throw Error();}},new AbortController().signal)).rejects.toThrow();
++ expect([checks,starts]).toEqual([2,0]);
++});
++it('checks service ownership before continuing and verifies the original seat on release',async()=>{
++ const {b,active,detached}=sample();let client='',allowed=true,closed=0,final=0;
++ const target={purpose:'testing' as const,windows:true,revision:b.permit.revision,valid:async()=>true,match:async()=>async()=>true,
++   runner:{stateRoot:'',workdir:'',run:async()=>{
++    if(closed)final++;
++    return {code:0,stdout:JSON.stringify(client?{...active,Client:client}:detached),stderr:''};
++   }}};
++ const display=await prepareJobDisplay({...b,target,authority:async()=>allowed,approvedExit:async()=>true,
++  start:async name=>{client=name;return {active:()=>!!client,close:async()=>{closed++;client='';}};}},new AbortController().signal);
++ expect(await display.current()).toBe(true);allowed=false;
++ expect(await display.current()).toBe(false);
++ await display.release('reservation');expect([closed,final]).toEqual([1,1]);
++});
++it('keeps the event query within Windows launcher limits and binds the local IPC path',()=>{
++ const row={platform:'windows' as const,workdir:'',id:'fixture',name:'fixture',host:'192.0.2.10',username:'fixture',port:22};
++ const cmd=runnerInvocation(row,'hosts',{kind:'exec',environment:'windows',desktopSetup:true,command:transitionProbe},false);
++ expect(cmd.args.at(-1)!.length).toBeLessThan(8191);
++ expect(()=>socketFor('relative')).toThrow();expect(()=>socketFor(join(tmpdir(),'a'.repeat(130)))).toThrow();
++ expect(Object.keys(displayFiles)).toHaveLength(4);
++});
++it.runIf(process.platform==='win32')('reads real Windows metadata without creating a display or a permit',async()=>{
++ const exec=promisify(execFile);
++ const folder=await mkdtemp(join(tmpdir(),'r17-wts-'));
++ try{
++  const [name,hash]=sshPackages.primary;
++  const dir=join(folder,'.coffee-desktop','assistant-'+hash.slice(0,16));
++  await mkdir(dir,{recursive:true});
++  await exec(join(process.env.SystemRoot!,'System32','tar.exe'),['-xf',resolve('packages/desktop-runner',name),'-C',dir]);
++  const target={purpose:'testing' as const,revision:'fixture',windows:true,valid:async()=>true,match:async()=>async()=>true,
++    runner:{stateRoot:folder,workdir:'',run:async(op:any)=>{
++     const {stdout}=await exec('powershell.exe',['-NoProfile','-NonInteractive','-EncodedCommand',Buffer.from(op.command,'utf16le').toString('base64')],
++       {env:{...process.env,LOCALAPPDATA:folder},windowsHide:true,timeout:8500});
++     return {code:0,stdout,stderr:''};
++    }}};
++  const row=await readTransition(target,AbortSignal.timeout(9500));
++  expect(row.Ownership).toBe('matched');expect(row.Record).toBeGreaterThan(0);
++  expect([21,24,25]).toContain(row.Event);
++  expect(['active','disconnected']).toContain(row.Connection);
++  console.log('Windows metadata',row.Connection,row.Lock,row.Event);
++ }finally{await rm(folder,{recursive:true,force:true});}
++},15000);
++
++it('requires a matching observation before a real IPC reservation and returns it once',async()=>{
++ const {listenJobDisplay}=await import('../src/host/desktop/job-display.js');
++ const {configuredConsole}=await import('../packages/desktop-runner/console-broker.js');
++ const {SshWire}=await import('../packages/desktop-runner/ssh-wire.mjs');
++ const {PassThrough}=await import('node:stream');
++ const {randomUUID}=await import('node:crypto');
++ const root=await mkdtemp(join(tmpdir(),'display-observer-'));
++ const socket=process.platform==='win32'?'\\\\.\\pipe\\'+randomUUID():join(root,'ipc');
++ const {b,active,detached,exit,t}=sample();
++ const proof=exit();
++ const events:string[]=[];
++ let client='',starts=0,ends=0,checks=0,revoked=false;
++ const target={purpose:'testing' as const,windows:true,revision:b.permit.revision,valid:async()=>true,match:async()=>async()=>true,
++   runner:{stateRoot:root,workdir:'',run:async()=>({code:0,stdout:JSON.stringify(client?{...active,Client:client}:detached),stderr:''})}};
++ const service=await listenJobDisplay(socket,{permit:b.permit,retained:b.retained,target,witnessed:true,journal:join(root,'lease.db'),
++  report:row=>events.push(row.event),authorize:()=>true,
++  approvedExit:async(_,seat)=>{checks++;return !!seat&&currentProof(proof,b,t+1400,true,seat);},
++  authority:async()=>!revoked,
++  start:async name=>{client=name;starts++;return {active:()=>!!client,close:async()=>{ends++;client='';}};}});
++ const config=JSON.stringify({...b.permit,display:'managed',retained:b.retained});
++ const make=()=>configuredConsole(config,socket,{requestRoot:root})!;
++ const holder={scope:b.permit.scope,task:b.permit.task,generation:b.permit.generation,engine:'codex' as const,registry:true,current:async()=>true};
++ try{
++  const broker=make();
++  const wire=await broker.recover(holder,target,()=>true,async()=>new SshWire(new PassThrough(),new PassThrough(),'host'),b.retained);
++  expect(await make().reconcile(holder)).toBe('held');
++  expect(await broker.inputAllowed(wire)).toBe(true);
++  revoked=true;
++  expect(await broker.inputAllowed(wire)).toBe(false);
++  await expect.poll(()=>events.includes('released')).toBe(true);
++  expect(await make().reconcile(holder)).toBe('released');
++  expect([checks,starts,ends]).toEqual([2,1,1]);
++  wire.terminate();
++ }finally{
++  await new Promise<void>(resolve=>service.close(()=>resolve()));
++  await rm(root,{recursive:true,force:true});
++ }
++});
++it('does not grant a healthy console an exception to the independent approval requirement',async()=>{
++ const {b,active}=sample();let calls=0;
++ const target={purpose:'testing' as const,windows:true,revision:b.permit.revision,valid:async()=>true,match:async()=>async()=>true,
++  runner:{stateRoot:'',workdir:'',run:async()=>({code:0,stdout:JSON.stringify({...active,Console:true}),stderr:''})}};
++ await expect(prepareJobDisplay({...b,target,authority:async()=>true,approvedExit:async()=>false,
++  start:async()=>{calls++;throw Error();}},new AbortController().signal)).rejects.toThrow();
++ expect(calls).toBe(0);
++});
++it('rejects a different active client epoch between registration and arming',()=>{
++ const {active,w,pulse,t}=sample();
++ pulse(1,'connected',t);
++ expect(()=>w.observe({...active,Record:178},t+10)).toThrow();
++});
++it('will not resume after a local gap even when the arriving pulse is fresh',()=>{
++ const {w,t,arm,b}=sample();
++ arm();
++ expect(()=>w.heartbeat({job:b.job,client:b.client,state:'connected',seq:2,at:t+4500},t+5500)).toThrow();
++});
++it('admits a single named observed Work task and no default, alias or extra rule',()=>{
++ const {b}=sample(),root=resolve(tmpdir(),'named');
++ const job={...b,runnerRoot:join(root,'work','runners')};
++ expect(()=>routing(job,root,'work/case=observe')).not.toThrow();
++ for(const value of ['default/case=observe','work/case=control','work/case=observe,other/test=observe',undefined])
++  expect(()=>routing(job,root,value)).toThrow();
++ expect(()=>routing(job,join(root,'other'),'work/case=observe')).toThrow();
++ for(const scope of ['default','.','..','', 'work/../other'])
++  expect(()=>routing({...job,runnerRoot:join(root,scope,'runners'),permit:{...b.permit,scope}},root,scope+'/case=observe')).toThrow();
++});
++it.each(['otherDisconnect','changedParent','userReturn','unprotectedRelease','protectedRelease'])(
++ 'checks the independent event on both preflight reads and confirms protection at the end: %s',async mode=>{
++ const {b,exit,t,active,detached}=sample(),proof=exit();
++ let client='',starts=0,checks=0,closed=0;
++ const target={purpose:'testing' as const,revision:b.permit.revision,windows:true,valid:async()=>true,match:async()=>async()=>true,
++  runner:{stateRoot:'',workdir:'',run:async(op:any)=>{
++   let row:Seat=detached;
++   if(closed)row={...detached,Lock:mode==='unprotectedRelease'?'unlocked':'locked'};
++   else if(client)row={...active,Client:client};
++   else{
++    expect(op.command).toBe(transitionProbe);
++    if(++checks===2){
++     if(mode==='otherDisconnect')row={...detached,Record:184};
++     if(mode==='changedParent')row={...detached,Previous:182};
++     if(mode==='userReturn')row=active;
++    }
++   }
++   return {code:0,stdout:JSON.stringify(row),stderr:''};
++  }}};
++ const pending=prepareJobDisplay({...b,target,witnessed:true,authority:async()=>true,
++  approvedExit:async(_,seat)=>!!seat&&currentProof(proof,b,t+1400,true,seat),
++  start:async name=>{starts++;client=name;return {active:()=>!!client,close:async()=>{closed++;client='';}};}
++ },new AbortController().signal);
++ if(mode.endsWith('Release')){
++  const display=await pending;
++  if(mode==='protectedRelease')await display.release('reservation');
++  else await expect(display.release('reservation')).rejects.toThrow();
++  expect([starts,closed]).toEqual([1,1]);
++ }else{
++  await expect(pending).rejects.toThrow();
++  expect(starts).toBe(0);
++ }
++ expect(checks).toBe(2);
++});
++
++it('joins the original Host claim without taking ownership or treating an old held row as proof',async()=>{
++ const {inspectClaim}=await import('../src/host/desktop/job-receipt.js');
++ const {ConsoleJournal}=await import('../packages/desktop-runner/console-journal.js');
++ const {randomUUID}=await import('node:crypto');
++ const root=await mkdtemp(join(tmpdir(),'claim-history-'));
++ const file=join(root,'lease.sqlite'),id=randomUUID();
++ const {b}=sample(),journal=new ConsoleJournal(file,b.permit);
++ const lookup=()=>inspectClaim(file,b.permit,b.retained,id);
++ try{
++  expect(lookup().state).toBe('unknown');
++  expect(journal.claim(id,b.permit.expiresAt)).toBe(true);
++  journal.set('held',b.retained.instance,'borrowed');
++  expect(lookup()).toMatchObject({state:'unknown',recordedPhase:'held'});
++  expect(journal.current()).toBe(true);
++  journal.set('releasing',b.retained.instance);
++  expect(lookup().state).toBe('unknown');
++  journal.set('released',b.retained.instance);
++  const receipt=lookup();
++  expect(receipt.state).toBe('returned');
++  expect(JSON.stringify(receipt)).not.toContain(id);
++  expect(JSON.stringify(receipt)).not.toContain(b.retained.instance);
++  expect(journal.current()).toBe(true);
++  expect(inspectClaim(file,b.permit,b.retained,randomUUID()).state).toBe('unknown');
++  expect(inspectClaim(file,b.permit,{...b.retained,instance:'a'.repeat(64)},id).state).toBe('unknown');
++  expect(inspectClaim(file,{...b.permit,task:'other'},b.retained,id).state).toBe('unknown');
++  expect(inspectClaim(file,b.permit,b.retained,id,id).state).toBe('unknown');
++ }finally{journal.close();await rm(root,{recursive:true,force:true});}
++});
++it('separates pre-connect failure and explicit preflight refusal even after expiry',async()=>{
++ const {inspectClaim}=await import('../src/host/desktop/job-receipt.js');
++ const {ConsoleJournal}=await import('../packages/desktop-runner/console-journal.js');
++ const {randomUUID}=await import('node:crypto');
++ const root=await mkdtemp(join(tmpdir(),'claim-declined-'));
++ const file=join(root,'lease.sqlite'),id=randomUUID();
++ const {b}=sample(),permit={...b.permit,expiresAt:Date.now()-5000};
++ const journal=new ConsoleJournal(file,permit);
++ try{
++  expect(inspectClaim(undefined,permit,b.retained,id).state).toBe('unknown');
++  expect(inspectClaim(undefined,permit,b.retained,id,id).state).toBe('not_sent');
++  expect(inspectClaim(undefined,permit,b.retained,id,randomUUID()).state).toBe('unknown');
++  expect(journal.claim(id,permit.expiresAt)).toBe(true);
++  journal.set('released','');
++  expect(inspectClaim(file,permit,b.retained,id).state).toBe('not_started');
++ }finally{journal.close();await rm(root,{recursive:true,force:true});}
++});

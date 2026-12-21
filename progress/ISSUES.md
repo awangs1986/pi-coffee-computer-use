@@ -4,7 +4,7 @@
 
 ## 当前 Windows 无人值守
 
-01–16 是既有工单。17–19 是专项验收编号，20–22 是后续草案。不能将编号直接换成 Gitea Issue 号。实施证据见[当前进度](../STATUS.md)和[工单关系](../sources/server/docs/development/windows-153-scope.md)。
+01–16 是既有工单。17–19 是专项验收编号，20–22 是后续草案。不能将编号直接换成 Gitea Issue 号。实施证据见[当前进度](../STATUS.md)、[现行验收安排](../docs/development/windows-153-scope.md)和[原票关系快照](../sources/server/docs/development/windows-153-scope.md)。
 
 | 方案 | Gitea | 状态 | 标题 |
 |---|---|---|---|

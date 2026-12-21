@@ -1,0 +1,22 @@
+{
+  "freerdp3-x11": {
+    "version": "3.15.0+dfsg-2.1+deb13u3",
+    "url": "https://deb.debian.org/debian/pool/main/f/freerdp3/freerdp3-x11_3.15.0+dfsg-2.1+deb13u3_amd64.deb",
+    "sha256": "569dc984b6cd0c8d08a80952b82c2d86c6c8ac79731b46b5ffa502eb4769cdb1"
+  },
+  "libfreerdp-client3-3": {
+    "version": "3.15.0+dfsg-2.1+deb13u3",
+    "url": "https://deb.debian.org/debian/pool/main/f/freerdp3/libfreerdp-client3-3_3.15.0+dfsg-2.1+deb13u3_amd64.deb",
+    "sha256": "3cb51f38c46d6a6eb82ca9d5ae58df1795b05395dd2c2d578638d2823f400a44"
+  },
+  "libfreerdp3-3": {
+    "version": "3.15.0+dfsg-2.1+deb13u3",
+    "url": "https://deb.debian.org/debian/pool/main/f/freerdp3/libfreerdp3-3_3.15.0+dfsg-2.1+deb13u3_amd64.deb",
+    "sha256": "ef5bb23c1ee7d7c62e52c5adef9429f23205bc0defef65a0730c17c570841d6a"
+  },
+  "libwinpr3-3": {
+    "version": "3.15.0+dfsg-2.1+deb13u3",
+    "url": "https://deb.debian.org/debian/pool/main/f/freerdp3/libwinpr3-3_3.15.0+dfsg-2.1+deb13u3_amd64.deb",
+    "sha256": "21d58d1d06452001c049d56804cb005e02c09b73b76a2f4a533d7745928c5957"
+  }
+}

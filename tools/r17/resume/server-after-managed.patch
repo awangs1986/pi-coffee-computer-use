@@ -1,0 +1,593 @@
+diff --git a/deploy/desktop/README.md b/deploy/desktop/README.md
+index 9475232a9e6029ccc8d04e2e794aafc9836f9b7c..3b41e64031e3a51c3205576ecab40b95395a7882 100644
+--- a/deploy/desktop/README.md
++++ b/deploy/desktop/README.md
+@@ -34,3 +34,11 @@
+ | unknown | 无法确认，退出码 2。若有 recordedPhase，它只记录历史阶段。禁止更换申请号重试 |
+ 
+ 新模式默认关闭。已归还后停用该作业的独立部署即可。缺少证据或进程异常退出时保留私有现场，待运营方核清原预约和自建进程。不要删除预约库、重新登记同一试次、复用退出记录或将请求切往默认目标。真实验收仍需独立保存首次观察、持有、失联、到期、停止、原登录留存和保护状态的事实。单一回执不能代替全部证据。
++
++## 接单时原登录已经断开
++
++运营端为已获准且原登录仍在的具名任务登记 `mode: "resume-disconnected"`。沿用上文的 Runner、作业目录、预约日志和证书校验。request.json 用 mode 字段取代 client 字段。登记程序实时读取 WTS，要求原登录、外壳、已知锁状态及最近一次断开事件完整可辨。事件可以早于任务。观察仍会检查目前是否断开，RDP 服务按正常 NLA 认证接回原登录。
++
++此模式的 authorization.json 绑定 job.json 中的 mode、permit、retained、job 和 registeredRecord，运营授权字段为 source、allowReconnect、revoked、takenOver。仅在适用许可确认允许恢复、无人接管、决策仍有效时启用。授权应来自已有的无人值守设置或独立运营控制。Host 和部署进程沿用上文启动方式。监督程序只需要 FD 3，等待 operator_recovery_ready 后允许首次观察。服务在启动前再读取同一个断开会话，连接、登录、外壳、事件或权限发生变化即停止。结束后要求原会话恢复断开和锁定。服务事件中的 mode 字段记录实际采用的入口。
++
++人工客户端退出试验使用前文的 FD 4 和独立观察器。没有活动原登录、当前处于物理控制台、设备已重启或登录归属不明时，本模式无法接管。
+diff --git a/docs/development/windows-session-manager.md b/docs/development/windows-session-manager.md
+index ffe16f6d59046244c656cc01b3ccef1e4cd66df3..b02714fbee8b30afffddc3406d5628441812784d 100644
+--- a/docs/development/windows-session-manager.md
++++ b/docs/development/windows-session-manager.md
+@@ -148,3 +148,7 @@ SSH 主通道首次观察时，Host 将可核实的失败阶段写入 `availabil
+ Windows 17 的隔离候选增加 [运营端作业入口](../../deploy/desktop/README.md)。它限定具名 Work 项目和一台已登记的人工 mstsc 工作站，要求独立授权与连续客户端观察。先登记真实活动连接和事件号，后核实客户端正常退出、两次断开与 Windows 事件顺序。模型不能签发授权。只读 observe 模式经该作业自己的 IPC 申请显示，主备共享原预约。新流程不改变未设置 PI_COFFEE_DESKTOP_JOB_ROOT 时的旧服务配置。
+ 
+ 服务再次核对断开事件并校验私有 FreeRDP 3 运行时。心跳、用户接管、授权、目标、登录与外壳分别影响可用性。归还须确认自建客户端退出且原会话恢复断开和锁定。独立回执查询以只读方式关联原申请和预约日志，不领取旧作业，不触发新连接。仅有旧事件、当前锁定状态或过去的 held 阶段都不足以认定本轮通过。单工作站以外的客户端来源、主动锁屏恢复、冷启动及真实 GUI 仍须分别验证。
++
++## 接单时桌面已经断开
++
++`resume-disconnected` 是候选的原会话恢复模式。适用的无人值守许可已经存在时，部署端可以从当前断开且锁状态已知的原登录登记。Host 首次观察沿同一预约链路准备显示，接回前重新核对当前会话、外壳、事件号及撤权和接管状态。旧断开记录在这里用来核对会话是否变化。人工关窗试验仍使用独立观察产生当次退出证据。两种入口都使用正常认证，连接结束均复核保护状态。具体字段及操作顺序见[运营端作业入口](../../deploy/desktop/README.md#接单时原登录已经断开)。
+diff --git a/docs/index.md b/docs/index.md
+index 0e14ac0774d45305aa5b6712ff899fb43367274f..a34cb979b932e6bdb86af76c3c19c7947cf8702e 100644
+--- a/docs/index.md
++++ b/docs/index.md
+@@ -1,3 +1,5 @@
++- [已断开的 Windows 原登录恢复](development/windows-session-manager.md#接单时桌面已经断开) · 具名测试作业候选。
++
+ - [Windows 17 独立作业与关窗观察](../deploy/desktop/README.md) · [受管显示及原号回执](development/windows-session-manager.md#单工作站退出观察与持有) · 单工作站隔离候选，未部署。
+ 
+ - [受管显示未就绪时的诊断](development/windows-session-manager.md#受管显示未就绪时的诊断) · Windows 17 候选，仅报告本次能确认的处理阶段。
+diff --git a/docs/spec/desktop-ssh.md b/docs/spec/desktop-ssh.md
+index 2c7726b832ba7d24dad3db00ea93ddc86bf1fc59..72bd7560d87e1157c6c2516d87838b5652c22a7e 100644
+--- a/docs/spec/desktop-ssh.md
++++ b/docs/spec/desktop-ssh.md
+@@ -81,3 +81,5 @@ Host 按账号和任务保留最近一批的回执，主备共用。超过 12 
+ ## Windows 17 的独立显示候选
+ 
+ 仅在运营方配置独立作业目录的具名 testing 任务启用。原登录和人工 RDP 退出须独立取证，显示申请、桌面助手握手、窗口观察与归还分别保留结果。受管连接仅维持显示。命令、文件、窗口动作和局部图仍由原有工具链处理。作业配置、证书指纹及认证材料不作为工具参数。继续禁止通过 SSH 执行 GUI 输入。一次作业只允许原号核对，无法证实归还时停止。见[观察与持有](../development/windows-session-manager.md#单工作站退出观察与持有)。
++
++具名 testing 任务可以使用 `resume-disconnected` 恢复仍在的原登录。部署端持有独立允许恢复的授权，显示服务读取 Windows 当前状态并按已登记端点正常认证。关窗验收仍须在同次作业内独立记录人工客户端退出。恢复后旧窗口引用与控制权不能继承。
+diff --git a/src/desktop-exit-observer.ts b/src/desktop-exit-observer.ts
+index fdda3ba66ca3743332b90929c1c331100e4d941e..e76d69cb93a4c48af678ca44c1721b7731ba166d 100644
+--- a/src/desktop-exit-observer.ts
++++ b/src/desktop-exit-observer.ts
+@@ -11,6 +11,7 @@ async function main(){
+  if(process.platform!=='linux'||process.argv.length!==3||!fstatSync(0).isFIFO())throw Error();
+  const dir=process.argv[2];
+  const {job,target}=await readJob(dir);
++ if('mode' in job)throw Error();
+  const stop=new AbortController();
+  const witness=new ExitObserver(binding(job));
+  const proof=join(dir,'approved-exit.json');
+diff --git a/src/desktop-managed.ts b/src/desktop-managed.ts
+index f54438c36e4d318f821b9c05831590593a79bbbe..1f159d35def9b04ff7fee29c28ef5c766c6f754e 100644
+--- a/src/desktop-managed.ts
++++ b/src/desktop-managed.ts
+@@ -5,7 +5,7 @@ import {once} from 'node:events';
+ import {kernelPeerCredentials} from './host/linux-file-lease.js';
+ import {listenJobDisplay} from './host/desktop/job-display.js';
+ import {freeRdpProvider} from './host/desktop/freerdp-display.js';
+-import type {Seat} from './host/desktop/exit-evidence.js';
++import {readTransition,type Seat} from './host/desktop/exit-evidence.js';
+ import {verifiedRuntime} from './host/desktop/display-runtime.js';
+ import {jobRef,approved,authority,hostEpoch,privateJson,readJob,socketFor} from './host/desktop/operator-job.js';
+ 
+@@ -20,12 +20,21 @@ async function main(){
+  if(process.env.DISPLAY!==display.display||!process.env.XAUTHORITY?.startsWith('/'))throw Error();
+  await verifiedRuntime(runtime);
+  let lastSeat:Seat|undefined;
+- const launch=freeRdpProvider(display,runtime,async()=>!!lastSeat&&await target.valid()&&
+-  await approved(dir,job,true,lastSeat)&&await hostEpoch(host.pid)===host.epoch);
++ const resume='mode' in job;
+  const abort=new AbortController();
++ const launch=freeRdpProvider(display,runtime,async leaseSignal=>{
++  if(!lastSeat||!await target.valid()||await hostEpoch(host.pid)!==host.epoch)return false;
++  if(resume){
++   // Take the last live sample after the runtime integrity check, immediately
++   // before requesting an authenticated connection to this Windows seat.
++   const signal=AbortSignal.any([leaseSignal,abort.signal,AbortSignal.timeout(8000)]);
++   return approved(dir,job,true,await readTransition(target,signal));
++  }
++  return approved(dir,job,true,lastSeat);
++ });
+  let starts=0,attempted=false,checks=0,latest='unknown',released=false,confirmed=false;
+  const server=await listenJobDisplay(socketFor(dir),{
+-  target,permit,retained,witnessed:true,revoked:abort.signal,journal:join(job.journalRoot,'reservation.sqlite'),
++  target,permit,retained,verifyDisconnect:true,revoked:abort.signal,journal:join(job.journalRoot,'reservation.sqlite'),
+   authorize:async peer=>{
+    const fd=(peer as typeof peer&{_handle?:{fd?:number}})._handle?.fd;
+    if(fd===undefined)return false;
+@@ -40,7 +49,7 @@ async function main(){
+   },
+   authority:async signal=>{
+    if(signal.aborted)return false;
+-   if(confirmed)return approved(dir,job,false);
++   if(confirmed&&!resume)return approved(dir,job,false);
+    await authority(dir,job);
+    return !signal.aborted;
+   },
+@@ -52,7 +61,7 @@ async function main(){
+   },
+   report:summary=>{
+    released=summary.event==='released';
+-   console.log(JSON.stringify({...summary,jobRef:jobRef(job),checks,latest,attempted,starts,managedRdpBytes:attempted?null:0,at:Date.now()}));
++   console.log(JSON.stringify({...summary,jobRef:jobRef(job),mode:resume?'resume-disconnected':'witnessed-exit',checks,latest,attempted,starts,managedRdpBytes:attempted?null:0,at:Date.now()}));
+   }
+  });
+  const closed=once(server,'close');
+@@ -66,7 +75,7 @@ async function main(){
+   checking=true;
+   try{
+    await authority(dir,job);
+-   if((confirmed&&!released&&!await approved(dir,job,false))||Date.now()>=permit.expiresAt)stop();
++   if((!resume&&confirmed&&!released&&!await approved(dir,job,false))||Date.now()>=permit.expiresAt)stop();
+   }catch{stop();}finally{checking=false;}
+  },500);
+  process.once('SIGTERM',stop);process.once('SIGINT',stop);
+diff --git a/src/desktop-register.ts b/src/desktop-register.ts
+index c3fdd72c122bd4da70fc04fc9a598c866fdee220..235f9bc9a6c21a85ca84a01abba33b59ae5483f8 100644
+--- a/src/desktop-register.ts
++++ b/src/desktop-register.ts
+@@ -1,19 +1,22 @@
+-// Capture facts while the approved human client is connected. This process
++// Capture facts for the requested kind of dedicated desktop job. This process
+ // does not issue permission, open an RDP connection or operate an application.
+ import {randomBytes} from 'node:crypto';
+ import {join} from 'node:path';
+ import {RunnerManager} from './host/runners.js';
+ import {binding,privateDir,privateJson,publish,socketFor,routing,type Job} from './host/desktop/operator-job.js';
+ import {displayArguments} from './host/desktop/freerdp-display.js';
+-import {readTransition,validateBinding} from './host/desktop/exit-evidence.js';
++import {readTransition,validateBinding,validateRegisteredSeat} from './host/desktop/exit-evidence.js';
++import {matchesDisconnectedSeat} from './host/desktop/resume-disconnected.js';
+ 
+ async function register(){
+  if(process.platform!=='linux'||process.argv.length!==3)throw Error();
+  const dir=process.argv[2];
+  await privateDir(dir);
+  const request=await privateJson(join(dir,'request.json'));
+- const {runnerRoot,journalRoot,permit,display,client}=request;
+- if(Object.keys(request).sort().join(',')!=='client,display,journalRoot,permit,runnerRoot'||
++ const {runnerRoot,journalRoot,permit,display,client,mode}=request;
++ const requestedResume=mode==='resume-disconnected';
++ const fields=requestedResume?'display,journalRoot,mode,permit,runnerRoot':'client,display,journalRoot,permit,runnerRoot';
++ if(Object.keys(request).sort().join(',')!==fields||
+   !display||Object.keys(display).sort().join(',')!=='display,domain,fingerprint,host,user'||
+   !permit||Object.keys(permit).sort().join(',')!=='expiresAt,generation,identity,scope,task')throw Error();
+  socketFor(dir);
+@@ -29,13 +32,23 @@ async function register(){
+  if(!Number.isSafeInteger(permit.expiresAt)||permit.expiresAt<=now||permit.expiresAt>now+7200000)throw Error();
+  routing({permit,runnerRoot},process.env.PI_COFFEE_SESSION_DIR,process.env.PI_COFFEE_TOOL_REGISTRY);
+  const seat=await readTransition(target,AbortSignal.timeout(9500));
+- if(seat.Connection!=='active'||seat.Lock!=='unlocked'||seat.Ownership!=='matched'||seat.Console!==false||
+-    seat.Client!==client||seat.Reason!=='desktop_session_active'||![21,25].includes(seat.Event))throw Error();
+- const job:Job={runnerRoot,journalRoot,permit:{...permit,revision:target.revision},
+-  registeredRecord:seat.Record,retained:{login:seat.Login,instance:seat.Instance},client,display,job:randomBytes(16).toString('hex')};
+- validateBinding(binding(job));
++ const common={
++  runnerRoot,journalRoot,permit:{...permit,revision:target.revision},registeredRecord:seat.Record,
++  retained:{login:seat.Login,instance:seat.Instance},display,job:randomBytes(16).toString('hex')
++ };
++ let job:Job;
++ if(requestedResume){
++  job={...common,mode:'resume-disconnected'};
++  validateRegisteredSeat(job);
++  if(!matchesDisconnectedSeat(job,seat))throw Error();
++ }else{
++  job={...common,client};
++  validateBinding(binding(job));
++  if(seat.Connection!=='active'||seat.Lock!=='unlocked'||seat.Ownership!=='matched'||seat.Console!==false||
++     seat.Client!==client||seat.Reason!=='desktop_session_active'||![21,25].includes(seat.Event))throw Error();
++ }
+  if(!await target.valid())throw Error();
+  await publish(join(dir,'job.json'),job,true);
+  console.log('original_seat_registered');
+ }
+-register().catch(()=>{console.error('Registration blocked. Verify the active original seat and operator assignment.');process.exitCode=1;});
++register().catch(()=>{console.error('Registration blocked. Verify the original seat and operator assignment.');process.exitCode=1;});
+diff --git a/src/desktop-supervise.ts b/src/desktop-supervise.ts
+index 268d116be27dbb1969c509689ae74718e128480f..454246accbfee16ae15e709861d238774b5db1d7 100644
+--- a/src/desktop-supervise.ts
++++ b/src/desktop-supervise.ts
+@@ -1,5 +1,5 @@
+ // Dedicated operator service. FD 3 is an operator credential pipe and FD 4
+-// is an authenticated observer stream. Neither is inherited by the Host.
++// is an authenticated observer stream for witnessed exits. The Host inherits neither.
+ import {spawn,type ChildProcess} from 'node:child_process';
+ import {closeSync,fstatSync} from 'node:fs';
+ import {lstat,mkdtemp,unlink,rmdir,writeFile} from 'node:fs/promises';
+@@ -16,10 +16,12 @@ async function exists(path:string){
+  }
+ }
+ async function main(){
+- if(process.platform!=='linux'||process.argv.length!==4||![3,4].every(fd=>fstatSync(fd).isFIFO()))throw Error();
++ if(process.platform!=='linux'||process.argv.length!==4||!fstatSync(3).isFIFO())throw Error();
+  process.umask(0o077);
+  const [, ,dir,runtime]=process.argv;
+  const {job,target}=await readJob(dir);
++ const observeExit=!('mode' in job);
++ if(observeExit&&!fstatSync(4).isFIFO())throw Error();
+  await authority(dir,job);
+  const host=await privateJson(join(dir,'host.json'));
+  if(host.job!==job.job||await hostEpoch(host.pid)!==host.epoch)throw Error();
+@@ -61,14 +63,17 @@ async function main(){
+   if(!await written||stopping)throw Error();
+   start('/usr/bin/Xvfb',[display,'-auth',auth,'-nolisten','tcp','-screen','0','1600x960x24'],['ignore','ignore','ignore']);
+   await until(async()=>!!(await exists(xsocket))?.isSocket(),6000);
+-  start(process.execPath,[entry('./desktop-exit-observer.js'),dir],[4,'inherit','inherit']);
+-  closeSync(4);
+-  await until(async()=>!!await exists(join(dir,'armed.json')),25000);
+-  if((await privateJson(join(dir,'armed.json'))).job!==job.job||!await target.valid())throw Error();
++  if(observeExit){
++   start(process.execPath,[entry('./desktop-exit-observer.js'),dir],[4,'inherit','inherit']);
++   closeSync(4);
++   await until(async()=>!!await exists(join(dir,'armed.json')),25000);
++   if((await privateJson(join(dir,'armed.json'))).job!==job.job)throw Error();
++  }
++  if(!await target.valid())throw Error();
+   const service=start(process.execPath,[entry('./desktop-managed.js'),dir,runtime],['ignore','inherit','inherit',3]);
+   closeSync(3);
+   await until(async()=>!!(await exists(socket))?.isSocket(),8000);
+-  console.log('operator_display_armed');
++  console.log(observeExit?'operator_display_armed':'operator_recovery_ready');
+   while(!expired()&&!stopping){
+    if(children.some(exited)){
+     if(service.exitCode!==0)throw Error();
+diff --git a/src/host/desktop/exit-evidence.ts b/src/host/desktop/exit-evidence.ts
+index b4170b1407412aa7492819e53a5b122ac8d12767..df73b78eedfef137fc09fdf82ad99bfb3a1266c3 100644
+--- a/src/host/desktop/exit-evidence.ts
++++ b/src/host/desktop/exit-evidence.ts
+@@ -6,7 +6,8 @@ import {validExisting,type ConsolePermit,type ExistingLogin} from '../../../pack
+ import type {Target} from '../../../packages/desktop-runner/agents.js';
+ import {probe} from './vm-console.js';
+ 
+-export type Binding={permit:ConsolePermit;retained:ExistingLogin;job:string;client:string;registeredRecord:number};
++export type RegisteredSeat={permit:ConsolePermit;retained:ExistingLogin;job:string;registeredRecord:number};
++export type Binding=RegisteredSeat & {client:string};
+ export type Authority=Binding & {
+  source:'operator';allowReconnect:true;complete:true;revoked:false;userLocked:false;takenOver:false;
+ };
+@@ -20,10 +21,14 @@ export type ExitProof=Authority & {
+ };
+ const bad=()=>Error('Independent exit not established');
+ const recent=(at:number,now:number,age:number)=>Number.isSafeInteger(at)&&at>0&&at<=now&&now-at<=age;
++export function validateRegisteredSeat(seat:RegisteredSeat){
++ if(!seat||!Number.isSafeInteger(seat.registeredRecord)||seat.registeredRecord<=0||
++    !validExisting(seat.retained)||!seat.permit||!validConsolePermit(seat.permit)||
++    typeof seat.job!=='string'||!/^[a-f0-9]{32}$/.test(seat.job))throw bad();
++}
+ export function validateBinding(b:Binding){
+- if(!b||!Number.isSafeInteger(b.registeredRecord)||b.registeredRecord<=0||!validExisting(b.retained)||!validConsolePermit(b.permit)||
+-  typeof b.job!=='string'||!/^[a-f0-9]{32}$/.test(b.job)||
+-  typeof b.client!=='string'||!/^[a-z0-9_-]{1,63}$/i.test(b.client))throw bad();
++ validateRegisteredSeat(b);
++ if(typeof b.client!=='string'||!/^[a-z0-9_-]{1,63}$/i.test(b.client))throw bad();
+ }
+ export function checkAuthority(value:unknown,b:Binding):asserts value is Authority{
+  validateBinding(b);
+diff --git a/src/host/desktop/freerdp-display.ts b/src/host/desktop/freerdp-display.ts
+index 9cc9c1de5500d3813c656ee2ead7f600775c364e..2d99e8f6f5171e503fa6cb5937cf60c65af92919 100644
+--- a/src/host/desktop/freerdp-display.ts
++++ b/src/host/desktop/freerdp-display.ts
+@@ -13,9 +13,9 @@ export function displayArguments(r:FreeRdpRegistration,client:string){
+     !/^[-.a-z0-9_]{1,64}$/i.test(r.domain))throw Error('Invalid managed display registration');
+  return ['/v:'+r.host,'/u:'+r.user,'/d:'+r.domain,'/client-hostname:'+client,
+   '/from-stdin:force','/sec:nla','/cert:fingerprint:sha256:'+r.fingerprint,'/size:1600x960',
+-  '-clipboard','-grab-keyboard','-mouse-motion','-auto-reconnect','/audio-mode:2','/log-level:ERROR'];
++  '-clipboard','-grab-keyboard','-mouse-motion','-auto-reconnect','-multitransport','/audio-mode:2','/log-level:ERROR'];
+ }
+-export function freeRdpProvider(registration:FreeRdpRegistration,runtimeRoot?:string,admit?:()=>Promise<boolean>){
++export function freeRdpProvider(registration:FreeRdpRegistration,runtimeRoot?:string,admit?:(signal:AbortSignal)=>Promise<boolean>){
+  const policy=Object.freeze({...registration});
+  let used=false;
+  return async(client:string,signal:AbortSignal):Promise<DisplayChild>=>{
+@@ -23,7 +23,7 @@ export function freeRdpProvider(registration:FreeRdpRegistration,runtimeRoot?:st
+      !process.env.XAUTHORITY?.startsWith('/'))throw Error('No dedicated display');
+   used=true;
+   const runtime=runtimeRoot?await verifiedRuntime(runtimeRoot):undefined;
+-  if((admit&&!await admit())||signal.aborted)throw Error('Display revoked');
++  if((admit&&!await admit(signal))||signal.aborted)throw Error('Display revoked');
+   const child=spawn(runtime?.binary??'/usr/bin/xfreerdp3',displayArguments(policy,client),{
+    stdio:[3,'ignore','ignore'],env:{...(runtime?{LD_LIBRARY_PATH:runtime.libraries}:{}),PATH:'/usr/bin:/bin',DISPLAY:policy.display,
+     XAUTHORITY:process.env.XAUTHORITY,HOME:process.env.HOME,LANG:'C.UTF-8'}
+diff --git a/src/host/desktop/job-display.ts b/src/host/desktop/job-display.ts
+index d18c466c65941a9de5e59b68a094589d180cea93..dbd4c73f3e98b3df777f0022d7fce991ffe7bb36 100644
+--- a/src/host/desktop/job-display.ts
++++ b/src/host/desktop/job-display.ts
+@@ -14,11 +14,11 @@ export type DisplayChild={active:()=>boolean;close:()=>Promise<void>};
+ type Options={
+  permit:ConsolePermit;retained:ExistingLogin;target:Target;
+  onProbe?:(reason:string)=>void;
+- // Independent observer checks the approved closure and excludes active
+- // takeover/lock/revocation. Missing/expired evidence never grants a connection.
++ // For jobs enrolled with an observer this verifies the independent exit.
++ // An existing disconnected desktop has a separately authorized admission.
+  approvedExit:(signal:AbortSignal,seat?:Seat)=>Promise<boolean>;
+  // Require the same disconnect on both preflight samples and a protected return.
+- witnessed?:boolean;
++ verifyDisconnect?:boolean;
+  // Isolated jobs also recheck their operator grant during the entire lease.
+  authority?:(signal:AbortSignal)=>Promise<boolean>;
+  start:(client:string,signal:AbortSignal)=>Promise<DisplayChild>;
+@@ -47,7 +47,7 @@ export async function prepareJobDisplay(options:Options,signal:AbortSignal):Prom
+   try{
+    const op=await runner.run({kind:'exec',environment:'windows',desktopSetup:true,
+     desktopTimeoutMs:cleanup?7500:8000,
+-    command:options.witnessed&&!cleanup&&!dispatched?transitionProbe:probe,signal:cleanup?AbortSignal.timeout(7500):signal});
++    command:options.verifyDisconnect&&!cleanup&&!dispatched?transitionProbe:probe,signal:cleanup?AbortSignal.timeout(7500):signal});
+    if(op.code!==0||op.stdout.length>2048||(cleanup?!await target.valid?.():!await valid()))throw error();
+    const row=JSON.parse(op.stdout);
+    reason='desktop_console_mismatch';
+@@ -55,14 +55,14 @@ export async function prepareJobDisplay(options:Options,signal:AbortSignal):Prom
+    if(row.Connection==='disconnected'&&row.Reason==='desktop_session_disconnected'&&
+       ['locked','unlocked'].includes(row.Lock)&&row.Console===false){
+     if(!dispatched)detached=row;
+-    if(cleanup&&options.witnessed&&row.Lock!=='locked')throw error();
++    if(cleanup&&options.verifyDisconnect&&row.Lock!=='locked')throw error();
+     reason='desktop_session_disconnected';
+     return 'detached';
+    }
+    const state=readSessionProbe(op.stdout).reason;
+    if(state!=='desktop_session_active'){reason=state;throw error();}
+    const seat=row.Console===true?'physical':row.Console===false&&row.Client===client?'managed':undefined;
+-   if(!seat||options.witnessed&&seat==='physical')throw error();
++   if(!seat||options.verifyDisconnect&&seat==='physical')throw error();
+    reason=state;
+    return seat;
+   }finally{
+diff --git a/src/host/desktop/operator-job.ts b/src/host/desktop/operator-job.ts
+index cf47fed5a9e21f7e549b7fc95839cf68f792e66c..8034ca58a365c509288eadf63cd02f915a8e0e8a 100644
+--- a/src/host/desktop/operator-job.ts
++++ b/src/host/desktop/operator-job.ts
+@@ -7,11 +7,15 @@ import {createHash,randomUUID} from 'node:crypto';
+ import {validConsolePermit} from '../../../packages/desktop-runner/console-broker.js';
+ import {displayArguments,type FreeRdpRegistration} from './freerdp-display.js';
+ import type {Binding,ExitProof,Seat} from './exit-evidence.js';
+-import {validateBinding,checkAuthority,currentProof} from './exit-evidence.js';
++import {validateRegisteredSeat,validateBinding,checkAuthority,currentProof} from './exit-evidence.js';
++import {checkResumeAuthority,matchesDisconnectedSeat,type ResumeBinding} from './resume-disconnected.js';
+ import {RunnerManager} from '../runners.js';
+ import {isDeepStrictEqual} from 'node:util';
+ 
+-export type Job=Binding & {runnerRoot:string;journalRoot:string;display:FreeRdpRegistration};
++type JobPaths={runnerRoot:string;journalRoot:string;display:FreeRdpRegistration};
++export type WitnessedJob=Binding & JobPaths;
++export type ResumeJob=ResumeBinding & JobPaths;
++export type Job=WitnessedJob|ResumeJob;
+ const invalid=()=>Error('Private job registration unavailable');
+ export async function privateDir(dir:string){
+  if(typeof dir!=='string'||!isAbsolute(dir)||dir.split('/').includes('sshme'))throw invalid();
+@@ -44,9 +48,12 @@ export async function publish(path:string,value:unknown,first=false){
+   if(first)await link(tmp,path);else await rename(tmp,path);
+  }finally{await unlink(tmp).catch(()=>{});}
+ }
+-export function binding(j:Job):Binding{
++export function binding(j:WitnessedJob):Binding{
+  return {permit:j.permit,retained:j.retained,client:j.client,registeredRecord:j.registeredRecord,job:j.job};
+ }
++export function resumeBinding(j:ResumeJob):ResumeBinding{
++ return {permit:j.permit,retained:j.retained,mode:j.mode,registeredRecord:j.registeredRecord,job:j.job};
++}
+ export function socketFor(dir:string){
+  const path=join(dir,'console.sock');
+  if(!isAbsolute(dir)||Buffer.byteLength(path)>103)throw invalid();
+@@ -55,10 +62,18 @@ export function socketFor(dir:string){
+ export async function readJob(dir:string){
+  await privateDir(dir);
+  const job:Job=await privateJson(join(dir,'job.json'));
+- if(!job||Object.keys(job).sort().join(',')!=='client,display,job,journalRoot,permit,registeredRecord,retained,runnerRoot'||
+-    !job.permit||!validConsolePermit(job.permit)||!job.display||
++ if(!job)throw invalid();
++ const expected='mode' in job
++  ?'display,job,journalRoot,mode,permit,registeredRecord,retained,runnerRoot'
++  :'client,display,job,journalRoot,permit,registeredRecord,retained,runnerRoot';
++ if(Object.keys(job).sort().join(',')!==expected||!job.permit||!validConsolePermit(job.permit)||!job.display||
+     Object.keys(job.display).sort().join(',')!=='display,domain,fingerprint,host,user')throw invalid();
+- validateBinding(binding(job));
++ if('mode' in job){
++  if(job.mode!=='resume-disconnected')throw invalid();
++  validateRegisteredSeat(job);
++ }else{
++  validateBinding(binding(job));
++ }
+  await privateDir(job.runnerRoot);
+  await privateDir(job.journalRoot);
+  if(dir===job.runnerRoot||dir===job.journalRoot||job.runnerRoot===job.journalRoot)throw invalid();
+@@ -72,13 +87,15 @@ export async function readJob(dir:string){
+ }
+ export async function authority(dir:string,job:Job){
+  const record=await privateJson(join(dir,'authorization.json'));
+- checkAuthority(record,binding(job));
++ if('mode' in job)checkResumeAuthority(record,resumeBinding(job));
++ else checkAuthority(record,binding(job));
+  if(!isDeepStrictEqual(job,await privateJson(join(dir,'job.json'))))throw invalid();
+  return record;
+ }
+ export async function approved(dir:string,job:Job,firstUse:boolean,seat?:Seat){
+  try{
+   await authority(dir,job);
++  if('mode' in job)return !!seat&&matchesDisconnectedSeat(resumeBinding(job),seat);
+   const proof:ExitProof=await privateJson(join(dir,'approved-exit.json'));
+   return currentProof(proof,binding(job),Date.now(),firstUse,seat);
+  }catch{return false;}
+diff --git a/src/host/desktop/resume-disconnected.ts b/src/host/desktop/resume-disconnected.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..87b1c7d50166475a8097592a09654d0792455f97
+--- /dev/null
++++ b/src/host/desktop/resume-disconnected.ts
+@@ -0,0 +1,21 @@
++import {isDeepStrictEqual} from 'node:util';
++import {validateRegisteredSeat,type RegisteredSeat,type Seat} from './exit-evidence.js';
++
++export type ResumeBinding=RegisteredSeat & {mode:'resume-disconnected'};
++
++export function checkResumeAuthority(value:unknown,binding:ResumeBinding){
++ validateRegisteredSeat(binding);
++ if(binding.mode!=='resume-disconnected'||!isDeepStrictEqual(value,{
++  ...binding,source:'operator',allowReconnect:true,revoked:false,takenOver:false
++ }))throw Error('Disconnected session recovery not authorized');
++}
++
++// The two live probes must see the exact seat registered for this job.
++// The age of the last disconnect is immaterial. It is never an exit proof.
++export function matchesDisconnectedSeat(binding:ResumeBinding,seat:Seat,now=Date.now()){
++ return seat.Event===24&&seat.Record===binding.registeredRecord&&
++  Number.isSafeInteger(seat.EventAt)&&seat.EventAt>0&&seat.EventAt<=now+1000&&
++  seat.Connection==='disconnected'&&seat.Ownership==='matched'&&seat.Console===false&&
++  seat.Reason==='desktop_session_disconnected'&&['locked','unlocked'].includes(seat.Lock)&&
++  seat.Login===binding.retained.login&&seat.Instance===binding.retained.instance;
++}
+diff --git a/test/desktop-exit-evidence.test.ts b/test/desktop-exit-evidence.test.ts
+index 501f8995663284793a24e18927f8272ac473f1cf..ad909350b5eb55a136feda9c20bd835090f17b37 100644
+--- a/test/desktop-exit-evidence.test.ts
++++ b/test/desktop-exit-evidence.test.ts
+@@ -141,7 +141,7 @@ it('requires a matching observation before a real IPC reservation and returns it
+  let client='',starts=0,ends=0,checks=0,revoked=false;
+  const target={purpose:'testing' as const,windows:true,revision:b.permit.revision,valid:async()=>true,match:async()=>async()=>true,
+    runner:{stateRoot:root,workdir:'',run:async()=>({code:0,stdout:JSON.stringify(client?{...active,Client:client}:detached),stderr:''})}};
+- const service=await listenJobDisplay(socket,{permit:b.permit,retained:b.retained,target,witnessed:true,journal:join(root,'lease.db'),
++ const service=await listenJobDisplay(socket,{permit:b.permit,retained:b.retained,target,verifyDisconnect:true,journal:join(root,'lease.db'),
+   report:row=>events.push(row.event),authorize:()=>true,
+   approvedExit:async(_,seat)=>{checks++;return !!seat&&currentProof(proof,b,t+1400,true,seat);},
+   authority:async()=>!revoked,
+@@ -212,7 +212,7 @@ it.each(['otherDisconnect','changedParent','userReturn','unprotectedRelease','pr
+    }
+    return {code:0,stdout:JSON.stringify(row),stderr:''};
+   }}};
+- const pending=prepareJobDisplay({...b,target,witnessed:true,authority:async()=>true,
++ const pending=prepareJobDisplay({...b,target,verifyDisconnect:true,authority:async()=>true,
+   approvedExit:async(_,seat)=>!!seat&&currentProof(proof,b,t+1400,true,seat),
+   start:async name=>{starts++;client=name;return {active:()=>!!client,close:async()=>{closed++;client='';}};}
+  },new AbortController().signal);
+diff --git a/test/desktop-resume-disconnected.test.ts b/test/desktop-resume-disconnected.test.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..0c31cafadb161fb1d246189d2e86ad757923ad04
+--- /dev/null
++++ b/test/desktop-resume-disconnected.test.ts
+@@ -0,0 +1,127 @@
++import {expect,it} from 'vitest';
++import {randomUUID} from 'node:crypto';
++import {mkdtemp,rm} from 'node:fs/promises';
++import {tmpdir} from 'node:os';
++import {join} from 'node:path';
++import {PassThrough} from 'node:stream';
++import {configuredConsole} from '../packages/desktop-runner/console-broker.js';
++import {SshWire} from '../packages/desktop-runner/ssh-wire.mjs';
++import {checkAuthority,transitionProbe,type Seat} from '../src/host/desktop/exit-evidence.js';
++import {checkResumeAuthority,matchesDisconnectedSeat,type ResumeBinding} from '../src/host/desktop/resume-disconnected.js';
++import {listenJobDisplay,prepareJobDisplay} from '../src/host/desktop/job-display.js';
++
++function fixture(){
++ const now=Date.now();
++ const binding:ResumeBinding={
++  mode:'resume-disconnected',job:'a'.repeat(32),registeredRecord:85,
++  permit:{scope:'work',task:'case',generation:'g',identity:'fixture',revision:'b'.repeat(64),expiresAt:now+120000},
++  retained:{login:'1'.repeat(64),instance:'2'.repeat(64)}
++ };
++ const access={...binding,source:'operator',allowReconnect:true,revoked:false,takenOver:false};
++ const detached:Seat={
++  Login:binding.retained.login,Instance:binding.retained.instance,Ownership:'matched',Connection:'disconnected',
++  Lock:'locked',Console:false,Client:'',Reason:'desktop_session_disconnected',
++  Event:24,Record:85,Previous:76,EventAt:now-86400000
++ };
++ return {now,binding,access,detached};
++}
++
++it('requires a scoped recovery authorization and keeps the original witness contract independent',()=>{
++ const {binding,access,detached}=fixture();
++ expect(()=>checkResumeAuthority(access,binding)).not.toThrow();
++ for(const patch of [{source:'agent'},{revoked:true},{takenOver:true},{allowReconnect:false},
++  {registeredRecord:86},{job:'c'.repeat(32)},{permit:{...binding.permit,task:'other'}},
++  {retained:{...binding.retained,instance:'3'.repeat(64)}},{mode:'witnessed-exit'}]){
++  expect(()=>checkResumeAuthority({...access,...patch},binding)).toThrow();
++ }
++ const witness={...binding,client:'DESK1'};
++ expect(()=>checkAuthority(access,witness)).toThrow();
++ const {mode,...record}=binding;
++ expect(()=>checkResumeAuthority({...record,client:'DESK1',source:'operator',
++  allowReconnect:true,complete:true,revoked:false,userLocked:false,takenOver:false},binding)).toThrow();
++ expect(matchesDisconnectedSeat(binding,detached)).toBe(true);
++});
++
++it.each([
++ {Record:86},{Event:23},{Connection:'active'},{Console:true},{Lock:'unknown'},
++ {Ownership:'vacant'},{Instance:'4'.repeat(64)},{Login:'5'.repeat(64)},{EventAt:0},
++ {Reason:'desktop_session_unknown'}
++])('rejects changed or unknown sessions at the last detached sample %j',async patch=>{
++ const {binding,detached,access}=fixture();
++ let starts=0,checks=0;
++ const target={
++  purpose:'testing' as const,windows:true,revision:binding.permit.revision,valid:async()=>true,
++  match:async()=>async()=>true,runner:{stateRoot:'',workdir:'',run:async(op:any)=>{
++   expect(op.command).toBe(transitionProbe);
++   return {code:0,stdout:JSON.stringify(++checks===1?detached:{...detached,...patch}),stderr:''};
++  }}
++ };
++ const admitted=prepareJobDisplay({
++  ...binding,target,verifyDisconnect:true,authority:async()=>true,
++  approvedExit:async(_,seat)=>{
++   checkResumeAuthority(access,binding);
++   return !!seat&&matchesDisconnectedSeat(binding,seat);
++  },
++  start:async()=>{starts++;throw Error('Must not connect');}
++ },new AbortController().signal);
++ await expect(admitted).rejects.toThrow();
++ expect([checks,starts]).toEqual([2,0]);
++});
++
++it('uses the configured IPC broker for detached recovery and releases the original reservation on revoke',async()=>{
++ const root=await mkdtemp(join(tmpdir(),'detached-display-'));
++ const socket=process.platform==='win32'?'\\\\.\\pipe\\'+randomUUID():join(root,'ipc');
++ const {binding,access,detached}=fixture();
++ const {permit,retained}=binding;
++ let launches=0,stops=0,admissions=0,recheck=false,client='';
++ let policy:unknown=access;
++ function authorized(){
++  try{checkResumeAuthority(policy,binding);return true;}catch{return false;}
++ }
++ const target={purpose:'testing' as const,windows:true,revision:permit.revision,valid:async()=>true,
++  match:async()=>async()=>true,runner:{stateRoot:root,workdir:'',run:async(op:any)=>{
++   if(stops){recheck=true;expect(op.command).not.toBe(transitionProbe);}
++   const current=client?{...detached,Lock:'unlocked',Connection:'active',Reason:'desktop_session_active',
++    Display:'unknown',Client:client,Event:25,Record:86}:detached;
++   return {code:0,stdout:JSON.stringify(current),stderr:''};
++  }}};
++ const service=await listenJobDisplay(socket,{
++  permit,retained,target,verifyDisconnect:true,journal:join(root,'lease.sqlite'),authorize:()=>true,
++  authority:async()=>authorized(),
++  approvedExit:async(_,seat)=>{admissions++;return !!seat&&authorized()&&matchesDisconnectedSeat(binding,seat);},
++  start:async(name)=>{
++   launches++;client=name;
++   return {active:()=>!!client,close:async()=>{stops++;client='';}};
++  }
++ });
++ const config=JSON.stringify({...permit,retained,display:'managed'});
++ const make=()=>configuredConsole(config,socket,{requestRoot:root})!;
++ const holder={scope:permit.scope,task:permit.task,generation:permit.generation,engine:'codex' as const,
++  registry:true,current:async()=>true};
++ try{
++  const broker=make();
++  const wire=await broker.recover(holder,target,()=>true,
++   async()=>new SshWire(new PassThrough(),new PassThrough(),'host'),
++   retained);
++  try{
++   expect(await broker.inputAllowed(wire)).toBe(true);
++   policy={...access,revoked:true};
++   expect(await broker.inputAllowed(wire)).toBe(false);
++   await expect.poll(()=>make().reconcile(holder)).toBe('released');
++   expect([admissions,launches,stops,recheck]).toEqual([2,1,1,true]);
++  }finally{wire.terminate();}
++ }finally{
++  await new Promise<void>(resolve=>service.close(()=>resolve()));
++  await rm(root,{recursive:true,force:true});
++ }
++});
++
++it('checks authority before any probe to a detached session',async()=>{
++ const {binding}=fixture();
++ let probes=0;
++ const target={purpose:'testing' as const,windows:true,revision:binding.permit.revision,valid:async()=>true,
++  match:async()=>async()=>true,runner:{stateRoot:'',workdir:'',run:async()=>{probes++;throw Error();}}};
++ await expect(prepareJobDisplay({...binding,target,verifyDisconnect:true,authority:async()=>false,
++  approvedExit:async()=>true,start:async()=>{throw Error('Must not connect');}},new AbortController().signal)).rejects.toThrow();
++ expect(probes).toBe(0);
++});

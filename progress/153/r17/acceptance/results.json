@@ -1,0 +1,637 @@
+{
+  "target": "153",
+  "date": "2026-12-20",
+  "kind": "candidate-windows-verification",
+  "candidate": {
+    "serverBase": "a20f055",
+    "device": "fdaa936",
+    "desktopAssistant": "0.5.6",
+    "liveBuild": "resume",
+    "regressionBuild": "resume-r2"
+  },
+  "results": {
+    "device": {
+      "passed": 102,
+      "failed": 0,
+      "skipped": 0
+    },
+    "windowsSuite": {
+      "scope": "windows_regression",
+      "status": "FAIL",
+      "passed": 428,
+      "failed": 34,
+      "skipped": 0,
+      "missing": [],
+      "hashes": [
+        "69c546f040ecac22086496adb2447bf77d76b77b629ba7a5991d1100454e5b3d",
+        "4dc89ddc67eb52c94bc51f6602268ebb700b10718633d2b5f3b1c7e03118ec9a"
+      ],
+      "files": 42,
+      "suiteExitCode": 2,
+      "rawOriginal": "ba977097db7c38912b48bed236894e1c6a330418076dfe687ad0c78c9fc1dd12",
+      "total": 462,
+      "firstPassErrors": [
+        {
+          "name": "desktop-core.test.ts",
+          "passed": 1,
+          "failed": 32,
+          "example": "Error: Kernel lease authority directory is unsafe"
+        },
+        {
+          "name": "desktop-pi-continuity.test.ts",
+          "passed": 4,
+          "failed": 2,
+          "example": "Error: Pi Handoff cancelled (EPERM: fsync)"
+        }
+      ],
+      "suites": [
+        {
+          "file": "codex-registry-approval.test.ts",
+          "passed": 8,
+          "failed": 0,
+          "skipped": 0,
+          "suiteFailed": false,
+          "empty": false
+        },
+        {
+          "file": "desktop-admission.test.ts",
+          "passed": 5,
+          "failed": 0,
+          "skipped": 0,
+          "suiteFailed": false,
+          "empty": false
+        },
+        {
+          "file": "desktop-baseline.test.ts",
+          "passed": 1,
+          "failed": 0,
+          "skipped": 0,
+          "suiteFailed": false,
+          "empty": false
+        },
+        {
+          "file": "desktop-bundle-receipts.test.ts",
+          "passed": 2,
+          "failed": 0,
+          "skipped": 0,
+          "suiteFailed": false,
+          "empty": false
+        },
+        {
+          "file": "desktop-candidate.test.ts",
+          "passed": 4,
+          "failed": 0,
+          "skipped": 0,
+          "suiteFailed": false,
+          "empty": false
+        },
+        {
+          "file": "desktop-client-continuity.test.ts",
+          "passed": 2,
+          "failed": 0,
+          "skipped": 0,
+          "suiteFailed": false,
+          "empty": false
+        },
+        {
+          "file": "desktop-client-pi.test.ts",
+          "passed": 1,
+          "failed": 0,
+          "skipped": 0,
+          "suiteFailed": false,
+          "empty": false
+        },
+        {
+          "file": "desktop-components.test.ts",
+          "passed": 2,
+          "failed": 0,
+          "skipped": 0,
+          "suiteFailed": false,
+          "empty": false
+        },
+        {
+          "file": "desktop-connections.test.ts",
+          "passed": 6,
+          "failed": 0,
+          "skipped": 0,
+          "suiteFailed": false,
+          "empty": false
+        },
+        {
+          "file": "desktop-console-rdp.test.ts",
+          "passed": 18,
+          "failed": 0,
+          "skipped": 0,
+          "suiteFailed": false,
+          "empty": false
+        },
+        {
+          "file": "desktop-console-recovery.test.ts",
+          "passed": 13,
+          "failed": 0,
+          "skipped": 0,
+          "suiteFailed": false,
+          "empty": false
+        },
+        {
+          "file": "desktop-console-restart.test.ts",
+          "passed": 10,
+          "failed": 0,
+          "skipped": 0,
+          "suiteFailed": false,
+          "empty": false
+        },
+        {
+          "file": "desktop-console-service.test.ts",
+          "passed": 7,
+          "failed": 0,
+          "skipped": 0,
+          "suiteFailed": false,
+          "empty": false
+        },
+        {
+          "file": "desktop-console.test.ts",
+          "passed": 15,
+          "failed": 0,
+          "skipped": 0,
+          "suiteFailed": false,
+          "empty": false
+        },
+        {
+          "file": "desktop-core.test.ts",
+          "passed": 1,
+          "failed": 32,
+          "skipped": 0,
+          "suiteFailed": true,
+          "empty": false
+        },
+        {
+          "file": "desktop-delivery.test.ts",
+          "passed": 8,
+          "failed": 0,
+          "skipped": 0,
+          "suiteFailed": false,
+          "empty": false
+        },
+        {
+          "file": "desktop-diagnostics.test.ts",
+          "passed": 4,
+          "failed": 0,
+          "skipped": 0,
+          "suiteFailed": false,
+          "empty": false
+        },
+        {
+          "file": "desktop-exit-evidence.test.ts",
+          "passed": 40,
+          "failed": 0,
+          "skipped": 0,
+          "suiteFailed": false,
+          "empty": false
+        },
+        {
+          "file": "desktop-handoff.test.ts",
+          "passed": 5,
+          "failed": 0,
+          "skipped": 0,
+          "suiteFailed": false,
+          "empty": false
+        },
+        {
+          "file": "desktop-hcu.test.ts",
+          "passed": 1,
+          "failed": 0,
+          "skipped": 0,
+          "suiteFailed": false,
+          "empty": false
+        },
+        {
+          "file": "desktop-job-display.test.ts",
+          "passed": 6,
+          "failed": 0,
+          "skipped": 0,
+          "suiteFailed": false,
+          "empty": false
+        },
+        {
+          "file": "desktop-notepad.test.ts",
+          "passed": 3,
+          "failed": 0,
+          "skipped": 0,
+          "suiteFailed": false,
+          "empty": false
+        },
+        {
+          "file": "desktop-offline-assets.test.ts",
+          "passed": 1,
+          "failed": 0,
+          "skipped": 0,
+          "suiteFailed": false,
+          "empty": false
+        },
+        {
+          "file": "desktop-pi-continuity.test.ts",
+          "passed": 4,
+          "failed": 2,
+          "skipped": 0,
+          "suiteFailed": true,
+          "empty": false
+        },
+        {
+          "file": "desktop-realtime.test.ts",
+          "passed": 2,
+          "failed": 0,
+          "skipped": 0,
+          "suiteFailed": false,
+          "empty": false
+        },
+        {
+          "file": "desktop-receipt-fence.test.ts",
+          "passed": 18,
+          "failed": 0,
+          "skipped": 0,
+          "suiteFailed": false,
+          "empty": false
+        },
+        {
+          "file": "desktop-resume-disconnected.test.ts",
+          "passed": 16,
+          "failed": 0,
+          "skipped": 0,
+          "suiteFailed": false,
+          "empty": false
+        },
+        {
+          "file": "desktop-retained.test.ts",
+          "passed": 25,
+          "failed": 0,
+          "skipped": 0,
+          "suiteFailed": false,
+          "empty": false
+        },
+        {
+          "file": "desktop-route.test.ts",
+          "passed": 10,
+          "failed": 0,
+          "skipped": 0,
+          "suiteFailed": false,
+          "empty": false
+        },
+        {
+          "file": "desktop-runner-history.test.ts",
+          "passed": 4,
+          "failed": 0,
+          "skipped": 0,
+          "suiteFailed": false,
+          "empty": false
+        },
+        {
+          "file": "desktop-runner-http.test.ts",
+          "passed": 2,
+          "failed": 0,
+          "skipped": 0,
+          "suiteFailed": false,
+          "empty": false
+        },
+        {
+          "file": "desktop-runner-ui.test.ts",
+          "passed": 15,
+          "failed": 0,
+          "skipped": 0,
+          "suiteFailed": false,
+          "empty": false
+        },
+        {
+          "file": "desktop-score.test.ts",
+          "passed": 6,
+          "failed": 0,
+          "skipped": 0,
+          "suiteFailed": false,
+          "empty": false
+        },
+        {
+          "file": "desktop-shell.test.ts",
+          "passed": 2,
+          "failed": 0,
+          "skipped": 0,
+          "suiteFailed": false,
+          "empty": false
+        },
+        {
+          "file": "desktop-ssh-windows.test.ts",
+          "passed": 2,
+          "failed": 0,
+          "skipped": 0,
+          "suiteFailed": false,
+          "empty": false
+        },
+        {
+          "file": "desktop-switch.test.ts",
+          "passed": 23,
+          "failed": 0,
+          "skipped": 0,
+          "suiteFailed": false,
+          "empty": false
+        },
+        {
+          "file": "desktop-trial.test.ts",
+          "passed": 3,
+          "failed": 0,
+          "skipped": 0,
+          "suiteFailed": false,
+          "empty": false
+        },
+        {
+          "file": "desktop-verdict.test.ts",
+          "passed": 13,
+          "failed": 0,
+          "skipped": 0,
+          "suiteFailed": false,
+          "empty": false
+        },
+        {
+          "file": "desktop-windows-observation.test.ts",
+          "passed": 2,
+          "failed": 0,
+          "skipped": 0,
+          "suiteFailed": false,
+          "empty": false
+        },
+        {
+          "file": "desktop-writer.test.ts",
+          "passed": 13,
+          "failed": 0,
+          "skipped": 0,
+          "suiteFailed": false,
+          "empty": false
+        },
+        {
+          "file": "desktop-rollback.test.ts",
+          "passed": 14,
+          "failed": 0,
+          "skipped": 0,
+          "suiteFailed": false,
+          "empty": false
+        },
+        {
+          "file": "desktop-ssh.test.ts",
+          "passed": 91,
+          "failed": 0,
+          "skipped": 0,
+          "suiteFailed": false,
+          "empty": false
+        }
+      ]
+    },
+    "priority": {
+      "numTotalTests": 279,
+      "numPassedTests": 279,
+      "numFailedTests": 0,
+      "numPendingTests": 0,
+      "numFailedTestSuites": 0
+    },
+    "separateDiagnostics": [
+      {
+        "scope": "route-portable-id",
+        "total": 2,
+        "passed": 2,
+        "failed": 0,
+        "skipped": 0,
+        "hash": "de9954b661346f05d5a2e661ee3e591cdcfee1110b00c386b3d4a013418e9739"
+      },
+      {
+        "scope": "pi-0.2.0-experimental.9",
+        "total": 6,
+        "passed": 6,
+        "failed": 0,
+        "skipped": 0,
+        "hash": "29b15326bdfc6cecbdbdc0153cd6c97254d8d44f7c2c6872e12d51b368829ab7"
+      },
+      {
+        "scope": "core-existing-tasks-portable-id",
+        "total": 33,
+        "passed": 33,
+        "failed": 0,
+        "skipped": 0,
+        "hash": "29bacab7d3d5036312b052172f011b3037ae1f2e7d42b60d2888723daa98cc27"
+      }
+    ],
+    "isolatedReport": {
+      "numTotalTests": 1,
+      "numPassedTests": 1,
+      "numFailedTests": 0
+    },
+    "checkProfile": {
+      "passed": 2,
+      "failed": 0,
+      "skipped": 0
+    },
+    "typescriptExit": 0,
+    "serverBuildExit": 0,
+    "lintExit": 0,
+    "runtimeImports": {
+      "files": 29,
+      "imports": 24,
+      "operatorEntries": 5
+    },
+    "commandAndFile": {
+      "receiver": "candidate registry",
+      "operationAndTracePairs": 5,
+      "readbackBytes": 141,
+      "verifiedAssistantFiles": 60,
+      "closed": true
+    },
+    "service": {
+      "liveJob": {
+        "state": "RECOVERED_HELD_RETURNED",
+        "requestMatches": true,
+        "rdpStarts": 1,
+        "explicitStop": true,
+        "serviceActivity": [
+          {
+            "service": true,
+            "event": "healthy",
+            "durationMs": 15249,
+            "cpuMicros": 343550,
+            "memoryBytes": 72880128,
+            "ipcBytes": 515,
+            "jobRef": "f5cd6aa95ba62f2a800aef71",
+            "mode": "resume-disconnected",
+            "checks": 4,
+            "latest": "desktop_session_active",
+            "attempted": true,
+            "starts": 1,
+            "managedRdpBytes": null,
+            "at": 1797783848907
+          },
+          {
+            "service": true,
+            "event": "healthy",
+            "durationMs": 21510,
+            "cpuMicros": 417512,
+            "memoryBytes": 74354688,
+            "ipcBytes": 935,
+            "jobRef": "f5cd6aa95ba62f2a800aef71",
+            "mode": "resume-disconnected",
+            "checks": 5,
+            "latest": "desktop_session_active",
+            "attempted": true,
+            "starts": 1,
+            "managedRdpBytes": null,
+            "at": 1797783855168
+          },
+          {
+            "service": true,
+            "event": "stopped",
+            "durationMs": 26527,
+            "cpuMicros": 462271,
+            "memoryBytes": 74518528,
+            "ipcBytes": 1280,
+            "jobRef": "f5cd6aa95ba62f2a800aef71",
+            "mode": "resume-disconnected",
+            "checks": 5,
+            "latest": "desktop_session_active",
+            "attempted": true,
+            "starts": 1,
+            "managedRdpBytes": null,
+            "at": 1797783860185
+          },
+          {
+            "service": true,
+            "event": "released",
+            "durationMs": 29231,
+            "cpuMicros": 487442,
+            "memoryBytes": 74682368,
+            "ipcBytes": 1280,
+            "jobRef": "f5cd6aa95ba62f2a800aef71",
+            "mode": "resume-disconnected",
+            "checks": 6,
+            "latest": "desktop_session_disconnected",
+            "attempted": true,
+            "starts": 1,
+            "managedRdpBytes": null,
+            "at": 1797783862889
+          }
+        ],
+        "held": {
+          "step": "hold",
+          "state": "active-unlocked",
+          "event": 25,
+          "sameLogin": true,
+          "sameExplorer": true,
+          "managedClient": true,
+          "at": "2026-12-20T16:24:20.179Z"
+        },
+        "ret": {
+          "step": "release",
+          "state": "disconnected-locked",
+          "event": 24,
+          "sameLogin": true,
+          "sameExplorer": true,
+          "receipt": {
+            "jobRef": "f5cd6aa95ba62f2a800aef71",
+            "state": "returned",
+            "requestRef": "1d77720669c086b81e9da6ad"
+          },
+          "durationMs": 15135,
+          "at": "2026-12-20T16:24:26.122Z"
+        },
+        "protectionRestored": true,
+        "usedCandidateIPC": true,
+        "assistantInputCount": 0,
+        "managedRdpBytes": null
+      },
+      "followup": {
+        "state": "UNKNOWN",
+        "rdpStarts": 1,
+        "requestReplayed": false,
+        "reason": "desktop_console_mismatch",
+        "independentWindowsState": {
+          "connection": "disconnected",
+          "lock": "locked",
+          "matched": "matched",
+          "console": false,
+          "event": 24,
+          "sameLogin": true,
+          "sameExplorer": true,
+          "sameRecord": false,
+          "eventsSince": [
+            {
+              "Event": 24,
+              "Time": "2026-12-20T16:27:22.0386402Z"
+            },
+            {
+              "Event": 25,
+              "Time": "2026-12-20T16:27:20.6936546Z"
+            }
+          ],
+          "beforeRecordPrevious": false
+        }
+      },
+      "closeout": {
+        "windows": {
+          "connection": "disconnected",
+          "lock": "locked",
+          "ownership": "matched",
+          "event": 24
+        },
+        "temporarySocketsPresent": false,
+        "temporaryCredentialFilesPresent": false,
+        "windowsAfterRepositoryCheck": {
+          "connection": "disconnected",
+          "lock": "locked",
+          "event": 24,
+          "ownership": "matched"
+        }
+      },
+      "receiptRecheck": [
+        {
+          "jobRef": "f5cd6aa95ba62f2a800aef71",
+          "state": "returned",
+          "requestRef": "1d77720669c086b81e9da6ad"
+        },
+        {
+          "jobRef": "e05ca2392158043c12a1cf63",
+          "state": "unknown",
+          "requestRef": "8e68404485acc3c5ae3c36f6",
+          "recordedPhase": "lost"
+        }
+      ]
+    },
+    "formal": {
+      "G1": "NOT_RUN",
+      "step18": "NOT_RUN",
+      "step19": "NOT_RUN",
+      "reason": "Coffee Desktop inspect endpoint unavailable in current runner context; no independent human exit for a G1 sample",
+      "paidModelCalls": 0
+    },
+    "integrity": {
+      "windowsStagingSha": "a864fd7471ee2383f70c1529e820f6a0b91d318ed67f68033b3fdb542044bb00",
+      "windowsStageFilesCompared": 1260,
+      "windowsCompileZipSha": "d9fb8c77b3ea041ce640cfe5c1409bf59a8a5e232e7c579397360b25ce577d33",
+      "targetedStagingSha": "f296d604f78fbf52249ebad46ae5ed48149cb967db9dcc2d7a1e6546520ad072",
+      "operatorSha": "a4a2121b5ea9a25e07750e767edbb4314ef1c19dc024afdd58bd331b96df7816",
+      "operatorJsArchiveSha": "20311d511a81681571a26e1e0e54973ad650587e574077129347f8fc3ccec5d3",
+      "patchSha": "587e981532fa9b9480dbb9c4a04c6996a3b1f5568d4f5c4976e0e0650d506a86",
+      "sourceIncrementSha": "935ae42c248c5a85c14edc00a76bf0e87532388690e209311411f21fd281801d"
+    },
+    "repositoryCheck": {
+      "checkExitCode": 1,
+      "logHash": "ae92fc163ed564ff398292079f93f66e9151bdd567544906edc41e04c75bf0e2",
+      "files": {
+        "failed": 151,
+        "passed": 157,
+        "skipped": 46,
+        "total": 354
+      },
+      "tests": {
+        "failed": 682,
+        "passed": 1471,
+        "skipped": 144,
+        "total": 2297
+      },
+      "browserStage": "NOT_REACHED",
+      "command": "npm.cmd run check -- --without-mishu"
+    }
+  }
+}

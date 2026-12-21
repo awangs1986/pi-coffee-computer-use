@@ -1,0 +1,208 @@
+{
+  "at": "2026-12-20T20:00:18.748Z",
+  "os": "win32",
+  "kind": "isolated-components",
+  "node": "v22.23.5",
+  "realGui": false,
+  "discovery": {
+    "current": {
+      "queries": [
+        {
+          "q": "remote GUI screenshot",
+          "desktop": []
+        },
+        {
+          "q": "view remote screen",
+          "desktop": []
+        },
+        {
+          "q": "take screenshot",
+          "desktop": []
+        },
+        {
+          "q": "查看远端屏幕",
+          "desktop": []
+        },
+        {
+          "q": "list remote machines",
+          "desktop": []
+        },
+        {
+          "q": "read remote window",
+          "desktop": [
+            "desktop.inspect"
+          ]
+        },
+        {
+          "q": "desktop.inspect",
+          "desktop": [
+            "desktop.inspect"
+          ]
+        }
+      ],
+      "runVisible": {
+        "observe": false,
+        "desktop-control": true
+      }
+    },
+    "aliasExperiment": {
+      "queries": [
+        {
+          "q": "remote GUI screenshot",
+          "desktop": [
+            "desktop.inspect"
+          ]
+        },
+        {
+          "q": "view remote screen",
+          "desktop": [
+            "desktop.inspect"
+          ]
+        },
+        {
+          "q": "take screenshot",
+          "desktop": [
+            "desktop.inspect"
+          ]
+        },
+        {
+          "q": "查看远端屏幕",
+          "desktop": [
+            "desktop.inspect"
+          ]
+        },
+        {
+          "q": "list remote machines",
+          "desktop": []
+        },
+        {
+          "q": "read remote window",
+          "desktop": [
+            "desktop.inspect"
+          ]
+        },
+        {
+          "q": "desktop.inspect",
+          "desktop": [
+            "desktop.inspect"
+          ]
+        }
+      ],
+      "runVisible": {
+        "observe": false,
+        "desktop-control": true
+      }
+    },
+    "genericToolHints": [
+      {
+        "name": "search",
+        "readOnlyHint": true
+      },
+      {
+        "name": "call",
+        "readOnlyHint": null
+      }
+    ]
+  },
+  "background": {
+    "stableWithCheck": {
+      "device": {
+        "status": "verified",
+        "sentThrough": 1,
+        "verifiedThrough": 2
+      },
+      "host": {
+        "status": "verified",
+        "verifiedThrough": 2
+      },
+      "count": 1,
+      "value": 49
+    },
+    "newInputSameForeground": {
+      "device": {
+        "status": "refused",
+        "reason": "control_lost",
+        "sentThrough": 0,
+        "verifiedThrough": 0
+      },
+      "host": {
+        "status": "refused",
+        "verifiedThrough": 0
+      },
+      "count": 0,
+      "value": 50
+    },
+    "changedForeground": {
+      "device": {
+        "status": "refused",
+        "reason": "control_lost",
+        "sentThrough": 0,
+        "verifiedThrough": 0
+      },
+      "host": {
+        "status": "refused",
+        "verifiedThrough": 0
+      },
+      "count": 0,
+      "value": 50
+    },
+    "stableNoCheck": {
+      "device": {
+        "status": "delivered",
+        "sentThrough": 1,
+        "verifiedThrough": 0
+      },
+      "host": {
+        "status": "effect_unknown",
+        "verifiedThrough": 0
+      },
+      "count": 1,
+      "value": 49
+    }
+  },
+  "focus": {
+    "permitted1499ms": "control_lost",
+    "permitted1500ms": "allowed",
+    "disallowed2000ms": "control_lost"
+  },
+  "cold": {
+    "view": {
+      "status": "refused",
+      "reason": "window_not_found",
+      "launchRef": false,
+      "launchCommand": false
+    },
+    "controlNoForeground": {
+      "status": "refused",
+      "reason": "window_not_found",
+      "launchRef": false,
+      "launchCommand": false
+    },
+    "controlAndForeground": {
+      "status": "observed",
+      "reason": "app_not_running",
+      "launchRef": true,
+      "launchCommand": true
+    }
+  },
+  "document": {
+    "nativeTypeAcceptsLF": false,
+    "semanticSet": {
+      "status": "verified",
+      "sentThrough": 1,
+      "verifiedThrough": 1
+    },
+    "twoLines": true,
+    "edits": 1,
+    "documentMenu": false,
+    "withoutDocumentObserver": {
+      "status": "refused",
+      "reason": "not_actionable"
+    },
+    "deliveredWithoutSaveProof": {
+      "status": "effect_unknown",
+      "verifiedThrough": 0,
+      "progress": "save_requested"
+    }
+  }
+}

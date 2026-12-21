@@ -1,0 +1,112 @@
+{
+  "purpose": "R17_B_isolated_route_only",
+  "controller": "123",
+  "sample": "153",
+  "run": "f9b9cd9ca399e829",
+  "from": "2026-12-20T13:38:29.778Z",
+  "to": "2026-12-20T13:38:38.742Z",
+  "formalBatch": false,
+  "admission": "BLOCKED",
+  "businessTrial": "NOT_RUN",
+  "tools": [
+    "search",
+    "call"
+  ],
+  "target": {
+    "alias": "153",
+    "purpose": "testing",
+    "unique": true
+  },
+  "requests": [
+    {
+      "request": 4,
+      "method": "runner.inspect",
+      "provider": "host",
+      "http": 200,
+      "clientOp": "85d103919f65c332",
+      "receiverOp": "85d103919f65c332",
+      "trace": "c73c93f481676d14",
+      "status": "unverified"
+    },
+    {
+      "request": 6,
+      "method": "desktop.status",
+      "provider": "desktop-runner",
+      "http": 200,
+      "clientOp": "07d1938df016e8fc",
+      "receiverOp": "07d1938df016e8fc",
+      "trace": "89e42319ef59d93b",
+      "status": "unverified"
+    },
+    {
+      "request": 8,
+      "method": "runner.exec",
+      "provider": "runner",
+      "http": 200,
+      "clientOp": "f617b54ff9c2f9ae",
+      "receiverOp": "f617b54ff9c2f9ae",
+      "trace": "1e7acc666a0721b9",
+      "status": "verified"
+    },
+    {
+      "request": 10,
+      "method": "runner.transfer",
+      "provider": "runner",
+      "http": 200,
+      "clientOp": "e39aa4496b02bdde",
+      "receiverOp": "e39aa4496b02bdde",
+      "trace": "fb04ea802e9e2091",
+      "status": "verified"
+    },
+    {
+      "request": 12,
+      "method": "runner.exec",
+      "provider": "runner",
+      "http": 200,
+      "clientOp": "3531e65140b5f601",
+      "receiverOp": "3531e65140b5f601",
+      "trace": "073e0212416e5640",
+      "status": "verified"
+    }
+  ],
+  "windowsFile": {
+    "source": "Windows",
+    "bytes": 141,
+    "sha256": "52782e56e9f243460849b22a73465b2826a3540b555067e376ff40726084460a",
+    "challengeMatches": true,
+    "utc": "2026-12-20T13:38:33.2946493Z"
+  },
+  "diskOnly": {
+    "version": "0.5.6",
+    "verifiedFiles": 60,
+    "manifest": "1f133759c67548c39f290bee654337f5778151b77e5e4f51dfa9a0c520590395",
+    "bundle": "7347fa85eeab92c732820fd63ff0f4acf2cb2345514c72a8e594ebbee721c026"
+  },
+  "windowsSeat": {
+    "Reason": "desktop_session_disconnected",
+    "Connection": "disconnected",
+    "Lock": "locked",
+    "Display": "unknown",
+    "Ownership": "matched",
+    "Console": false
+  },
+  "desktop": {
+    "state": "unverified",
+    "access": "none",
+    "phase": "selection",
+    "targetMatches": true,
+    "guiVerified": false
+  },
+  "scope": {
+    "receiver": "standalone candidate ToolSessions with status-only desktop provider",
+    "scheduler": "non-model job",
+    "codexThreadToolInventory": "not_observed",
+    "assistantHandshake": "not_run",
+    "legacyCallCount": "unknown",
+    "rdpStarted": false,
+    "guiRequested": false,
+    "controlGranted": false,
+    "exitEvidence": "not_observed",
+    "temporaryBindingReleased": true
+  }
+}

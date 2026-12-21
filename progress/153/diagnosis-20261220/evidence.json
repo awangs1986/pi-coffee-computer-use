@@ -1,0 +1,2884 @@
+{
+  "schema": 1,
+  "date": "2026-12-20",
+  "timestamps": "UTC",
+  "purpose": "153 development diagnostics only",
+  "formalPairs": 0,
+  "newModelPrompts": 1,
+  "code": {
+    "server": "a20f055 + R2 + R3 + R4",
+    "device": "fdaa936",
+    "asset": "0.5.6",
+    "processVersionHandshake": false,
+    "windows": "10.0.19045",
+    "host": "123",
+    "desktop": "153",
+    "defaultTargetUsed": false,
+    "mishu": false,
+    "testedFileSha256": {
+      "dist.tar": "2413b3fee6a3f7fd9b5d3974f93ee1875e412775f78d94f2a3e25fdf63fcf019",
+      "hub/dist/packages/desktop-runner/coffee-056.zip": "7347fa85eeab92c732820fd63ff0f4acf2cb2345514c72a8e594ebbee721c026",
+      "hub/dist/src/desktop-register.js": "740e8f611e485b6fa79d296e9c9d28af7a7e9996ce08b87baf03c3453143a8d1",
+      "hub/dist/src/desktop-supervise.js": "e27ab2cee4da7157fc210e9ab832501ef924266b5617d217e8be6efade1601d5",
+      "hub/dist/src/host/tool-registry/desktop.js": "ea55eb5a394fe62d6aeaaa03458fe9650a1bb140ad5b7bc76bd31aac21714e92",
+      "hub/dist/src/host/tool-registry/registry.js": "5d1439fc587a42cacbe7ba09083ebc2e840768fca5564cb7c4083c070cc2c164",
+      "hub/dist/src/host/codex/coffee-approvals.js": "79223c1bf2111095fa773eead40c32246e9a43704dd47f39869f649e8a5b94c6",
+      "hub/dist/packages/desktop-runner/operations.js": "4ff78dee3205efe12ac8e3c372f31aae11a3a2f05274223cf482f48c84bb757c",
+      "device-modules.tar": "0d7fe5ebed64b54d92e1b589f89acbf3ea851c4b7b763baf9413f7b14c06fe1e"
+    },
+    "sampleSourceSha256": {
+      "CoffeeLab.cs": "81d1d2a37c20ce8a10889c394be908f19699b713541738f792d53a589c7d6749",
+      "FrameLab.cs": "a1ccec51777be3a7525ccd6b9dcab61664e96026c36b47ea2674a4e370709c19",
+      "ReadCrop.cs": "96c119d428bc4f0c3f53e3b9385f9a3e75d5ddad7026b8f4996a97dfc046ad68",
+      "isolated-boundaries.mjs": "99739e4079bef3f6dc85f9e3a61b71868f971f42cac63f148135a7a6bc20f77b"
+    },
+    "sampleExecutableSha256": {
+      "CoffeeLab.exe": "e8cfc19daf745bd11b8aa209ac8b3e28ff3c4a94218defa020cb3f709702165a",
+      "FrameLab2.exe": "62e3b165cef30b73000b43d3b56fe3a37d6b6954268df7d33b5bf365680a759d",
+      "ReadCrop2.exe": "955f2ca1d504e1db57b9045c41965f202f6214c7e3257008b7b8dbfdab813e3b"
+    }
+  },
+  "evidenceTypes": {
+    "model": "isolated Web /ws, Host, Codex, real approval, no GUI call",
+    "assistant": "read-only MCP to Windows via scoped ToolSessions, content and control admission",
+    "visual": "separate read-only MCP, new sample and Windows byte checks",
+    "components": "Windows Node, disconnected driver and journals, no OS input",
+    "setup": "recorded diagnostic setup problems only"
+  },
+  "idNotes": "op is the Registry operation ID hash. trace is the trace ID hash. window, sample, task and marker references are truncated digests. They are not device actions. No real desktop.run was sent.",
+  "sampleEventColumns": [
+    "phase",
+    "elapsedMs",
+    "eastClicks",
+    "westClicks",
+    "eastValue",
+    "westValue",
+    "westWasForegroundAtArm",
+    "westAtClick",
+    "eastAtClick",
+    "westIsForeground",
+    "foregroundChanges",
+    "pointerChanges"
+  ],
+  "layoutColumns": [
+    "areaOrRenderer",
+    "x",
+    "y",
+    "width",
+    "height",
+    "windowWidth",
+    "windowHeight",
+    "monitors"
+  ],
+  "runs": [
+    {
+      "name": "fixtureSetup",
+      "note": "ready-file path expansion error, excluded from content checks",
+      "jobRef": "8cf531730a56dc5acf4d62bd",
+      "taskRef": "2180a5b10293",
+      "events": [
+        {
+          "at": "2026-12-20T19:51:07.040Z",
+          "step": "registered",
+          "mode": "resume-disconnected",
+          "work": false,
+          "event": 24,
+          "locked": true,
+          "jobAccess": false
+        },
+        {
+          "at": "2026-12-20T19:51:07.588Z",
+          "step": "binding",
+          "only153": true,
+          "managed": true,
+          "mode": "observe",
+          "provider": "desktop-runner",
+          "engine": "codex",
+          "mishu": false
+        },
+        {
+          "at": "2026-12-20T19:51:07.665Z",
+          "step": "status",
+          "aliasMatches": true,
+          "state": "unverified",
+          "access": "none",
+          "op": "df851a811a3b",
+          "runVisible": false
+        },
+        {
+          "at": "2026-12-20T19:51:07.746Z",
+          "step": "mcp",
+          "version": "0.5.6",
+          "inspect": true
+        },
+        {
+          "at": "2026-12-20T19:51:07.750Z",
+          "step": "inspect-request",
+          "purpose": "identify",
+          "type": "pair",
+          "byId": false,
+          "control": false
+        },
+        {
+          "at": "2026-12-20T19:51:07.830Z",
+          "step": "bound",
+          "matched": true,
+          "provider": "desktop-runner"
+        },
+        {
+          "at": "2026-12-20T19:51:25.928Z",
+          "step": "display",
+          "match": true,
+          "active": true,
+          "event": 25,
+          "disconnected": false,
+          "locked": false
+        },
+        {
+          "at": "2026-12-20T19:51:28.691Z",
+          "step": "sample-error",
+          "err": "Error",
+          "category": "ready_marker_path"
+        },
+        {
+          "at": "2026-12-20T19:51:40.277Z",
+          "step": "assistant-handshake",
+          "access": "view",
+          "automatic": true,
+          "api": "bridge"
+        },
+        {
+          "at": "2026-12-20T19:51:41.423Z",
+          "step": "paired",
+          "view": true
+        },
+        {
+          "at": "2026-12-20T19:51:42.816Z",
+          "step": "registry",
+          "op": "de17c7dba251",
+          "trace": "a665515a159d",
+          "provider": "desktop-runner",
+          "bytes": 0,
+          "reason": "ambiguous_window",
+          "stage": "inspect",
+          "dispatch": "not_sent",
+          "elapsedMs": 34986
+        },
+        {
+          "at": "2026-12-20T19:51:42.824Z",
+          "step": "mcp-reply",
+          "status": "refused",
+          "reason": "ambiguous_window",
+          "provider": "desktop-runner",
+          "phase": "inspect",
+          "stage": "inspect",
+          "dispatch": "not_sent",
+          "effect": "none",
+          "access": "view",
+          "op": "de17c7dba251",
+          "trace": "a665515a159d",
+          "elapsedMs": 34986,
+          "choices": 2,
+          "choiceIds": [
+            "fa4490fa3664",
+            "20a444eee770"
+          ],
+          "resolution": "window_id",
+          "game": false,
+          "launch": false,
+          "documentMenu": false,
+          "purpose": "identify",
+          "type": "pair",
+          "imageBytes": 0
+        },
+        {
+          "at": "2026-12-20T19:51:44.210Z",
+          "step": "sample-end",
+          "sample": "e4252a3bf9ad",
+          "type": "pair",
+          "state": "closed",
+          "events": [
+            [
+              "ready",
+              "1547",
+              "0",
+              "0",
+              "50",
+              "50",
+              "0",
+              "0",
+              "0",
+              "0",
+              "0",
+              "0"
+            ],
+            [
+              "end",
+              "16217",
+              "0",
+              "0",
+              "50",
+              "50",
+              "0",
+              "0",
+              "0",
+              "0",
+              "1",
+              "0"
+            ]
+          ]
+        },
+        {
+          "at": "2026-12-20T19:51:46.237Z",
+          "step": "withdraw",
+          "confirmed": true
+        },
+        {
+          "at": "2026-12-20T19:51:46.239Z",
+          "step": "blocked",
+          "where": "coffee_desktop.inspect:identify",
+          "err": "Error"
+        },
+        {
+          "at": "2026-12-20T19:51:49.064Z",
+          "step": "return",
+          "started": true,
+          "eventNames": [
+            "healthy",
+            "stopped",
+            "released"
+          ],
+          "receipt": {
+            "jobRef": "8cf531730a56dc5acf4d62bd",
+            "state": "returned",
+            "requestRef": "d4e550d32c0ba385911c8eac"
+          },
+          "match": true,
+          "active": false,
+          "event": 24,
+          "disconnected": true,
+          "locked": true
+        }
+      ],
+      "cleanup": {
+        "authFilePresent": false,
+        "serviceSocketPresent": false,
+        "controller": "exited"
+      }
+    },
+    {
+      "name": "assistant",
+      "note": "Pixel verifier .ps1 restricted. Use visual for all pixel-level results.",
+      "jobRef": "8356e7266791868ed6077584",
+      "taskRef": "9e3bba921974",
+      "events": [
+        {
+          "at": "2026-12-20T19:52:14.703Z",
+          "step": "registered",
+          "mode": "resume-disconnected",
+          "work": false,
+          "event": 24,
+          "locked": true,
+          "jobAccess": false
+        },
+        {
+          "at": "2026-12-20T19:52:15.264Z",
+          "step": "binding",
+          "only153": true,
+          "managed": true,
+          "mode": "observe",
+          "provider": "desktop-runner",
+          "engine": "codex",
+          "mishu": false
+        },
+        {
+          "at": "2026-12-20T19:52:15.340Z",
+          "step": "status",
+          "aliasMatches": true,
+          "state": "unverified",
+          "access": "none",
+          "op": "dbd1f9d79313",
+          "runVisible": false
+        },
+        {
+          "at": "2026-12-20T19:52:15.416Z",
+          "step": "mcp",
+          "version": "0.5.6",
+          "inspect": true
+        },
+        {
+          "at": "2026-12-20T19:52:15.419Z",
+          "step": "inspect-request",
+          "purpose": "identify",
+          "type": "pair",
+          "byId": false,
+          "control": false
+        },
+        {
+          "at": "2026-12-20T19:52:15.498Z",
+          "step": "bound",
+          "matched": true,
+          "provider": "desktop-runner"
+        },
+        {
+          "at": "2026-12-20T19:52:33.437Z",
+          "step": "display",
+          "match": true,
+          "active": true,
+          "event": 25,
+          "disconnected": false,
+          "locked": false
+        },
+        {
+          "at": "2026-12-20T19:52:37.371Z",
+          "step": "sample",
+          "sample": "19b97ccb3600",
+          "type": "pair",
+          "ready": true
+        },
+        {
+          "at": "2026-12-20T19:52:40.017Z",
+          "step": "layout",
+          "type": "pair",
+          "measurements": [
+            [
+              "east",
+              "25",
+              "174",
+              "284",
+              "118",
+              "406",
+              "341",
+              "1"
+            ],
+            [
+              "west",
+              "25",
+              "174",
+              "284",
+              "118",
+              "406",
+              "341",
+              "1"
+            ]
+          ]
+        },
+        {
+          "at": "2026-12-20T19:52:47.419Z",
+          "step": "assistant-handshake",
+          "access": "view",
+          "automatic": true,
+          "api": "bridge"
+        },
+        {
+          "at": "2026-12-20T19:52:48.598Z",
+          "step": "paired",
+          "view": true
+        },
+        {
+          "at": "2026-12-20T19:52:49.980Z",
+          "step": "registry",
+          "op": "2f137f54e2c8",
+          "trace": "b8a0ba6604f9",
+          "provider": "desktop-runner",
+          "bytes": 0,
+          "reason": "ambiguous_window",
+          "stage": "inspect",
+          "dispatch": "not_sent",
+          "elapsedMs": 34483
+        },
+        {
+          "at": "2026-12-20T19:52:49.995Z",
+          "step": "mcp-reply",
+          "status": "refused",
+          "reason": "ambiguous_window",
+          "provider": "desktop-runner",
+          "phase": "inspect",
+          "stage": "inspect",
+          "dispatch": "not_sent",
+          "effect": "none",
+          "access": "view",
+          "op": "2f137f54e2c8",
+          "trace": "b8a0ba6604f9",
+          "elapsedMs": 34483,
+          "choices": 2,
+          "choiceIds": [
+            "a72fe3b5bca6",
+            "a1898b05aecf"
+          ],
+          "resolution": "window_id",
+          "game": false,
+          "launch": false,
+          "documentMenu": false,
+          "purpose": "identify",
+          "type": "pair",
+          "imageBytes": 0
+        },
+        {
+          "at": "2026-12-20T19:52:49.996Z",
+          "step": "inspect-request",
+          "purpose": "resolve-id",
+          "type": "pair",
+          "byId": true,
+          "control": false
+        },
+        {
+          "at": "2026-12-20T19:52:54.573Z",
+          "step": "registry",
+          "op": "e78c8fd07a03",
+          "trace": "95a64807391a",
+          "provider": "desktop-runner",
+          "bytes": 0,
+          "stage": "inspect",
+          "dispatch": "sent",
+          "elapsedMs": 4558
+        },
+        {
+          "at": "2026-12-20T19:52:54.577Z",
+          "step": "mcp-reply",
+          "status": "observed",
+          "provider": "desktop-runner",
+          "phase": "inspect",
+          "stage": "inspect",
+          "dispatch": "sent",
+          "effect": "observed",
+          "access": "view",
+          "op": "e78c8fd07a03",
+          "trace": "95a64807391a",
+          "elapsedMs": 4558,
+          "window": "a72fe3b5bca6",
+          "controls": 9,
+          "truncated": false,
+          "game": false,
+          "launch": false,
+          "documentMenu": false,
+          "labels": 1,
+          "area": "west",
+          "ok": true,
+          "volume50": true,
+          "drawnInControls": false,
+          "button": true,
+          "role": "button",
+          "actions": [
+            "invoke"
+          ],
+          "ocrAvailable": true,
+          "purpose": "resolve-id",
+          "type": "pair",
+          "imageBytes": 0,
+          "observation": {
+            "method": "controls",
+            "images": 0,
+            "bytes": 0
+          },
+          "deviceMs": 3056
+        },
+        {
+          "at": "2026-12-20T19:52:54.578Z",
+          "step": "inspect-request",
+          "purpose": "resolve-id",
+          "type": "pair",
+          "byId": true,
+          "control": false
+        },
+        {
+          "at": "2026-12-20T19:52:57.879Z",
+          "step": "registry",
+          "op": "52abd1471c46",
+          "trace": "6126f4389f0d",
+          "provider": "desktop-runner",
+          "bytes": 0,
+          "stage": "inspect",
+          "dispatch": "sent",
+          "elapsedMs": 3287
+        },
+        {
+          "at": "2026-12-20T19:52:57.882Z",
+          "step": "mcp-reply",
+          "status": "observed",
+          "provider": "desktop-runner",
+          "phase": "inspect",
+          "stage": "inspect",
+          "dispatch": "sent",
+          "effect": "observed",
+          "access": "view",
+          "op": "52abd1471c46",
+          "trace": "6126f4389f0d",
+          "elapsedMs": 3287,
+          "window": "a1898b05aecf",
+          "controls": 9,
+          "truncated": false,
+          "game": false,
+          "launch": false,
+          "documentMenu": false,
+          "labels": 1,
+          "area": "east",
+          "ok": true,
+          "volume50": true,
+          "drawnInControls": false,
+          "button": true,
+          "role": "button",
+          "actions": [
+            "invoke"
+          ],
+          "ocrAvailable": true,
+          "purpose": "resolve-id",
+          "type": "pair",
+          "imageBytes": 0,
+          "observation": {
+            "method": "controls",
+            "images": 0,
+            "bytes": 0
+          },
+          "deviceMs": 1954
+        },
+        {
+          "at": "2026-12-20T19:52:57.883Z",
+          "step": "inspect-request",
+          "purpose": "ocr",
+          "type": "pair",
+          "byId": true,
+          "control": false
+        },
+        {
+          "at": "2026-12-20T19:52:59.807Z",
+          "step": "registry",
+          "op": "db4a6dd5f840",
+          "trace": "ba908d4260ff",
+          "provider": "desktop-runner",
+          "bytes": 0,
+          "stage": "inspect",
+          "dispatch": "sent",
+          "elapsedMs": 1909
+        },
+        {
+          "at": "2026-12-20T19:52:59.811Z",
+          "step": "mcp-reply",
+          "status": "observed",
+          "provider": "desktop-runner",
+          "phase": "inspect",
+          "stage": "inspect",
+          "dispatch": "sent",
+          "effect": "observed",
+          "access": "view",
+          "op": "db4a6dd5f840",
+          "trace": "ba908d4260ff",
+          "elapsedMs": 1909,
+          "window": "a1898b05aecf",
+          "controls": 9,
+          "truncated": false,
+          "game": false,
+          "launch": false,
+          "documentMenu": false,
+          "labels": 1,
+          "area": "east",
+          "ok": true,
+          "volume50": true,
+          "drawnInControls": false,
+          "button": true,
+          "role": "button",
+          "actions": [
+            "invoke"
+          ],
+          "ocrAvailable": true,
+          "purpose": "ocr",
+          "type": "pair",
+          "imageBytes": 0,
+          "observation": {
+            "method": "ocr",
+            "images": 0,
+            "bytes": 0
+          },
+          "deviceMs": 719
+        },
+        {
+          "at": "2026-12-20T19:52:59.811Z",
+          "step": "ocr-verified",
+          "op": "db4a6dd5f840",
+          "status": "read",
+          "scope": "window",
+          "meaningful": true,
+          "truncated": false,
+          "characters": 74,
+          "exact": false
+        },
+        {
+          "at": "2026-12-20T19:52:59.814Z",
+          "step": "inspect-request",
+          "purpose": "crop-1",
+          "type": "pair",
+          "byId": true,
+          "control": false
+        },
+        {
+          "at": "2026-12-20T19:53:01.694Z",
+          "step": "registry",
+          "op": "c9fa0610d595",
+          "trace": "2ffccbf12ea8",
+          "provider": "desktop-runner",
+          "bytes": 4478,
+          "stage": "inspect",
+          "dispatch": "sent",
+          "elapsedMs": 1864
+        },
+        {
+          "at": "2026-12-20T19:53:01.697Z",
+          "step": "mcp-reply",
+          "status": "observed",
+          "provider": "desktop-runner",
+          "phase": "inspect",
+          "stage": "inspect",
+          "dispatch": "sent",
+          "effect": "observed",
+          "access": "view",
+          "op": "c9fa0610d595",
+          "trace": "2ffccbf12ea8",
+          "elapsedMs": 1864,
+          "window": "a1898b05aecf",
+          "controls": 9,
+          "truncated": false,
+          "game": false,
+          "launch": false,
+          "documentMenu": false,
+          "labels": 1,
+          "area": "east",
+          "ok": true,
+          "volume50": true,
+          "drawnInControls": false,
+          "button": true,
+          "role": "button",
+          "actions": [
+            "invoke"
+          ],
+          "ocrAvailable": true,
+          "purpose": "crop-1",
+          "type": "pair",
+          "visual": {
+            "windowWidth": 406,
+            "windowHeight": 341,
+            "dpi": 96,
+            "outputWidth": 284,
+            "outputHeight": 118,
+            "region": {
+              "x": 25,
+              "y": 174,
+              "width": 284,
+              "height": 118
+            },
+            "bytes": 4478,
+            "focused": false,
+            "clickable": false,
+            "source": "print",
+            "seq": 1,
+            "ageMs": 188,
+            "changed": [
+              3,
+              26,
+              400,
+              312
+            ]
+          },
+          "imageBytes": 4478,
+          "observation": {
+            "method": "region",
+            "images": 1,
+            "bytes": 4478
+          },
+          "deviceMs": 435
+        },
+        {
+          "at": "2026-12-20T19:53:03.074Z",
+          "step": "crop-observer-error",
+          "err": "Error",
+          "category": "ps1_restricted"
+        },
+        {
+          "at": "2026-12-20T19:53:03.076Z",
+          "step": "inspect-request",
+          "purpose": "control-admission",
+          "type": "pair",
+          "byId": true,
+          "control": true
+        },
+        {
+          "at": "2026-12-20T19:53:03.092Z",
+          "step": "registry",
+          "op": "63049302621d",
+          "trace": "f33e95be9b91",
+          "provider": "desktop-runner",
+          "bytes": 0,
+          "reason": "view_only",
+          "stage": "admission",
+          "dispatch": "not_sent",
+          "elapsedMs": 3
+        },
+        {
+          "at": "2026-12-20T19:53:03.095Z",
+          "step": "mcp-reply",
+          "status": "refused",
+          "reason": "view_only",
+          "provider": "desktop-runner",
+          "stage": "admission",
+          "dispatch": "not_sent",
+          "effect": "none",
+          "op": "63049302621d",
+          "trace": "f33e95be9b91",
+          "elapsedMs": 3,
+          "game": false,
+          "launch": false,
+          "documentMenu": false,
+          "purpose": "control-admission",
+          "type": "pair",
+          "imageBytes": 0
+        },
+        {
+          "at": "2026-12-20T19:53:03.095Z",
+          "step": "control",
+          "reason": "view_only",
+          "dispatch": "not_sent",
+          "stage": "admission",
+          "operation": "63049302621d",
+          "runCalls": 0
+        },
+        {
+          "at": "2026-12-20T19:53:04.447Z",
+          "step": "sample-end",
+          "sample": "19b97ccb3600",
+          "type": "pair",
+          "state": "closed",
+          "events": [
+            [
+              "ready",
+              "1502",
+              "0",
+              "0",
+              "50",
+              "50",
+              "0",
+              "0",
+              "0",
+              "0",
+              "0",
+              "0"
+            ],
+            [
+              "end",
+              "29377",
+              "0",
+              "0",
+              "50",
+              "50",
+              "0",
+              "0",
+              "0",
+              "0",
+              "1",
+              "0"
+            ]
+          ]
+        },
+        {
+          "at": "2026-12-20T19:53:07.365Z",
+          "step": "sample",
+          "sample": "e5dc84e292c1",
+          "type": "gdi",
+          "ready": true
+        },
+        {
+          "at": "2026-12-20T19:53:08.356Z",
+          "step": "layout",
+          "type": "gdi",
+          "measurements": [
+            [
+              "gdi",
+              "25",
+              "174",
+              "284",
+              "118",
+              "406",
+              "341",
+              "1"
+            ]
+          ]
+        },
+        {
+          "at": "2026-12-20T19:53:08.357Z",
+          "step": "inspect-request",
+          "purpose": "visual-tree",
+          "type": "gdi",
+          "byId": false,
+          "control": false
+        },
+        {
+          "at": "2026-12-20T19:53:11.702Z",
+          "step": "registry",
+          "op": "98cd60fea765",
+          "trace": "3615c7c8836e",
+          "provider": "desktop-runner",
+          "bytes": 0,
+          "stage": "inspect",
+          "dispatch": "sent",
+          "elapsedMs": 3328
+        },
+        {
+          "at": "2026-12-20T19:53:11.705Z",
+          "step": "mcp-reply",
+          "status": "observed",
+          "provider": "desktop-runner",
+          "phase": "inspect",
+          "stage": "inspect",
+          "dispatch": "sent",
+          "effect": "observed",
+          "access": "view",
+          "op": "98cd60fea765",
+          "trace": "3615c7c8836e",
+          "elapsedMs": 3328,
+          "window": "9dbdf6fb5ad8",
+          "controls": 5,
+          "truncated": false,
+          "game": false,
+          "launch": false,
+          "documentMenu": false,
+          "purpose": "visual-tree",
+          "type": "gdi",
+          "imageBytes": 0,
+          "observation": {
+            "method": "controls",
+            "images": 0,
+            "bytes": 0
+          },
+          "deviceMs": 1846
+        },
+        {
+          "at": "2026-12-20T19:53:12.609Z",
+          "step": "inspect-request",
+          "purpose": "crop-1",
+          "type": "gdi",
+          "byId": true,
+          "control": false
+        },
+        {
+          "at": "2026-12-20T19:53:14.445Z",
+          "step": "registry",
+          "op": "cd495d69f57f",
+          "trace": "c4a4828eccd3",
+          "provider": "desktop-runner",
+          "bytes": 3517,
+          "stage": "inspect",
+          "dispatch": "sent",
+          "elapsedMs": 1819
+        },
+        {
+          "at": "2026-12-20T19:53:14.447Z",
+          "step": "mcp-reply",
+          "status": "observed",
+          "provider": "desktop-runner",
+          "phase": "inspect",
+          "stage": "inspect",
+          "dispatch": "sent",
+          "effect": "observed",
+          "access": "view",
+          "op": "cd495d69f57f",
+          "trace": "c4a4828eccd3",
+          "elapsedMs": 1819,
+          "window": "9dbdf6fb5ad8",
+          "controls": 5,
+          "truncated": false,
+          "game": false,
+          "launch": false,
+          "documentMenu": false,
+          "purpose": "crop-1",
+          "type": "gdi",
+          "visual": {
+            "windowWidth": 406,
+            "windowHeight": 341,
+            "dpi": 96,
+            "outputWidth": 284,
+            "outputHeight": 118,
+            "region": {
+              "x": 25,
+              "y": 174,
+              "width": 284,
+              "height": 118
+            },
+            "bytes": 3517,
+            "focused": false,
+            "clickable": false,
+            "source": "print",
+            "seq": 1,
+            "ageMs": 201,
+            "changed": [
+              3,
+              26,
+              400,
+              312
+            ]
+          },
+          "imageBytes": 3517,
+          "observation": {
+            "method": "region",
+            "images": 1,
+            "bytes": 3517
+          },
+          "deviceMs": 418
+        },
+        {
+          "at": "2026-12-20T19:53:16.909Z",
+          "step": "frame-error",
+          "type": "gdi",
+          "err": "Error",
+          "category": "ps1_restricted"
+        },
+        {
+          "at": "2026-12-20T19:53:18.197Z",
+          "step": "sample-end",
+          "sample": "e5dc84e292c1",
+          "type": "gdi",
+          "state": "closed",
+          "lastFrame": "120"
+        },
+        {
+          "at": "2026-12-20T19:53:20.871Z",
+          "step": "sample",
+          "sample": "70f34c0b0626",
+          "type": "dx11",
+          "ready": true
+        },
+        {
+          "at": "2026-12-20T19:53:22.902Z",
+          "step": "renderer",
+          "device": [
+            [
+              "hardware",
+              "B000"
+            ]
+          ]
+        },
+        {
+          "at": "2026-12-20T19:53:22.902Z",
+          "step": "layout",
+          "type": "dx11",
+          "measurements": [
+            [
+              "hardware",
+              "25",
+              "174",
+              "284",
+              "118",
+              "406",
+              "341",
+              "1"
+            ]
+          ]
+        },
+        {
+          "at": "2026-12-20T19:53:22.903Z",
+          "step": "inspect-request",
+          "purpose": "visual-tree",
+          "type": "dx11",
+          "byId": false,
+          "control": false
+        },
+        {
+          "at": "2026-12-20T19:53:25.987Z",
+          "step": "registry",
+          "op": "35b95a0dadef",
+          "trace": "d028f8ad504d",
+          "provider": "desktop-runner",
+          "bytes": 0,
+          "stage": "inspect",
+          "dispatch": "sent",
+          "elapsedMs": 3065
+        },
+        {
+          "at": "2026-12-20T19:53:25.992Z",
+          "step": "mcp-reply",
+          "status": "observed",
+          "provider": "desktop-runner",
+          "phase": "inspect",
+          "stage": "inspect",
+          "dispatch": "sent",
+          "effect": "observed",
+          "access": "view",
+          "op": "35b95a0dadef",
+          "trace": "d028f8ad504d",
+          "elapsedMs": 3065,
+          "window": "5abfb1d57c00",
+          "controls": 5,
+          "truncated": false,
+          "game": false,
+          "launch": false,
+          "documentMenu": false,
+          "purpose": "visual-tree",
+          "type": "dx11",
+          "imageBytes": 0,
+          "observation": {
+            "method": "controls",
+            "images": 0,
+            "bytes": 0
+          },
+          "deviceMs": 1746
+        },
+        {
+          "at": "2026-12-20T19:53:27.081Z",
+          "step": "inspect-request",
+          "purpose": "crop-1",
+          "type": "dx11",
+          "byId": true,
+          "control": false
+        },
+        {
+          "at": "2026-12-20T19:53:28.795Z",
+          "step": "registry",
+          "op": "23818dd31387",
+          "trace": "325554ef8e1a",
+          "provider": "desktop-runner",
+          "bytes": 3586,
+          "stage": "inspect",
+          "dispatch": "sent",
+          "elapsedMs": 1701
+        },
+        {
+          "at": "2026-12-20T19:53:28.797Z",
+          "step": "mcp-reply",
+          "status": "observed",
+          "provider": "desktop-runner",
+          "phase": "inspect",
+          "stage": "inspect",
+          "dispatch": "sent",
+          "effect": "observed",
+          "access": "view",
+          "op": "23818dd31387",
+          "trace": "325554ef8e1a",
+          "elapsedMs": 1701,
+          "window": "5abfb1d57c00",
+          "controls": 5,
+          "truncated": false,
+          "game": false,
+          "launch": false,
+          "documentMenu": false,
+          "purpose": "crop-1",
+          "type": "dx11",
+          "visual": {
+            "windowWidth": 406,
+            "windowHeight": 341,
+            "dpi": 96,
+            "outputWidth": 284,
+            "outputHeight": 118,
+            "region": {
+              "x": 25,
+              "y": 174,
+              "width": 284,
+              "height": 118
+            },
+            "bytes": 3586,
+            "focused": false,
+            "clickable": false,
+            "source": "print",
+            "seq": 1,
+            "ageMs": 187,
+            "changed": [
+              3,
+              26,
+              400,
+              312
+            ]
+          },
+          "imageBytes": 3586,
+          "observation": {
+            "method": "region",
+            "images": 1,
+            "bytes": 3586
+          },
+          "deviceMs": 395
+        },
+        {
+          "at": "2026-12-20T19:53:31.179Z",
+          "step": "frame-error",
+          "type": "dx11",
+          "err": "Error",
+          "category": "ps1_restricted"
+        },
+        {
+          "at": "2026-12-20T19:53:32.435Z",
+          "step": "sample-end",
+          "sample": "70f34c0b0626",
+          "type": "dx11",
+          "state": "closed",
+          "lastFrame": "130"
+        },
+        {
+          "at": "2026-12-20T19:53:33.724Z",
+          "step": "notepad-observer",
+          "v": "10.0.19041.4522",
+          "instances": 0
+        },
+        {
+          "at": "2026-12-20T19:53:33.726Z",
+          "step": "inspect-request",
+          "purpose": "notepad-absent",
+          "byId": false,
+          "control": false
+        },
+        {
+          "at": "2026-12-20T19:53:35.050Z",
+          "step": "registry",
+          "op": "768759cf14ab",
+          "trace": "2babbde2056b",
+          "provider": "desktop-runner",
+          "bytes": 0,
+          "reason": "window_not_found",
+          "stage": "inspect",
+          "dispatch": "not_sent",
+          "elapsedMs": 1307
+        },
+        {
+          "at": "2026-12-20T19:53:35.052Z",
+          "step": "mcp-reply",
+          "status": "refused",
+          "reason": "window_not_found",
+          "provider": "desktop-runner",
+          "phase": "inspect",
+          "stage": "inspect",
+          "dispatch": "not_sent",
+          "effect": "none",
+          "access": "view",
+          "op": "768759cf14ab",
+          "trace": "2babbde2056b",
+          "elapsedMs": 1307,
+          "choices": 2,
+          "choiceIds": [],
+          "resolution": "window_id",
+          "game": false,
+          "launch": false,
+          "documentMenu": false,
+          "purpose": "notepad-absent",
+          "imageBytes": 0
+        },
+        {
+          "at": "2026-12-20T19:53:35.052Z",
+          "step": "notepad-result",
+          "status": "refused",
+          "reason": "window_not_found",
+          "launchRef": false,
+          "view": false,
+          "hasMenu": false,
+          "appStarted": false
+        },
+        {
+          "at": "2026-12-20T19:53:37.695Z",
+          "step": "display-before-return",
+          "match": true,
+          "active": true,
+          "event": 25,
+          "disconnected": false,
+          "locked": false
+        },
+        {
+          "at": "2026-12-20T19:53:39.840Z",
+          "step": "withdraw",
+          "confirmed": true
+        },
+        {
+          "at": "2026-12-20T19:53:42.582Z",
+          "step": "return",
+          "started": true,
+          "eventNames": [
+            "healthy",
+            "stopped",
+            "released"
+          ],
+          "receipt": {
+            "jobRef": "8356e7266791868ed6077584",
+            "state": "returned",
+            "requestRef": "32499590d6a03d7242c18c2e"
+          },
+          "match": true,
+          "active": false,
+          "event": 24,
+          "disconnected": true,
+          "locked": true
+        }
+      ],
+      "cleanup": {
+        "authFilePresent": false,
+        "serviceSocketPresent": false,
+        "controller": "exited"
+      }
+    },
+    {
+      "name": "protocolSetup",
+      "note": "open omitted nativeProtocol. No thread or prompt.",
+      "jobRef": "e7999f29200750ba37af7e93",
+      "taskRef": "2fef0357dcdb",
+      "events": [
+        {
+          "at": "2026-12-20T19:54:09.602Z",
+          "step": "work-created",
+          "engine": "codex",
+          "type": "project",
+          "state": "ready"
+        },
+        {
+          "at": "2026-12-20T19:54:15.358Z",
+          "step": "registered",
+          "mode": "resume-disconnected",
+          "work": true,
+          "event": 24,
+          "locked": true,
+          "jobAccess": false
+        },
+        {
+          "at": "2026-12-20T19:54:15.910Z",
+          "step": "binding",
+          "only153": true,
+          "managed": true,
+          "mode": "observe",
+          "provider": "desktop-runner",
+          "engine": "codex",
+          "mishu": false
+        },
+        {
+          "at": "2026-12-20T19:54:15.992Z",
+          "step": "cli",
+          "version": "codex-cli 0.177.3"
+        },
+        {
+          "at": "2026-12-20T19:54:16.025Z",
+          "step": "gateway-live",
+          "securedLoopback": true,
+          "realGateway": true,
+          "loginSubstitute": "isolated-test-token",
+          "production": false
+        },
+        {
+          "at": "2026-12-20T19:54:16.086Z",
+          "step": "ws-error",
+          "kindCode": "operation_failed",
+          "reason": "d15e815c9be4",
+          "category": "nativeProtocol_missing"
+        },
+        {
+          "at": "2026-12-20T19:54:16.177Z",
+          "step": "admission-stopped",
+          "opened": false,
+          "inventoryOK": false,
+          "gate": "web-error",
+          "sends": 0,
+          "turns": 0
+        },
+        {
+          "at": "2026-12-20T19:54:16.187Z",
+          "step": "withdraw",
+          "confirmed": true
+        },
+        {
+          "at": "2026-12-20T19:54:16.191Z",
+          "step": "closed",
+          "web": true,
+          "host": true,
+          "modelStopped": true
+        },
+        {
+          "at": "2026-12-20T19:54:18.826Z",
+          "step": "return",
+          "started": false,
+          "eventNames": [],
+          "match": true,
+          "active": false,
+          "event": 24,
+          "disconnected": true,
+          "locked": true
+        }
+      ],
+      "cleanup": {
+        "authFilePresent": false,
+        "serviceSocketPresent": false,
+        "controller": "test-only dispatcher terminated after Web, Host and supervisor closed"
+      }
+    },
+    {
+      "name": "model",
+      "note": "Aborted after actual confirm request. No UI response. Initial thread history not materialized.",
+      "jobRef": "1e4f701f41ee2eae12e28101",
+      "taskRef": "ae8942274617",
+      "events": [
+        {
+          "at": "2026-12-20T19:55:24.394Z",
+          "step": "work-created",
+          "engine": "codex",
+          "type": "project",
+          "state": "ready"
+        },
+        {
+          "at": "2026-12-20T19:55:29.782Z",
+          "step": "registered",
+          "mode": "resume-disconnected",
+          "work": true,
+          "event": 24,
+          "locked": true,
+          "jobAccess": false
+        },
+        {
+          "at": "2026-12-20T19:55:30.321Z",
+          "step": "binding",
+          "only153": true,
+          "managed": true,
+          "mode": "observe",
+          "provider": "desktop-runner",
+          "engine": "codex",
+          "mishu": false
+        },
+        {
+          "at": "2026-12-20T19:55:30.424Z",
+          "step": "cli",
+          "version": "codex-cli 0.177.3"
+        },
+        {
+          "at": "2026-12-20T19:55:30.476Z",
+          "step": "gateway-live",
+          "securedLoopback": true,
+          "realGateway": true,
+          "loginSubstitute": "isolated-test-token",
+          "production": false
+        },
+        {
+          "at": "2026-12-20T19:55:30.542Z",
+          "step": "host-registry",
+          "registry": true,
+          "isolated": true
+        },
+        {
+          "at": "2026-12-20T19:55:30.842Z",
+          "step": "merged-settings",
+          "server": true,
+          "enabled": true,
+          "hasToolRules": false
+        },
+        {
+          "at": "2026-12-20T19:55:30.859Z",
+          "step": "merged-settings",
+          "server": true,
+          "enabled": true,
+          "hasToolRules": false
+        },
+        {
+          "at": "2026-12-20T19:55:30.860Z",
+          "step": "thread-start",
+          "number": 1,
+          "model": "gpt-6.3-astra",
+          "effort": "low",
+          "tier": "default",
+          "sandbox": "read-only",
+          "externalServers": [
+            "coffee_tools"
+          ],
+          "approval": "granular",
+          "shell": false,
+          "peer": false,
+          "nativeComputer": false
+        },
+        {
+          "at": "2026-12-20T19:55:31.203Z",
+          "step": "thread-started",
+          "model": "gpt-6.3-astra",
+          "tier": "default",
+          "effort": "low",
+          "approvalType": "object"
+        },
+        {
+          "at": "2026-12-20T19:55:31.246Z",
+          "step": "native-inventory",
+          "coffeeTools": [
+            "search",
+            "call"
+          ],
+          "hasError": false,
+          "nonCoffee": 0
+        },
+        {
+          "at": "2026-12-20T19:55:31.247Z",
+          "step": "tool-ready",
+          "ready": true
+        },
+        {
+          "at": "2026-12-20T19:55:31.346Z",
+          "step": "native-error",
+          "method": "thread/turns/list",
+          "err": "Error",
+          "category": "empty_history_before_first_prompt"
+        },
+        {
+          "at": "2026-12-20T19:55:31.356Z",
+          "step": "work-open",
+          "matched": true
+        },
+        {
+          "at": "2026-12-20T19:55:31.440Z",
+          "step": "web-prompt",
+          "count": 1,
+          "blind": true,
+          "only153": true
+        },
+        {
+          "at": "2026-12-20T19:55:32.181Z",
+          "step": "ack",
+          "op": "prompt",
+          "own": true
+        },
+        {
+          "at": "2026-12-20T19:55:32.191Z",
+          "step": "turn-start",
+          "number": 1,
+          "model": "gpt-6.3-astra",
+          "effort": "low",
+          "tier": "default"
+        },
+        {
+          "at": "2026-12-20T19:55:32.578Z",
+          "step": "agent-start"
+        },
+        {
+          "at": "2026-12-20T19:55:35.950Z",
+          "step": "usage",
+          "input": 8737,
+          "output": 59,
+          "cached": 6912,
+          "total": 8796
+        },
+        {
+          "at": "2026-12-20T19:55:39.261Z",
+          "step": "web-tool",
+          "phase": "tool_execution_start",
+          "name": "coffee_tools.search"
+        },
+        {
+          "at": "2026-12-20T19:55:39.337Z",
+          "step": "registry-search",
+          "count": 1,
+          "query": "remote GUI screenshot",
+          "matched": [],
+          "mode": "observe",
+          "bound": true
+        },
+        {
+          "at": "2026-12-20T19:55:39.362Z",
+          "step": "native-reply",
+          "tool": "search",
+          "status": "completed",
+          "reason": "no_match",
+          "hasResult": true,
+          "images": 0
+        },
+        {
+          "at": "2026-12-20T19:55:39.363Z",
+          "step": "web-tool",
+          "phase": "tool_execution_end",
+          "name": "coffee_tools.search",
+          "failed": false
+        },
+        {
+          "at": "2026-12-20T19:55:39.386Z",
+          "step": "usage",
+          "input": 17758,
+          "output": 90,
+          "cached": 15646,
+          "total": 17848
+        },
+        {
+          "at": "2026-12-20T19:55:42.190Z",
+          "step": "web-tool",
+          "phase": "tool_execution_start",
+          "name": "coffee_tools.search"
+        },
+        {
+          "at": "2026-12-20T19:55:42.199Z",
+          "step": "registry-search",
+          "count": 2,
+          "query": "view remote screen",
+          "matched": [],
+          "mode": "observe",
+          "bound": true
+        },
+        {
+          "at": "2026-12-20T19:55:42.211Z",
+          "step": "native-reply",
+          "tool": "search",
+          "status": "completed",
+          "reason": "no_match",
+          "hasResult": true,
+          "images": 0
+        },
+        {
+          "at": "2026-12-20T19:55:42.212Z",
+          "step": "web-tool",
+          "phase": "tool_execution_end",
+          "name": "coffee_tools.search",
+          "failed": false
+        },
+        {
+          "at": "2026-12-20T19:55:42.230Z",
+          "step": "usage",
+          "input": 26870,
+          "output": 121,
+          "cached": 24664,
+          "total": 26991
+        },
+        {
+          "at": "2026-12-20T19:55:46.079Z",
+          "step": "web-tool",
+          "phase": "tool_execution_start",
+          "name": "coffee_tools.search"
+        },
+        {
+          "at": "2026-12-20T19:55:46.087Z",
+          "step": "registry-search",
+          "count": 3,
+          "query": "take screenshot",
+          "matched": [],
+          "mode": "observe",
+          "bound": true
+        },
+        {
+          "at": "2026-12-20T19:55:46.098Z",
+          "step": "native-reply",
+          "tool": "search",
+          "status": "completed",
+          "reason": "no_match",
+          "hasResult": true,
+          "images": 0
+        },
+        {
+          "at": "2026-12-20T19:55:46.099Z",
+          "step": "web-tool",
+          "phase": "tool_execution_end",
+          "name": "coffee_tools.search",
+          "failed": false
+        },
+        {
+          "at": "2026-12-20T19:55:46.113Z",
+          "step": "web-tool",
+          "phase": "tool_execution_start",
+          "name": "coffee_tools.search"
+        },
+        {
+          "at": "2026-12-20T19:55:46.119Z",
+          "step": "registry-search",
+          "count": 4,
+          "query": "查看远端屏幕",
+          "matched": [],
+          "mode": "observe",
+          "bound": true
+        },
+        {
+          "at": "2026-12-20T19:55:46.128Z",
+          "step": "native-reply",
+          "tool": "search",
+          "status": "completed",
+          "reason": "no_match",
+          "hasResult": true,
+          "images": 0
+        },
+        {
+          "at": "2026-12-20T19:55:46.129Z",
+          "step": "web-tool",
+          "phase": "tool_execution_end",
+          "name": "coffee_tools.search",
+          "failed": false
+        },
+        {
+          "at": "2026-12-20T19:55:46.141Z",
+          "step": "web-tool",
+          "phase": "tool_execution_start",
+          "name": "coffee_tools.search"
+        },
+        {
+          "at": "2026-12-20T19:55:46.146Z",
+          "step": "registry-search",
+          "count": 5,
+          "query": "list remote machines",
+          "matched": [],
+          "mode": "observe",
+          "bound": true
+        },
+        {
+          "at": "2026-12-20T19:55:46.154Z",
+          "step": "native-reply",
+          "tool": "search",
+          "status": "completed",
+          "reason": "no_match",
+          "hasResult": true,
+          "images": 0
+        },
+        {
+          "at": "2026-12-20T19:55:46.155Z",
+          "step": "web-tool",
+          "phase": "tool_execution_end",
+          "name": "coffee_tools.search",
+          "failed": false
+        },
+        {
+          "at": "2026-12-20T19:55:46.166Z",
+          "step": "web-tool",
+          "phase": "tool_execution_start",
+          "name": "coffee_tools.search"
+        },
+        {
+          "at": "2026-12-20T19:55:46.171Z",
+          "step": "registry-search",
+          "count": 6,
+          "query": "read remote window",
+          "matched": [
+            "desktop.inspect",
+            "source.read"
+          ],
+          "mode": "observe",
+          "bound": true
+        },
+        {
+          "at": "2026-12-20T19:55:46.179Z",
+          "step": "native-reply",
+          "tool": "search",
+          "status": "completed",
+          "hasResult": true,
+          "images": 0
+        },
+        {
+          "at": "2026-12-20T19:55:46.180Z",
+          "step": "web-tool",
+          "phase": "tool_execution_end",
+          "name": "coffee_tools.search",
+          "failed": false
+        },
+        {
+          "at": "2026-12-20T19:55:46.198Z",
+          "step": "usage",
+          "input": 36073,
+          "output": 170,
+          "cached": 33773,
+          "total": 36243
+        },
+        {
+          "at": "2026-12-20T19:55:50.515Z",
+          "step": "web-tool",
+          "phase": "tool_execution_start",
+          "name": "coffee_tools.call"
+        },
+        {
+          "at": "2026-12-20T19:55:50.523Z",
+          "step": "native-question",
+          "method": "mcpServer/elicitation/request",
+          "server": "coffee_tools",
+          "tool": "call",
+          "action": "desktop.inspect",
+          "mode": "form"
+        },
+        {
+          "at": "2026-12-20T19:55:50.526Z",
+          "step": "web-question",
+          "method": "confirm",
+          "coffee": true,
+          "requestNumber": 1
+        },
+        {
+          "at": "2026-12-20T19:55:50.666Z",
+          "step": "client-abort",
+          "gate": "needs-interaction",
+          "confirmed": false
+        },
+        {
+          "at": "2026-12-20T19:55:50.685Z",
+          "step": "usage",
+          "input": 46102,
+          "output": 268,
+          "cached": 42973,
+          "total": 46370
+        },
+        {
+          "at": "2026-12-20T19:55:50.709Z",
+          "step": "ack",
+          "op": "abort",
+          "own": false
+        },
+        {
+          "at": "2026-12-20T19:55:50.710Z",
+          "step": "settled",
+          "aborted": true
+        },
+        {
+          "at": "2026-12-20T19:55:50.787Z",
+          "step": "model-conclusion",
+          "threadCount": 1,
+          "turns": 1,
+          "sends": 1,
+          "accepted": true,
+          "finished": true,
+          "aborted": true,
+          "approvals": 1,
+          "gate": "needs-interaction",
+          "requestedAbort": true,
+          "queries": 6,
+          "calls": 0,
+          "inspectCalls": 0,
+          "readAreas": [],
+          "sampleCreated": false,
+          "elapsedMs": 20306,
+          "businessResult": "not_reached"
+        },
+        {
+          "at": "2026-12-20T19:55:50.799Z",
+          "step": "withdraw",
+          "confirmed": true
+        },
+        {
+          "at": "2026-12-20T19:55:52.847Z",
+          "step": "closed",
+          "web": true,
+          "host": true,
+          "modelStopped": true
+        },
+        {
+          "at": "2026-12-20T19:55:55.582Z",
+          "step": "return",
+          "started": false,
+          "eventNames": [],
+          "match": true,
+          "active": false,
+          "event": 24,
+          "disconnected": true,
+          "locked": true
+        }
+      ],
+      "cleanup": {
+        "authFilePresent": false,
+        "serviceSocketPresent": false,
+        "controller": "test-only dispatcher terminated after Web, Host and supervisor closed"
+      }
+    },
+    {
+      "name": "visual",
+      "note": "C# verifier on device. Returned pixels only. No clicks.",
+      "jobRef": "e36a95c0ce70eac65ec47aa5",
+      "taskRef": "c8883aa8710b",
+      "events": [
+        {
+          "at": "2026-12-20T19:57:21.776Z",
+          "step": "registered",
+          "mode": "resume-disconnected",
+          "work": false,
+          "event": 24,
+          "locked": true,
+          "jobAccess": false
+        },
+        {
+          "at": "2026-12-20T19:57:22.331Z",
+          "step": "binding",
+          "only153": true,
+          "managed": true,
+          "mode": "observe",
+          "provider": "desktop-runner",
+          "engine": "codex",
+          "mishu": false
+        },
+        {
+          "at": "2026-12-20T19:57:22.406Z",
+          "step": "status",
+          "aliasMatches": true,
+          "state": "unverified",
+          "access": "none",
+          "op": "53c801092b63",
+          "runVisible": false
+        },
+        {
+          "at": "2026-12-20T19:57:22.479Z",
+          "step": "mcp",
+          "version": "0.5.6",
+          "inspect": true
+        },
+        {
+          "at": "2026-12-20T19:57:22.483Z",
+          "step": "inspect-request",
+          "purpose": "identify",
+          "type": "pair",
+          "byId": false,
+          "control": false
+        },
+        {
+          "at": "2026-12-20T19:57:22.570Z",
+          "step": "bound",
+          "matched": true,
+          "provider": "desktop-runner"
+        },
+        {
+          "at": "2026-12-20T19:57:40.733Z",
+          "step": "display",
+          "match": true,
+          "active": true,
+          "event": 25,
+          "disconnected": false,
+          "locked": false
+        },
+        {
+          "at": "2026-12-20T19:57:45.035Z",
+          "step": "sample",
+          "sample": "1a2a23ff2074",
+          "type": "pair",
+          "ready": true
+        },
+        {
+          "at": "2026-12-20T19:57:47.699Z",
+          "step": "layout",
+          "type": "pair",
+          "measurements": [
+            [
+              "east",
+              "25",
+              "174",
+              "284",
+              "118",
+              "406",
+              "341",
+              "1"
+            ],
+            [
+              "west",
+              "25",
+              "174",
+              "284",
+              "118",
+              "406",
+              "341",
+              "1"
+            ]
+          ]
+        },
+        {
+          "at": "2026-12-20T19:57:55.192Z",
+          "step": "assistant-handshake",
+          "access": "view",
+          "automatic": true,
+          "api": "bridge"
+        },
+        {
+          "at": "2026-12-20T19:57:56.266Z",
+          "step": "paired",
+          "view": true
+        },
+        {
+          "at": "2026-12-20T19:57:57.600Z",
+          "step": "registry",
+          "op": "b57ee42345fb",
+          "trace": "a11f8ac04c7a",
+          "provider": "desktop-runner",
+          "bytes": 0,
+          "reason": "ambiguous_window",
+          "stage": "inspect",
+          "dispatch": "not_sent",
+          "elapsedMs": 35035
+        },
+        {
+          "at": "2026-12-20T19:57:57.616Z",
+          "step": "mcp-reply",
+          "status": "refused",
+          "reason": "ambiguous_window",
+          "provider": "desktop-runner",
+          "phase": "inspect",
+          "stage": "inspect",
+          "dispatch": "not_sent",
+          "effect": "none",
+          "access": "view",
+          "op": "b57ee42345fb",
+          "trace": "a11f8ac04c7a",
+          "elapsedMs": 35035,
+          "choices": 2,
+          "choiceIds": [
+            "9ceca0e4260f",
+            "13960356f866"
+          ],
+          "resolution": "window_id",
+          "game": false,
+          "launch": false,
+          "documentMenu": false,
+          "purpose": "identify",
+          "type": "pair",
+          "imageBytes": 0
+        },
+        {
+          "at": "2026-12-20T19:57:57.617Z",
+          "step": "inspect-request",
+          "purpose": "resolve-id",
+          "type": "pair",
+          "byId": true,
+          "control": false
+        },
+        {
+          "at": "2026-12-20T19:58:01.339Z",
+          "step": "registry",
+          "op": "75ccbe715e60",
+          "trace": "3963689185ae",
+          "provider": "desktop-runner",
+          "bytes": 0,
+          "stage": "inspect",
+          "dispatch": "sent",
+          "elapsedMs": 3706
+        },
+        {
+          "at": "2026-12-20T19:58:01.342Z",
+          "step": "mcp-reply",
+          "status": "observed",
+          "provider": "desktop-runner",
+          "phase": "inspect",
+          "stage": "inspect",
+          "dispatch": "sent",
+          "effect": "observed",
+          "access": "view",
+          "op": "75ccbe715e60",
+          "trace": "3963689185ae",
+          "elapsedMs": 3706,
+          "window": "9ceca0e4260f",
+          "controls": 9,
+          "truncated": false,
+          "game": false,
+          "launch": false,
+          "documentMenu": false,
+          "labels": 1,
+          "area": "west",
+          "ok": true,
+          "volume50": true,
+          "drawnInControls": false,
+          "button": true,
+          "role": "button",
+          "actions": [
+            "invoke"
+          ],
+          "ocrAvailable": true,
+          "purpose": "resolve-id",
+          "type": "pair",
+          "imageBytes": 0,
+          "observation": {
+            "method": "controls",
+            "images": 0,
+            "bytes": 0
+          },
+          "deviceMs": 2294
+        },
+        {
+          "at": "2026-12-20T19:58:01.343Z",
+          "step": "inspect-request",
+          "purpose": "resolve-id",
+          "type": "pair",
+          "byId": true,
+          "control": false
+        },
+        {
+          "at": "2026-12-20T19:58:04.674Z",
+          "step": "registry",
+          "op": "47d1478b402c",
+          "trace": "88637e6c0f37",
+          "provider": "desktop-runner",
+          "bytes": 0,
+          "stage": "inspect",
+          "dispatch": "sent",
+          "elapsedMs": 3318
+        },
+        {
+          "at": "2026-12-20T19:58:04.676Z",
+          "step": "mcp-reply",
+          "status": "observed",
+          "provider": "desktop-runner",
+          "phase": "inspect",
+          "stage": "inspect",
+          "dispatch": "sent",
+          "effect": "observed",
+          "access": "view",
+          "op": "47d1478b402c",
+          "trace": "88637e6c0f37",
+          "elapsedMs": 3318,
+          "window": "13960356f866",
+          "controls": 9,
+          "truncated": false,
+          "game": false,
+          "launch": false,
+          "documentMenu": false,
+          "labels": 1,
+          "area": "east",
+          "ok": true,
+          "volume50": true,
+          "drawnInControls": false,
+          "button": true,
+          "role": "button",
+          "actions": [
+            "invoke"
+          ],
+          "ocrAvailable": true,
+          "purpose": "resolve-id",
+          "type": "pair",
+          "imageBytes": 0,
+          "observation": {
+            "method": "controls",
+            "images": 0,
+            "bytes": 0
+          },
+          "deviceMs": 1940
+        },
+        {
+          "at": "2026-12-20T19:58:04.677Z",
+          "step": "inspect-request",
+          "purpose": "ocr",
+          "type": "pair",
+          "byId": true,
+          "control": false
+        },
+        {
+          "at": "2026-12-20T19:58:06.392Z",
+          "step": "registry",
+          "op": "12ca6692f7a7",
+          "trace": "675306e97fb2",
+          "provider": "desktop-runner",
+          "bytes": 0,
+          "stage": "inspect",
+          "dispatch": "sent",
+          "elapsedMs": 1702
+        },
+        {
+          "at": "2026-12-20T19:58:06.393Z",
+          "step": "mcp-reply",
+          "status": "observed",
+          "provider": "desktop-runner",
+          "phase": "inspect",
+          "stage": "inspect",
+          "dispatch": "sent",
+          "effect": "observed",
+          "access": "view",
+          "op": "12ca6692f7a7",
+          "trace": "675306e97fb2",
+          "elapsedMs": 1702,
+          "window": "13960356f866",
+          "controls": 9,
+          "truncated": false,
+          "game": false,
+          "launch": false,
+          "documentMenu": false,
+          "labels": 1,
+          "area": "east",
+          "ok": true,
+          "volume50": true,
+          "drawnInControls": false,
+          "button": true,
+          "role": "button",
+          "actions": [
+            "invoke"
+          ],
+          "ocrAvailable": true,
+          "purpose": "ocr",
+          "type": "pair",
+          "imageBytes": 0,
+          "observation": {
+            "method": "ocr",
+            "images": 0,
+            "bytes": 0
+          },
+          "deviceMs": 558
+        },
+        {
+          "at": "2026-12-20T19:58:06.393Z",
+          "step": "ocr-verified",
+          "op": "12ca6692f7a7",
+          "status": "read",
+          "scope": "window",
+          "meaningful": true,
+          "truncated": false,
+          "characters": 73,
+          "lotPrefix": true,
+          "patternCount": 0,
+          "exact": false
+        },
+        {
+          "at": "2026-12-20T19:58:06.395Z",
+          "step": "inspect-request",
+          "purpose": "crop-1",
+          "type": "pair",
+          "byId": true,
+          "control": false
+        },
+        {
+          "at": "2026-12-20T19:58:08.093Z",
+          "step": "registry",
+          "op": "6682b44418a4",
+          "trace": "98b1cd5da74e",
+          "provider": "desktop-runner",
+          "bytes": 4389,
+          "stage": "inspect",
+          "dispatch": "sent",
+          "elapsedMs": 1682
+        },
+        {
+          "at": "2026-12-20T19:58:08.097Z",
+          "step": "mcp-reply",
+          "status": "observed",
+          "provider": "desktop-runner",
+          "phase": "inspect",
+          "stage": "inspect",
+          "dispatch": "sent",
+          "effect": "observed",
+          "access": "view",
+          "op": "6682b44418a4",
+          "trace": "98b1cd5da74e",
+          "elapsedMs": 1682,
+          "window": "13960356f866",
+          "controls": 9,
+          "truncated": false,
+          "game": false,
+          "launch": false,
+          "documentMenu": false,
+          "labels": 1,
+          "area": "east",
+          "ok": true,
+          "volume50": true,
+          "drawnInControls": false,
+          "button": true,
+          "role": "button",
+          "actions": [
+            "invoke"
+          ],
+          "ocrAvailable": true,
+          "purpose": "crop-1",
+          "type": "pair",
+          "visual": {
+            "windowWidth": 406,
+            "windowHeight": 341,
+            "dpi": 96,
+            "outputWidth": 284,
+            "outputHeight": 118,
+            "region": {
+              "x": 25,
+              "y": 174,
+              "width": 284,
+              "height": 118
+            },
+            "bytes": 4389,
+            "focused": false,
+            "clickable": false,
+            "source": "print",
+            "seq": 1,
+            "ageMs": 132,
+            "changed": [
+              3,
+              26,
+              400,
+              312
+            ]
+          },
+          "imageBytes": 4389,
+          "observation": {
+            "method": "region",
+            "images": 1,
+            "bytes": 4389
+          },
+          "deviceMs": 385
+        },
+        {
+          "at": "2026-12-20T19:58:09.580Z",
+          "step": "crop-verified",
+          "type": "pair",
+          "shot": 1,
+          "op": "6682b44418a4",
+          "verifiedTransfer": true,
+          "bytes": 4389,
+          "base64Length": 5852,
+          "width": 284,
+          "height": 118,
+          "exactSize": true,
+          "outsideMagenta": 0,
+          "black": 22,
+          "whiteInk": 1174,
+          "lime": true,
+          "orange": true,
+          "navy": true,
+          "exactPaintedLabel": true
+        },
+        {
+          "at": "2026-12-20T19:58:10.787Z",
+          "step": "sample-end",
+          "sample": "1a2a23ff2074",
+          "type": "pair",
+          "state": "closed",
+          "events": [
+            [
+              "ready",
+              "1505",
+              "0",
+              "0",
+              "50",
+              "50",
+              "0",
+              "0",
+              "0",
+              "0",
+              "0",
+              "0"
+            ],
+            [
+              "end",
+              "28161",
+              "0",
+              "0",
+              "50",
+              "50",
+              "0",
+              "0",
+              "0",
+              "0",
+              "1",
+              "0"
+            ]
+          ]
+        },
+        {
+          "at": "2026-12-20T19:58:13.705Z",
+          "step": "sample",
+          "sample": "1e8563cb8b8d",
+          "type": "gdi",
+          "ready": true
+        },
+        {
+          "at": "2026-12-20T19:58:14.825Z",
+          "step": "layout",
+          "type": "gdi",
+          "measurements": [
+            [
+              "gdi",
+              "25",
+              "174",
+              "284",
+              "118",
+              "406",
+              "341",
+              "1"
+            ]
+          ]
+        },
+        {
+          "at": "2026-12-20T19:58:14.827Z",
+          "step": "inspect-request",
+          "purpose": "visual-tree",
+          "type": "gdi",
+          "byId": false,
+          "control": false
+        },
+        {
+          "at": "2026-12-20T19:58:18.129Z",
+          "step": "registry",
+          "op": "d53655f98269",
+          "trace": "2b081c3d2a6f",
+          "provider": "desktop-runner",
+          "bytes": 0,
+          "stage": "inspect",
+          "dispatch": "sent",
+          "elapsedMs": 3288
+        },
+        {
+          "at": "2026-12-20T19:58:18.133Z",
+          "step": "mcp-reply",
+          "status": "observed",
+          "provider": "desktop-runner",
+          "phase": "inspect",
+          "stage": "inspect",
+          "dispatch": "sent",
+          "effect": "observed",
+          "access": "view",
+          "op": "d53655f98269",
+          "trace": "2b081c3d2a6f",
+          "elapsedMs": 3288,
+          "window": "0bba3b6d6add",
+          "controls": 5,
+          "truncated": false,
+          "game": false,
+          "launch": false,
+          "documentMenu": false,
+          "purpose": "visual-tree",
+          "type": "gdi",
+          "imageBytes": 0,
+          "observation": {
+            "method": "controls",
+            "images": 0,
+            "bytes": 0
+          },
+          "deviceMs": 1905
+        },
+        {
+          "at": "2026-12-20T19:58:19.028Z",
+          "step": "inspect-request",
+          "purpose": "crop-1",
+          "type": "gdi",
+          "byId": true,
+          "control": false
+        },
+        {
+          "at": "2026-12-20T19:58:20.791Z",
+          "step": "registry",
+          "op": "6d6a57f118de",
+          "trace": "7bfb1db4069b",
+          "provider": "desktop-runner",
+          "bytes": 3549,
+          "stage": "inspect",
+          "dispatch": "sent",
+          "elapsedMs": 1749
+        },
+        {
+          "at": "2026-12-20T19:58:20.793Z",
+          "step": "mcp-reply",
+          "status": "observed",
+          "provider": "desktop-runner",
+          "phase": "inspect",
+          "stage": "inspect",
+          "dispatch": "sent",
+          "effect": "observed",
+          "access": "view",
+          "op": "6d6a57f118de",
+          "trace": "7bfb1db4069b",
+          "elapsedMs": 1749,
+          "window": "0bba3b6d6add",
+          "controls": 5,
+          "truncated": false,
+          "game": false,
+          "launch": false,
+          "documentMenu": false,
+          "purpose": "crop-1",
+          "type": "gdi",
+          "visual": {
+            "windowWidth": 406,
+            "windowHeight": 341,
+            "dpi": 96,
+            "outputWidth": 284,
+            "outputHeight": 118,
+            "region": {
+              "x": 25,
+              "y": 174,
+              "width": 284,
+              "height": 118
+            },
+            "bytes": 3549,
+            "focused": false,
+            "clickable": false,
+            "source": "print",
+            "seq": 1,
+            "ageMs": 233,
+            "changed": [
+              3,
+              26,
+              400,
+              312
+            ]
+          },
+          "imageBytes": 3549,
+          "observation": {
+            "method": "region",
+            "images": 1,
+            "bytes": 3549
+          },
+          "deviceMs": 435
+        },
+        {
+          "at": "2026-12-20T19:58:23.134Z",
+          "step": "crop-verified",
+          "type": "gdi",
+          "shot": 1,
+          "op": "6d6a57f118de",
+          "verifiedTransfer": true,
+          "bytes": 3549,
+          "base64Length": 4732,
+          "markerRef": "4c0215e5add7",
+          "width": 284,
+          "height": 118,
+          "exactSize": true,
+          "outsideMagenta": 0,
+          "black": 4,
+          "whiteInk": 3072,
+          "lime": true,
+          "orange": true,
+          "navy": true,
+          "readable": true,
+          "frameStart": 65,
+          "frameEnd": 95,
+          "captureBracketMs": 2750,
+          "matchesDuring": true,
+          "distinctInBracket": 3
+        },
+        {
+          "at": "2026-12-20T19:58:25.674Z",
+          "step": "inspect-request",
+          "purpose": "crop-2",
+          "type": "gdi",
+          "byId": true,
+          "control": false
+        },
+        {
+          "at": "2026-12-20T19:58:27.180Z",
+          "step": "registry",
+          "op": "843a757c34aa",
+          "trace": "8f7e77348689",
+          "provider": "desktop-runner",
+          "bytes": 3474,
+          "stage": "inspect",
+          "dispatch": "sent",
+          "elapsedMs": 1493
+        },
+        {
+          "at": "2026-12-20T19:58:27.183Z",
+          "step": "mcp-reply",
+          "status": "observed",
+          "provider": "desktop-runner",
+          "phase": "inspect",
+          "stage": "inspect",
+          "dispatch": "sent",
+          "effect": "observed",
+          "access": "view",
+          "op": "843a757c34aa",
+          "trace": "8f7e77348689",
+          "elapsedMs": 1493,
+          "window": "0bba3b6d6add",
+          "controls": 5,
+          "truncated": false,
+          "game": false,
+          "launch": false,
+          "documentMenu": false,
+          "purpose": "crop-2",
+          "type": "gdi",
+          "visual": {
+            "windowWidth": 406,
+            "windowHeight": 341,
+            "dpi": 96,
+            "outputWidth": 284,
+            "outputHeight": 118,
+            "region": {
+              "x": 25,
+              "y": 174,
+              "width": 284,
+              "height": 118
+            },
+            "bytes": 3474,
+            "focused": false,
+            "clickable": false,
+            "source": "print",
+            "seq": 2,
+            "ageMs": 47,
+            "changed": [
+              40,
+              187,
+              248,
+              32
+            ]
+          },
+          "imageBytes": 3474,
+          "observation": {
+            "method": "region",
+            "images": 1,
+            "bytes": 3474
+          },
+          "deviceMs": 155
+        },
+        {
+          "at": "2026-12-20T19:58:29.619Z",
+          "step": "crop-verified",
+          "type": "gdi",
+          "shot": 2,
+          "op": "843a757c34aa",
+          "verifiedTransfer": true,
+          "bytes": 3474,
+          "base64Length": 4632,
+          "markerRef": "8cc6fccd5297",
+          "width": 284,
+          "height": 118,
+          "exactSize": true,
+          "outsideMagenta": 0,
+          "black": 4,
+          "whiteInk": 4608,
+          "lime": true,
+          "orange": true,
+          "navy": true,
+          "readable": true,
+          "frameStart": 135,
+          "frameEnd": 165,
+          "captureBracketMs": 2547,
+          "matchesDuring": true,
+          "distinctInBracket": 3
+        },
+        {
+          "at": "2026-12-20T19:58:29.620Z",
+          "step": "motion",
+          "type": "gdi",
+          "newMark": true,
+          "matchesBoth": true,
+          "newFrames": true
+        },
+        {
+          "at": "2026-12-20T19:58:30.906Z",
+          "step": "sample-end",
+          "sample": "1e8563cb8b8d",
+          "type": "gdi",
+          "state": "closed",
+          "lastFrame": "190"
+        },
+        {
+          "at": "2026-12-20T19:58:33.740Z",
+          "step": "sample",
+          "sample": "7b479ebbd503",
+          "type": "dx11",
+          "ready": true
+        },
+        {
+          "at": "2026-12-20T19:58:35.735Z",
+          "step": "renderer",
+          "device": [
+            [
+              "hardware",
+              "B000"
+            ]
+          ]
+        },
+        {
+          "at": "2026-12-20T19:58:35.736Z",
+          "step": "layout",
+          "type": "dx11",
+          "measurements": [
+            [
+              "hardware",
+              "25",
+              "174",
+              "284",
+              "118",
+              "406",
+              "341",
+              "1"
+            ]
+          ]
+        },
+        {
+          "at": "2026-12-20T19:58:35.737Z",
+          "step": "inspect-request",
+          "purpose": "visual-tree",
+          "type": "dx11",
+          "byId": false,
+          "control": false
+        },
+        {
+          "at": "2026-12-20T19:58:39.132Z",
+          "step": "registry",
+          "op": "b21ca8cb03c3",
+          "trace": "fac479ac75d8",
+          "provider": "desktop-runner",
+          "bytes": 0,
+          "stage": "inspect",
+          "dispatch": "sent",
+          "elapsedMs": 3380
+        },
+        {
+          "at": "2026-12-20T19:58:39.137Z",
+          "step": "mcp-reply",
+          "status": "observed",
+          "provider": "desktop-runner",
+          "phase": "inspect",
+          "stage": "inspect",
+          "dispatch": "sent",
+          "effect": "observed",
+          "access": "view",
+          "op": "b21ca8cb03c3",
+          "trace": "fac479ac75d8",
+          "elapsedMs": 3380,
+          "window": "d8b445e7eba6",
+          "controls": 5,
+          "truncated": false,
+          "game": false,
+          "launch": false,
+          "documentMenu": false,
+          "purpose": "visual-tree",
+          "type": "dx11",
+          "imageBytes": 0,
+          "observation": {
+            "method": "controls",
+            "images": 0,
+            "bytes": 0
+          },
+          "deviceMs": 2050
+        },
+        {
+          "at": "2026-12-20T19:58:40.160Z",
+          "step": "inspect-request",
+          "purpose": "crop-1",
+          "type": "dx11",
+          "byId": true,
+          "control": false
+        },
+        {
+          "at": "2026-12-20T19:58:41.923Z",
+          "step": "registry",
+          "op": "13660e98f11f",
+          "trace": "dfdbd2e13bbe",
+          "provider": "desktop-runner",
+          "bytes": 3444,
+          "stage": "inspect",
+          "dispatch": "sent",
+          "elapsedMs": 1748
+        },
+        {
+          "at": "2026-12-20T19:58:41.927Z",
+          "step": "mcp-reply",
+          "status": "observed",
+          "provider": "desktop-runner",
+          "phase": "inspect",
+          "stage": "inspect",
+          "dispatch": "sent",
+          "effect": "observed",
+          "access": "view",
+          "op": "13660e98f11f",
+          "trace": "dfdbd2e13bbe",
+          "elapsedMs": 1748,
+          "window": "d8b445e7eba6",
+          "controls": 5,
+          "truncated": false,
+          "game": false,
+          "launch": false,
+          "documentMenu": false,
+          "purpose": "crop-1",
+          "type": "dx11",
+          "visual": {
+            "windowWidth": 406,
+            "windowHeight": 341,
+            "dpi": 96,
+            "outputWidth": 284,
+            "outputHeight": 118,
+            "region": {
+              "x": 25,
+              "y": 174,
+              "width": 284,
+              "height": 118
+            },
+            "bytes": 3444,
+            "focused": false,
+            "clickable": false,
+            "source": "print",
+            "seq": 1,
+            "ageMs": 218,
+            "changed": [
+              3,
+              26,
+              400,
+              312
+            ]
+          },
+          "imageBytes": 3444,
+          "observation": {
+            "method": "region",
+            "images": 1,
+            "bytes": 3444
+          },
+          "deviceMs": 449
+        },
+        {
+          "at": "2026-12-20T19:58:44.281Z",
+          "step": "crop-verified",
+          "type": "dx11",
+          "shot": 1,
+          "op": "13660e98f11f",
+          "verifiedTransfer": true,
+          "bytes": 3444,
+          "base64Length": 4592,
+          "markerRef": "b5b6fbfa27f4",
+          "width": 284,
+          "height": 118,
+          "exactSize": true,
+          "outsideMagenta": 0,
+          "black": 4,
+          "whiteInk": 5376,
+          "lime": true,
+          "orange": true,
+          "navy": true,
+          "readable": true,
+          "frameStart": 75,
+          "frameEnd": 105,
+          "captureBracketMs": 2719,
+          "matchesDuring": true,
+          "distinctInBracket": 3
+        },
+        {
+          "at": "2026-12-20T19:58:46.883Z",
+          "step": "inspect-request",
+          "purpose": "crop-2",
+          "type": "dx11",
+          "byId": true,
+          "control": false
+        },
+        {
+          "at": "2026-12-20T19:58:48.523Z",
+          "step": "registry",
+          "op": "4696f2ccb529",
+          "trace": "62208b2e5fb9",
+          "provider": "desktop-runner",
+          "bytes": 3574,
+          "stage": "inspect",
+          "dispatch": "sent",
+          "elapsedMs": 1621
+        },
+        {
+          "at": "2026-12-20T19:58:48.526Z",
+          "step": "mcp-reply",
+          "status": "observed",
+          "provider": "desktop-runner",
+          "phase": "inspect",
+          "stage": "inspect",
+          "dispatch": "sent",
+          "effect": "observed",
+          "access": "view",
+          "op": "4696f2ccb529",
+          "trace": "62208b2e5fb9",
+          "elapsedMs": 1621,
+          "window": "d8b445e7eba6",
+          "controls": 5,
+          "truncated": false,
+          "game": false,
+          "launch": false,
+          "documentMenu": false,
+          "purpose": "crop-2",
+          "type": "dx11",
+          "visual": {
+            "windowWidth": 406,
+            "windowHeight": 341,
+            "dpi": 96,
+            "outputWidth": 284,
+            "outputHeight": 118,
+            "region": {
+              "x": 25,
+              "y": 174,
+              "width": 284,
+              "height": 118
+            },
+            "bytes": 3574,
+            "focused": false,
+            "clickable": false,
+            "source": "print",
+            "seq": 2,
+            "ageMs": 30,
+            "changed": [
+              40,
+              187,
+              248,
+              32
+            ]
+          },
+          "imageBytes": 3574,
+          "observation": {
+            "method": "region",
+            "images": 1,
+            "bytes": 3574
+          },
+          "deviceMs": 159
+        },
+        {
+          "at": "2026-12-20T19:58:50.874Z",
+          "step": "crop-verified",
+          "type": "dx11",
+          "shot": 2,
+          "op": "4696f2ccb529",
+          "verifiedTransfer": true,
+          "bytes": 3574,
+          "base64Length": 4768,
+          "markerRef": "0371ad767b65",
+          "width": 284,
+          "height": 118,
+          "exactSize": true,
+          "outsideMagenta": 0,
+          "black": 4,
+          "whiteInk": 2304,
+          "lime": true,
+          "orange": true,
+          "navy": true,
+          "readable": true,
+          "frameStart": 150,
+          "frameEnd": 175,
+          "captureBracketMs": 2625,
+          "matchesDuring": true,
+          "distinctInBracket": 3
+        },
+        {
+          "at": "2026-12-20T19:58:50.874Z",
+          "step": "motion",
+          "type": "dx11",
+          "newMark": true,
+          "matchesBoth": true,
+          "newFrames": true
+        },
+        {
+          "at": "2026-12-20T19:58:52.062Z",
+          "step": "sample-end",
+          "sample": "7b479ebbd503",
+          "type": "dx11",
+          "state": "closed",
+          "lastFrame": "202"
+        },
+        {
+          "at": "2026-12-20T19:58:54.208Z",
+          "step": "display-before-return",
+          "match": true,
+          "active": true,
+          "event": 25,
+          "disconnected": false,
+          "locked": false
+        },
+        {
+          "at": "2026-12-20T19:58:56.367Z",
+          "step": "withdraw",
+          "confirmed": true
+        },
+        {
+          "at": "2026-12-20T19:58:59.001Z",
+          "step": "return",
+          "started": true,
+          "eventNames": [
+            "healthy",
+            "stopped",
+            "released"
+          ],
+          "receipt": {
+            "jobRef": "e36a95c0ce70eac65ec47aa5",
+            "state": "returned",
+            "requestRef": "8c01e0b8fb292461ab9055af"
+          },
+          "match": true,
+          "active": false,
+          "event": 24,
+          "disconnected": true,
+          "locked": true
+        }
+      ],
+      "cleanup": {
+        "authFilePresent": false,
+        "serviceSocketPresent": false,
+        "controller": "exited"
+      }
+    }
+  ],
+  "componentsFile": "component.json",
+  "componentSha256": "107951a6acd4ea9ace5f3b157dd417cb3ad983a996de039b1ff34a69c974ab98",
+  "windowsCloseout": {
+    "observer": "Windows metadata via SSH after all jobs",
+    "sampleDirs": 7,
+    "closed": 7,
+    "imageFiles": 0,
+    "testTaskCount": 0,
+    "testAndNotepadProcessCount": 0,
+    "eventsNewestFirst": [
+      24,
+      25,
+      24,
+      25,
+      24,
+      25,
+      24
+    ],
+    "scriptPolicy": "Restricted",
+    "realDesktopInputs": 0,
+    "realDesktopRunCalls": 0,
+    "saveOrReopen": false
+  }
+}

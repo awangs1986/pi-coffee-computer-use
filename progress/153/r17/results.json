@@ -1,0 +1,955 @@
+{
+  "kind": "Windows 153, diagnostic only",
+  "base": "a20f0556f3303aa3ab71a9515c29c82f3aa237a7",
+  "realSessionMetadata": {
+    "reason": "desktop_session_disconnected",
+    "connection": "disconnected",
+    "lock": "locked",
+    "display": "unknown",
+    "ownership": "matched",
+    "physicalConsole": false,
+    "loginStable": true,
+    "shellStable": true,
+    "consistent": true,
+    "timeUtc": "2026-12-20T12:47:31.3085627Z"
+  },
+  "realRdpStarted": false,
+  "guiInput": false,
+  "formal": false,
+  "tests": {
+    "candidateTrace": [
+      {
+        "kind": "windows-local-synthetic",
+        "node": "v22.23.5",
+        "rdp": false,
+        "gui": false,
+        "formal": false
+      },
+      {
+        "scenario": "ordinary",
+        "reason": "desktop_session_locked",
+        "phase": "session",
+        "guiDispatch": "not_sent",
+        "ipc": [],
+        "events": [],
+        "lookup": "none",
+        "unsent": false,
+        "probes": 0,
+        "checks": 0,
+        "starts": 0,
+        "ends": 0,
+        "ssh": 1,
+        "identityMatch": false
+      },
+      {
+        "scenario": "empty-scope",
+        "reason": "desktop_busy",
+        "phase": "launch",
+        "guiDispatch": "not_sent",
+        "ipc": [],
+        "events": [],
+        "lookup": "none",
+        "unsent": false,
+        "probes": 0,
+        "checks": 0,
+        "starts": 0,
+        "ends": 0,
+        "ssh": 0,
+        "identityMatch": false
+      },
+      {
+        "scenario": "stale-generation",
+        "reason": "desktop_busy",
+        "phase": "launch",
+        "guiDispatch": "not_sent",
+        "ipc": [],
+        "events": [],
+        "lookup": "none",
+        "unsent": false,
+        "probes": 0,
+        "checks": 0,
+        "starts": 0,
+        "ends": 0,
+        "ssh": 0,
+        "identityMatch": false
+      },
+      {
+        "scenario": "no-listener",
+        "reason": "desktop_rdp_unavailable",
+        "phase": "session",
+        "guiDispatch": "not_sent",
+        "ipc": [],
+        "events": [],
+        "lookup": "released",
+        "unsent": true,
+        "probes": 0,
+        "checks": 0,
+        "starts": 0,
+        "ends": 0,
+        "ssh": 0,
+        "identityMatch": false
+      },
+      {
+        "scenario": "no-probe",
+        "reason": "desktop_rdp_unavailable",
+        "phase": "session",
+        "guiDispatch": "not_sent",
+        "ipc": [
+          "/display",
+          "/lookup"
+        ],
+        "events": [
+          "released"
+        ],
+        "lookup": "released",
+        "unsent": false,
+        "probes": 1,
+        "checks": 0,
+        "starts": 0,
+        "ends": 0,
+        "ssh": 0,
+        "identityMatch": false
+      },
+      {
+        "scenario": "changed-shell",
+        "reason": "desktop_rdp_unavailable",
+        "phase": "session",
+        "guiDispatch": "not_sent",
+        "ipc": [
+          "/display",
+          "/lookup"
+        ],
+        "events": [
+          "released"
+        ],
+        "lookup": "released",
+        "unsent": false,
+        "probes": 1,
+        "checks": 0,
+        "starts": 0,
+        "ends": 0,
+        "ssh": 0,
+        "identityMatch": false
+      },
+      {
+        "scenario": "no-exit",
+        "reason": "desktop_rdp_denied",
+        "phase": "session",
+        "guiDispatch": "not_sent",
+        "ipc": [
+          "/display",
+          "/lookup"
+        ],
+        "events": [
+          "released"
+        ],
+        "lookup": "released",
+        "unsent": false,
+        "probes": 1,
+        "checks": 1,
+        "starts": 0,
+        "ends": 0,
+        "ssh": 0,
+        "identityMatch": false
+      },
+      {
+        "scenario": "lost-exit",
+        "reason": "desktop_rdp_denied",
+        "phase": "session",
+        "guiDispatch": "not_sent",
+        "ipc": [
+          "/display",
+          "/lookup"
+        ],
+        "events": [
+          "released"
+        ],
+        "lookup": "released",
+        "unsent": false,
+        "probes": 2,
+        "checks": 2,
+        "starts": 0,
+        "ends": 0,
+        "ssh": 0,
+        "identityMatch": false
+      },
+      {
+        "scenario": "unknown",
+        "reason": "desktop_rdp_unconfirmed",
+        "phase": "session",
+        "guiDispatch": "not_sent",
+        "ipc": [
+          "/display",
+          "/lookup"
+        ],
+        "events": [],
+        "lookup": "unknown",
+        "unsent": false,
+        "probes": 2,
+        "checks": 2,
+        "starts": 1,
+        "ends": 0,
+        "ssh": 0,
+        "identityMatch": false
+      },
+      {
+        "scenario": "registered",
+        "reason": "desktop_session_unknown",
+        "phase": "session",
+        "guiDispatch": "not_sent",
+        "ipc": [
+          "/display",
+          "/current",
+          "/release",
+          "/lookup"
+        ],
+        "events": [
+          "healthy",
+          "healthy",
+          "stopped",
+          "released"
+        ],
+        "lookup": "released",
+        "unsent": false,
+        "probes": 6,
+        "checks": 2,
+        "starts": 1,
+        "ends": 1,
+        "ssh": 1,
+        "identityMatch": true
+      },
+      {
+        "scenario": "expiry",
+        "heldAfterCallerExit": true,
+        "lookup": "released",
+        "events": [
+          "healthy",
+          "expired",
+          "released"
+        ],
+        "ipc": [
+          "/display",
+          "/lookup",
+          "/lookup"
+        ],
+        "probes": 5,
+        "checks": 2,
+        "starts": 1,
+        "ends": 1,
+        "ssh": 0,
+        "identityMatch": false
+      },
+      {
+        "scenario": "caller-exit",
+        "heldAfterCallerExit": true,
+        "lookup": "released",
+        "events": [
+          "healthy",
+          "lost",
+          "released"
+        ],
+        "ipc": [
+          "/display",
+          "/lookup",
+          "/lookup"
+        ],
+        "probes": 5,
+        "checks": 2,
+        "starts": 1,
+        "ends": 1,
+        "ssh": 0,
+        "identityMatch": false
+      },
+      {
+        "total": 12,
+        "failures": 0,
+        "formal": false
+      }
+    ],
+    "before": [
+      {
+        "kind": "windows-local-synthetic",
+        "node": "v22.23.5",
+        "rdp": false,
+        "gui": false,
+        "formal": false
+      },
+      {
+        "scenario": "ordinary",
+        "reason": "desktop_session_locked",
+        "phase": "session",
+        "guiDispatch": "not_sent",
+        "displayStage": null,
+        "sshReported": "available",
+        "sessionReported": "locked",
+        "action": "wait_for_user",
+        "ipc": [],
+        "events": [],
+        "lookup": "none",
+        "unsent": false,
+        "probes": 0,
+        "checks": 0,
+        "starts": 0,
+        "ends": 0,
+        "ssh": 1,
+        "identityMatch": false
+      },
+      {
+        "scenario": "empty-scope",
+        "reason": "desktop_busy",
+        "phase": "launch",
+        "guiDispatch": "not_sent",
+        "displayStage": null,
+        "sshReported": "unknown",
+        "sessionReported": "unknown",
+        "action": null,
+        "ipc": [],
+        "events": [],
+        "lookup": "none",
+        "unsent": false,
+        "probes": 0,
+        "checks": 0,
+        "starts": 0,
+        "ends": 0,
+        "ssh": 0,
+        "identityMatch": false
+      },
+      {
+        "scenario": "empty-scope",
+        "error": "ERR_ASSERTION",
+        "detail": "Expected values to be strictly equal:\n+ actual - expected\n\n+ undefined\n- 'reservation_blocked'\n"
+      },
+      {
+        "scenario": "stale-generation",
+        "reason": "desktop_busy",
+        "phase": "launch",
+        "guiDispatch": "not_sent",
+        "displayStage": null,
+        "sshReported": "unknown",
+        "sessionReported": "unknown",
+        "action": null,
+        "ipc": [],
+        "events": [],
+        "lookup": "none",
+        "unsent": false,
+        "probes": 0,
+        "checks": 0,
+        "starts": 0,
+        "ends": 0,
+        "ssh": 0,
+        "identityMatch": false
+      },
+      {
+        "scenario": "stale-generation",
+        "error": "ERR_ASSERTION",
+        "detail": "Expected values to be strictly equal:\n+ actual - expected\n\n+ undefined\n- 'reservation_blocked'\n"
+      },
+      {
+        "scenario": "no-listener",
+        "reason": "desktop_rdp_unavailable",
+        "phase": "session",
+        "guiDispatch": "not_sent",
+        "displayStage": null,
+        "sshReported": "available",
+        "sessionReported": "login_required",
+        "action": "manual_login_required",
+        "ipc": [],
+        "events": [],
+        "lookup": "released",
+        "unsent": true,
+        "probes": 0,
+        "checks": 0,
+        "starts": 0,
+        "ends": 0,
+        "ssh": 0,
+        "identityMatch": false
+      },
+      {
+        "scenario": "no-listener",
+        "error": "ERR_ASSERTION",
+        "detail": "Expected values to be strictly equal:\n+ actual - expected\n\n+ undefined\n- 'service_unreachable'\n"
+      },
+      {
+        "scenario": "no-probe",
+        "reason": "desktop_rdp_unavailable",
+        "phase": "session",
+        "guiDispatch": "not_sent",
+        "displayStage": null,
+        "sshReported": "available",
+        "sessionReported": "login_required",
+        "action": "manual_login_required",
+        "ipc": [
+          "/display",
+          "/lookup"
+        ],
+        "events": [
+          "released"
+        ],
+        "lookup": "released",
+        "unsent": false,
+        "probes": 1,
+        "checks": 0,
+        "starts": 0,
+        "ends": 0,
+        "ssh": 0,
+        "identityMatch": false
+      },
+      {
+        "scenario": "no-probe",
+        "error": "ERR_ASSERTION",
+        "detail": "Expected values to be strictly equal:\n+ actual - expected\n\n+ undefined\n- 'preflight_refused'\n"
+      },
+      {
+        "scenario": "changed-shell",
+        "reason": "desktop_rdp_unavailable",
+        "phase": "session",
+        "guiDispatch": "not_sent",
+        "displayStage": null,
+        "sshReported": "available",
+        "sessionReported": "login_required",
+        "action": "manual_login_required",
+        "ipc": [
+          "/display",
+          "/lookup"
+        ],
+        "events": [
+          "released"
+        ],
+        "lookup": "released",
+        "unsent": false,
+        "probes": 1,
+        "checks": 0,
+        "starts": 0,
+        "ends": 0,
+        "ssh": 0,
+        "identityMatch": false
+      },
+      {
+        "scenario": "changed-shell",
+        "error": "ERR_ASSERTION",
+        "detail": "Expected values to be strictly equal:\n+ actual - expected\n\n+ undefined\n- 'preflight_refused'\n"
+      },
+      {
+        "scenario": "no-exit",
+        "reason": "desktop_rdp_denied",
+        "phase": "session",
+        "guiDispatch": "not_sent",
+        "displayStage": null,
+        "sshReported": "available",
+        "sessionReported": "login_required",
+        "action": "manual_login_required",
+        "ipc": [
+          "/display",
+          "/lookup"
+        ],
+        "events": [
+          "released"
+        ],
+        "lookup": "released",
+        "unsent": false,
+        "probes": 1,
+        "checks": 1,
+        "starts": 0,
+        "ends": 0,
+        "ssh": 0,
+        "identityMatch": false
+      },
+      {
+        "scenario": "no-exit",
+        "error": "ERR_ASSERTION",
+        "detail": "Expected values to be strictly equal:\n+ actual - expected\n\n+ undefined\n- 'exit_not_confirmed'\n"
+      },
+      {
+        "scenario": "lost-exit",
+        "reason": "desktop_rdp_denied",
+        "phase": "session",
+        "guiDispatch": "not_sent",
+        "displayStage": null,
+        "sshReported": "available",
+        "sessionReported": "login_required",
+        "action": "manual_login_required",
+        "ipc": [
+          "/display",
+          "/lookup"
+        ],
+        "events": [
+          "released"
+        ],
+        "lookup": "released",
+        "unsent": false,
+        "probes": 2,
+        "checks": 2,
+        "starts": 0,
+        "ends": 0,
+        "ssh": 0,
+        "identityMatch": false
+      },
+      {
+        "scenario": "lost-exit",
+        "error": "ERR_ASSERTION",
+        "detail": "Expected values to be strictly equal:\n+ actual - expected\n\n+ undefined\n- 'exit_not_confirmed'\n"
+      },
+      {
+        "scenario": "unknown",
+        "reason": "desktop_rdp_unconfirmed",
+        "phase": "session",
+        "guiDispatch": "not_sent",
+        "displayStage": null,
+        "sshReported": "available",
+        "sessionReported": "login_required",
+        "action": "verify_session",
+        "ipc": [
+          "/display",
+          "/lookup"
+        ],
+        "events": [],
+        "lookup": "unknown",
+        "unsent": false,
+        "probes": 2,
+        "checks": 2,
+        "starts": 1,
+        "ends": 0,
+        "ssh": 0,
+        "identityMatch": false
+      },
+      {
+        "scenario": "unknown",
+        "error": "ERR_ASSERTION",
+        "detail": "Expected values to be strictly equal:\n+ actual - expected\n\n+ undefined\n- 'result_unknown'\n"
+      },
+      {
+        "scenario": "registered",
+        "reason": "desktop_session_unknown",
+        "phase": "session",
+        "guiDispatch": "not_sent",
+        "displayStage": null,
+        "sshReported": "available",
+        "sessionReported": "unknown",
+        "action": "verify_session",
+        "ipc": [
+          "/display",
+          "/current",
+          "/release",
+          "/lookup"
+        ],
+        "events": [
+          "healthy",
+          "healthy",
+          "stopped",
+          "released"
+        ],
+        "lookup": "released",
+        "unsent": false,
+        "probes": 6,
+        "checks": 2,
+        "starts": 1,
+        "ends": 1,
+        "ssh": 1,
+        "identityMatch": true
+      },
+      {
+        "scenario": "registered",
+        "error": "ERR_ASSERTION",
+        "detail": "Expected values to be strictly equal:\n+ actual - expected\n\n+ undefined\n- 'assistant_unavailable'\n"
+      },
+      {
+        "scenario": "expiry",
+        "heldAfterCallerExit": true,
+        "lookup": "released",
+        "events": [
+          "healthy",
+          "expired",
+          "released"
+        ],
+        "ipc": [
+          "/display",
+          "/lookup",
+          "/lookup"
+        ],
+        "probes": 5,
+        "checks": 2,
+        "starts": 1,
+        "ends": 1,
+        "ssh": 0,
+        "identityMatch": false
+      },
+      {
+        "scenario": "caller-exit",
+        "heldAfterCallerExit": true,
+        "lookup": "released",
+        "events": [
+          "healthy",
+          "lost",
+          "released"
+        ],
+        "ipc": [
+          "/display",
+          "/lookup",
+          "/lookup"
+        ],
+        "probes": 5,
+        "checks": 2,
+        "starts": 1,
+        "ends": 1,
+        "ssh": 0,
+        "identityMatch": false
+      },
+      {
+        "total": 12,
+        "failures": 9,
+        "formal": false
+      }
+    ],
+    "after": [
+      {
+        "kind": "windows-local-synthetic",
+        "node": "v22.23.5",
+        "rdp": false,
+        "gui": false,
+        "formal": false
+      },
+      {
+        "scenario": "ordinary",
+        "reason": "desktop_session_locked",
+        "phase": "session",
+        "guiDispatch": "not_sent",
+        "displayStage": null,
+        "sshReported": "available",
+        "sessionReported": "locked",
+        "action": "wait_for_user",
+        "ipc": [],
+        "events": [],
+        "lookup": "none",
+        "unsent": false,
+        "probes": 0,
+        "checks": 0,
+        "starts": 0,
+        "ends": 0,
+        "ssh": 1,
+        "identityMatch": false
+      },
+      {
+        "scenario": "empty-scope",
+        "reason": "desktop_busy",
+        "phase": "launch",
+        "guiDispatch": "not_sent",
+        "displayStage": "reservation_blocked",
+        "sshReported": "unknown",
+        "sessionReported": "unknown",
+        "action": "verify_session",
+        "ipc": [],
+        "events": [],
+        "lookup": "none",
+        "unsent": false,
+        "probes": 0,
+        "checks": 0,
+        "starts": 0,
+        "ends": 0,
+        "ssh": 0,
+        "identityMatch": false
+      },
+      {
+        "scenario": "stale-generation",
+        "reason": "desktop_busy",
+        "phase": "launch",
+        "guiDispatch": "not_sent",
+        "displayStage": "reservation_blocked",
+        "sshReported": "unknown",
+        "sessionReported": "unknown",
+        "action": "verify_session",
+        "ipc": [],
+        "events": [],
+        "lookup": "none",
+        "unsent": false,
+        "probes": 0,
+        "checks": 0,
+        "starts": 0,
+        "ends": 0,
+        "ssh": 0,
+        "identityMatch": false
+      },
+      {
+        "scenario": "no-listener",
+        "reason": "desktop_rdp_unavailable",
+        "phase": "session",
+        "guiDispatch": "not_sent",
+        "displayStage": "service_unreachable",
+        "sshReported": "unknown",
+        "sessionReported": "unknown",
+        "action": "verify_session",
+        "ipc": [],
+        "events": [],
+        "lookup": "released",
+        "unsent": true,
+        "probes": 0,
+        "checks": 0,
+        "starts": 0,
+        "ends": 0,
+        "ssh": 0,
+        "identityMatch": false
+      },
+      {
+        "scenario": "no-probe",
+        "reason": "desktop_rdp_unavailable",
+        "phase": "session",
+        "guiDispatch": "not_sent",
+        "displayStage": "preflight_refused",
+        "sshReported": "unknown",
+        "sessionReported": "unknown",
+        "action": "verify_session",
+        "ipc": [
+          "/display",
+          "/lookup"
+        ],
+        "events": [
+          "released"
+        ],
+        "lookup": "released",
+        "unsent": false,
+        "probes": 1,
+        "checks": 0,
+        "starts": 0,
+        "ends": 0,
+        "ssh": 0,
+        "identityMatch": false
+      },
+      {
+        "scenario": "changed-shell",
+        "reason": "desktop_rdp_unavailable",
+        "phase": "session",
+        "guiDispatch": "not_sent",
+        "displayStage": "preflight_refused",
+        "sshReported": "unknown",
+        "sessionReported": "unknown",
+        "action": "verify_session",
+        "ipc": [
+          "/display",
+          "/lookup"
+        ],
+        "events": [
+          "released"
+        ],
+        "lookup": "released",
+        "unsent": false,
+        "probes": 1,
+        "checks": 0,
+        "starts": 0,
+        "ends": 0,
+        "ssh": 0,
+        "identityMatch": false
+      },
+      {
+        "scenario": "no-exit",
+        "reason": "desktop_rdp_denied",
+        "phase": "session",
+        "guiDispatch": "not_sent",
+        "displayStage": "exit_not_confirmed",
+        "sshReported": "unknown",
+        "sessionReported": "unknown",
+        "action": "verify_session",
+        "ipc": [
+          "/display",
+          "/lookup"
+        ],
+        "events": [
+          "released"
+        ],
+        "lookup": "released",
+        "unsent": false,
+        "probes": 1,
+        "checks": 1,
+        "starts": 0,
+        "ends": 0,
+        "ssh": 0,
+        "identityMatch": false
+      },
+      {
+        "scenario": "lost-exit",
+        "reason": "desktop_rdp_denied",
+        "phase": "session",
+        "guiDispatch": "not_sent",
+        "displayStage": "exit_not_confirmed",
+        "sshReported": "unknown",
+        "sessionReported": "unknown",
+        "action": "verify_session",
+        "ipc": [
+          "/display",
+          "/lookup"
+        ],
+        "events": [
+          "released"
+        ],
+        "lookup": "released",
+        "unsent": false,
+        "probes": 2,
+        "checks": 2,
+        "starts": 0,
+        "ends": 0,
+        "ssh": 0,
+        "identityMatch": false
+      },
+      {
+        "scenario": "unknown",
+        "reason": "desktop_rdp_unconfirmed",
+        "phase": "session",
+        "guiDispatch": "not_sent",
+        "displayStage": "result_unknown",
+        "sshReported": "unknown",
+        "sessionReported": "unknown",
+        "action": "verify_session",
+        "ipc": [
+          "/display",
+          "/lookup"
+        ],
+        "events": [],
+        "lookup": "unknown",
+        "unsent": false,
+        "probes": 2,
+        "checks": 2,
+        "starts": 1,
+        "ends": 0,
+        "ssh": 0,
+        "identityMatch": false
+      },
+      {
+        "scenario": "registered",
+        "reason": "desktop_session_unknown",
+        "phase": "session",
+        "guiDispatch": "not_sent",
+        "displayStage": "assistant_unavailable",
+        "sshReported": "unknown",
+        "sessionReported": "unknown",
+        "action": "verify_session",
+        "ipc": [
+          "/display",
+          "/current",
+          "/release",
+          "/lookup"
+        ],
+        "events": [
+          "healthy",
+          "healthy",
+          "stopped",
+          "released"
+        ],
+        "lookup": "released",
+        "unsent": false,
+        "probes": 6,
+        "checks": 2,
+        "starts": 1,
+        "ends": 1,
+        "ssh": 1,
+        "identityMatch": true
+      },
+      {
+        "scenario": "expiry",
+        "heldAfterCallerExit": true,
+        "lookup": "released",
+        "events": [
+          "healthy",
+          "expired",
+          "released"
+        ],
+        "ipc": [
+          "/display",
+          "/lookup",
+          "/lookup"
+        ],
+        "probes": 5,
+        "checks": 2,
+        "starts": 1,
+        "ends": 1,
+        "ssh": 0,
+        "identityMatch": false
+      },
+      {
+        "scenario": "caller-exit",
+        "heldAfterCallerExit": true,
+        "lookup": "released",
+        "events": [
+          "healthy",
+          "lost",
+          "released"
+        ],
+        "ipc": [
+          "/display",
+          "/lookup",
+          "/lookup"
+        ],
+        "probes": 5,
+        "checks": 2,
+        "starts": 1,
+        "ends": 1,
+        "ssh": 0,
+        "identityMatch": false
+      },
+      {
+        "total": 12,
+        "failures": 0,
+        "formal": false
+      }
+    ],
+    "typecheck": {
+      "selectedTypescriptFiles": 4,
+      "diagnostics": 0
+    },
+    "windowsRegression": {
+      "numTotalTests": 223,
+      "numPassedTests": 223,
+      "numFailedTests": 0,
+      "numPendingTests": 0,
+      "files": [
+        {
+          "file": "desktop-console-rdp.test.ts",
+          "cases": 18,
+          "outcome": "passed"
+        },
+        {
+          "file": "desktop-console-recovery.test.ts",
+          "cases": 13,
+          "outcome": "passed"
+        },
+        {
+          "file": "desktop-console-restart.test.ts",
+          "cases": 10,
+          "outcome": "passed"
+        },
+        {
+          "file": "desktop-console-service.test.ts",
+          "cases": 7,
+          "outcome": "passed"
+        },
+        {
+          "file": "desktop-console.test.ts",
+          "cases": 15,
+          "outcome": "passed"
+        },
+        {
+          "file": "desktop-job-display.test.ts",
+          "cases": 6,
+          "outcome": "passed"
+        },
+        {
+          "file": "desktop-retained.test.ts",
+          "cases": 25,
+          "outcome": "passed"
+        },
+        {
+          "file": "desktop-runner-ui.test.ts",
+          "cases": 15,
+          "outcome": "passed"
+        },
+        {
+          "file": "desktop-ssh.test.ts",
+          "cases": 91,
+          "outcome": "passed"
+        },
+        {
+          "file": "desktop-switch.test.ts",
+          "cases": 23,
+          "outcome": "passed"
+        }
+      ]
+    }
+  }
+}

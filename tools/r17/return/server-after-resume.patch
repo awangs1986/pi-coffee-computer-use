@@ -1,0 +1,305 @@
+diff --git a/deploy/desktop/README.md b/deploy/desktop/README.md
+index 3b41e64031e3a51c3205576ecab40b95395a7882..2f5b959544786647d895640ac09b767290539df8 100644
+--- a/deploy/desktop/README.md
++++ b/deploy/desktop/README.md
+@@ -42,3 +42,5 @@
+ 此模式的 authorization.json 绑定 job.json 中的 mode、permit、retained、job 和 registeredRecord，运营授权字段为 source、allowReconnect、revoked、takenOver。仅在适用许可确认允许恢复、无人接管、决策仍有效时启用。授权应来自已有的无人值守设置或独立运营控制。Host 和部署进程沿用上文启动方式。监督程序只需要 FD 3，等待 operator_recovery_ready 后允许首次观察。服务在启动前再读取同一个断开会话，连接、登录、外壳、事件或权限发生变化即停止。结束后要求原会话恢复断开和锁定。服务事件中的 mode 字段记录实际采用的入口。
+ 
+ 人工客户端退出试验使用前文的 FD 4 和独立观察器。没有活动原登录、当前处于物理控制台、设备已重启或登录归属不明时，本模式无法接管。
++
++若正常认证后 Windows 正在切换会话，服务只在准备阶段有界复查暂时缺失的 WTS 元数据。已知不同的登录、外壳和客户端立即拒绝。启动未能就绪时，服务结束自建客户端并检查原会话。只有确认同一登录和外壳仍在、已断开且锁定，原申请才可记为已归还。其余情况保留未知，查询原号。
+diff --git a/docs/development/windows-session-manager.md b/docs/development/windows-session-manager.md
+index b02714fbee8b30afffddc3406d5628441812784d..29c4dbc30272436b8bd1fa1879f5d5c70d8bdbc5 100644
+--- a/docs/development/windows-session-manager.md
++++ b/docs/development/windows-session-manager.md
+@@ -152,3 +152,5 @@ Windows 17 的隔离候选增加 [运营端作业入口](../../deploy/desktop/RE
+ ## 接单时桌面已经断开
+ 
+ `resume-disconnected` 是候选的原会话恢复模式。适用的无人值守许可已经存在时，部署端可以从当前断开且锁状态已知的原登录登记。Host 首次观察沿同一预约链路准备显示，接回前重新核对当前会话、外壳、事件号及撤权和接管状态。旧断开记录在这里用来核对会话是否变化。人工关窗试验仍使用独立观察产生当次退出证据。两种入口都使用正常认证，连接结束均复核保护状态。具体字段及操作顺序见[运营端作业入口](../../deploy/desktop/README.md#接单时原登录已经断开)。
++
++已发起连接但未取得可用桌面时，可在确认自建客户端退出及原会话重新锁定后，以原申请记载归还。准备时 Windows 暂时缺少会话信息只触发有界的只读复查。明确身份冲突仍失败。归还未确认继续显示未知，调用方不能重试该申请。
+diff --git a/docs/spec/desktop-ssh.md b/docs/spec/desktop-ssh.md
+index 72bd7560d87e1157c6c2516d87838b5652c22a7e..0c917c713f85b0b0dd76508ed82f5014db64e3f5 100644
+--- a/docs/spec/desktop-ssh.md
++++ b/docs/spec/desktop-ssh.md
+@@ -83,3 +83,4 @@ Host 按账号和任务保留最近一批的回执，主备共用。超过 12 
+ 仅在运营方配置独立作业目录的具名 testing 任务启用。原登录和人工 RDP 退出须独立取证，显示申请、桌面助手握手、窗口观察与归还分别保留结果。受管连接仅维持显示。命令、文件、窗口动作和局部图仍由原有工具链处理。作业配置、证书指纹及认证材料不作为工具参数。继续禁止通过 SSH 执行 GUI 输入。一次作业只允许原号核对，无法证实归还时停止。见[观察与持有](../development/windows-session-manager.md#单工作站退出观察与持有)。
+ 
+ 具名 testing 任务可以使用 `resume-disconnected` 恢复仍在的原登录。部署端持有独立允许恢复的授权，显示服务读取 Windows 当前状态并按已登记端点正常认证。关窗验收仍须在同次作业内独立记录人工客户端退出。恢复后旧窗口引用与控制权不能继承。
++准备阶段遇到暂不可读的会话状态时，原连接仅做限时核对。启动失败的归还仍须同号和同会话取证，窗口动作保持未派发。
+diff --git a/packages/desktop-runner/console-broker.ts b/packages/desktop-runner/console-broker.ts
+index eefdc1c5f9355d9959a8c17e79a9c35aa5e10fe0..d22e23382c20f6de611274c27eefa97e6326c198 100644
+--- a/packages/desktop-runner/console-broker.ts
++++ b/packages/desktop-runner/console-broker.ts
+@@ -5,12 +5,15 @@ import {consolePermitKey,validExisting,type ExistingLogin,DedicatedConsole,Prepa
+ 
+ // This socket belongs to the deployment operator. No listener, network URL,
+ // password, command or provider selection is exposed to the tool or task.
++// The managed path can validate a transitional read and then confirm client ownership.
++export const managedDisplayTimeoutMs=28000;
+ const endpoint=process.platform==='win32'?'\\\\.\\pipe\\pi-coffee-console-v1':'/run/pi-coffee/console.sock';
+ const invalid=()=>Error('desktop_session_unknown');
+ class NoDisplayListener extends Error {}
+ function exchange(socketPath:string,path:'/display'|'/retain'|'/lookup'|'/prepare'|'/current'|'/release'|'/rdp-probe'|'/rdp-enable'|'/rdp-connect',body:object,signal?:AbortSignal,vmCheck=false){
+  return new Promise<{id:string;instance:string;state:string;login?:string;reason?:string}>((resolve,reject)=>{
+-  const deadline=AbortSignal.timeout(path==='/display'||path==='/prepare'||path==='/retain'||path==='/rdp-connect'?20000:path==='/rdp-enable'?6000:vmCheck?11000:2500);
++  const deadline=AbortSignal.timeout(path==='/display'?managedDisplayTimeoutMs:
++  path==='/prepare'||path==='/retain'||path==='/rdp-connect'?20000:path==='/rdp-enable'?6000:vmCheck?11000:2500);
+   const req=request({socketPath,path,method:'POST',agent:false,
+     signal:signal?AbortSignal.any([deadline,signal]):deadline,headers:{'content-type':'application/json'}},res=>{
+    const chunks:Buffer[]=[];
+diff --git a/packages/desktop-runner/console-service.ts b/packages/desktop-runner/console-service.ts
+index 6adf19b8e14edaab2c4e75e0fdc077b7ea496cee..6a91bfe35373e91e7dd53b9587597c66b033e2a3 100644
+--- a/packages/desktop-runner/console-service.ts
++++ b/packages/desktop-runner/console-service.ts
+@@ -4,7 +4,7 @@ import {createServer,type IncomingMessage} from 'node:http';
+ import {isDeepStrictEqual} from 'node:util';
+ import type {Socket} from 'node:net';
+ import {ConsoleJournal} from './console-journal.js';
+-import {validConsolePermit} from './console-broker.js';
++import {managedDisplayTimeoutMs,validConsolePermit} from './console-broker.js';
+ import {rdpPreparation,type RdpManagement} from './console-rdp.js';
+ import {validExisting,type ExistingLogin,type ConsolePermit} from './dedicated.js';
+ 
+@@ -14,6 +14,10 @@ export class DisplayNotStarted extends Error {
+  constructor(readonly reason:'desktop_rdp_denied'|'desktop_rdp_unavailable'){super(reason);}
+ }
+ 
++// The owned client closed and the original seat was observed back under
++// protection. A connection was attempted, so this cannot mean not_started.
++export class DisplayPreparationReturned extends Error {}
++
+ type Ticket=ConsolePermit & {readonly id:string};
+ export type ConsoleDisplay={
+  login?:string;
+@@ -88,7 +92,7 @@ export async function listenConsole(socketPath:string,options:ConsoleServiceOpti
+  let lease:{id:string;display:Promise<ConsoleDisplay>;failed:boolean;closing?:Promise<boolean>}|undefined;
+  const terminal=(instance:string)=>({instance,current:async()=>false,release:async()=>{}});
+  async function open(id:string,prior?:{instance:string;phase:string;ownership:string}){
+-  const deadline=setTimeout(close,20000);
++  const deadline=setTimeout(close,displayMode?managedDisplayTimeoutMs-3000:20000);
+   const ticket=Object.freeze({...permit,id});
+   const provider=prior?options.recovery!.lookup:prepare;
+   let display;
+@@ -96,15 +100,23 @@ export async function listenConsole(socketPath:string,options:ConsoleServiceOpti
+    // Defer synchronous provider errors until lease has its request id.
+    display=await Promise.resolve().then(()=>provider(ticket,controller.signal));
+   }catch(error){
+-   if(!displayMode||prior||!(error instanceof DisplayNotStarted)||!journal||!lease||lease.id!==id)
+-    throw error;
+-   // Commit the terminal status first. A failed journal update, or another
+-   // supervisor taking ownership, must not be reported as a clean refusal.
+-   journal.set('released','');
+-   declined=error.reason;
+-   lease.closing=Promise.resolve(true);
+-   report('released');
+-   return terminal('');
++   if(!displayMode||prior||!journal||!lease||lease.id!==id)throw error;
++   if(error instanceof DisplayNotStarted){
++    journal.set('released','');
++    declined=error.reason;
++    lease.closing=Promise.resolve(true);
++    report('released');
++    return terminal('');
++   }
++   if(error instanceof DisplayPreparationReturned&&retained){
++    journal.set('released',retained.instance,'borrowed');
++    if(!lease.closing){
++     lease.closing=Promise.resolve(true);
++     report('released');
++    }
++    return terminal(retained.instance);
++   }
++   throw error;
+   }finally{clearTimeout(deadline);}
+   if(prior&&display==='released'){
+    journal!.set('released',prior.instance);
+diff --git a/src/host/desktop/job-display.ts b/src/host/desktop/job-display.ts
+index dbd4c73f3e98b3df777f0022d7fce991ffe7bb36..ad8b0ea53ecb71f6efd4d719d154b49940061d48 100644
+--- a/src/host/desktop/job-display.ts
++++ b/src/host/desktop/job-display.ts
+@@ -4,7 +4,7 @@ import {randomBytes} from 'node:crypto';
+ import {setTimeout as wait} from 'node:timers/promises';
+ import type {Target} from '../../../packages/desktop-runner/agents.js';
+ import {validExisting,type ExistingLogin,type ConsolePermit} from '../../../packages/desktop-runner/dedicated.js';
+-import {DisplayNotStarted,listenConsole,type ConsoleServiceOptions,type ConsoleDisplay} from '../../../packages/desktop-runner/console-service.js';
++import {DisplayNotStarted,DisplayPreparationReturned,listenConsole,type ConsoleServiceOptions,type ConsoleDisplay} from '../../../packages/desktop-runner/console-service.js';
+ import {validConsolePermit} from '../../../packages/desktop-runner/console-broker.js';
+ import {readSessionProbe} from '../../../packages/desktop-runner/session-probe.js';
+ import {probe} from './vm-console.js';
+@@ -40,7 +40,9 @@ export async function prepareJobDisplay(options:Options,signal:AbortSignal):Prom
+   ended=true;
+   return closing??=Promise.resolve().then(()=>child?.close());
+  };
+- const readSeat=async(cleanup=false)=>{
++ const readSeat=async(phase:'steady'|'starting'|'returning'='steady')=>{
++  const cleanup=phase==='returning';
++  const settling=options.verifyDisconnect&&phase!=='steady';
+   const runner=target.runner;
+   if(!runner||(cleanup?!await target.valid?.():ended||!await valid()))throw error();
+   let reason='desktop_console_probe_failed';
+@@ -50,15 +52,30 @@ export async function prepareJobDisplay(options:Options,signal:AbortSignal):Prom
+     command:options.verifyDisconnect&&!cleanup&&!dispatched?transitionProbe:probe,signal:cleanup?AbortSignal.timeout(7500):signal});
+    if(op.code!==0||op.stdout.length>2048||(cleanup?!await target.valid?.():!await valid()))throw error();
+    const row=JSON.parse(op.stdout);
++   // During the owned connect and its return, WTS can temporarily lose
++   // the seat inventory. A contradictory login, shell or client still fails.
++   if(settling&&row?.Ownership==='unknown'&&row.Login===null&&row.Instance===null&&
++      row.Connection==='unknown'&&row.Lock==='unknown'&&row.Console===false&&row.Client===''){
++    reason='desktop_session_unknown';
++    return 'settling';
++   }
+    reason='desktop_console_mismatch';
+    if(row?.Ownership!=='matched'||row.Login!==retained.login||row.Instance!==retained.instance)throw error();
+    if(row.Connection==='disconnected'&&row.Reason==='desktop_session_disconnected'&&
+       ['locked','unlocked'].includes(row.Lock)&&row.Console===false){
+     if(!dispatched)detached=row;
+-    if(cleanup&&options.verifyDisconnect&&row.Lock!=='locked')throw error();
++    if(cleanup&&options.verifyDisconnect&&row.Lock!=='locked'){
++     reason='desktop_session_disconnected';
++     return 'settling';
++    }
+     reason='desktop_session_disconnected';
+     return 'detached';
+    }
++   if(settling&&row.Connection==='active'&&row.Lock==='locked'&&row.Console===false&&
++      row.Client===client&&row.Reason==='desktop_session_locked'){
++    reason='desktop_session_locked';
++    return 'settling';
++   }
+    const state=readSessionProbe(op.stdout).reason;
+    if(state!=='desktop_session_active'){reason=state;throw error();}
+    const seat=row.Console===true?'physical':row.Console===false&&row.Client===client?'managed':undefined;
+@@ -72,6 +89,17 @@ export async function prepareJobDisplay(options:Options,signal:AbortSignal):Prom
+   }
+  };
+  const sample=()=>readSeat();
++ const closeAndVerify=async()=>{
++  await close();
++  if(!child)return;
++  const end=Date.now()+(options.verifyDisconnect?4000:2000);
++  while(true){
++   const state=await readSeat('returning');
++   if(state==='detached'||!options.verifyDisconnect&&state==='physical')return;
++   if(Date.now()>=end)throw error();
++   await wait(250);
++  }
++ };
+  try{
+   const initial=await sample();
+   if(initial==='physical'&&options.authority){
+@@ -94,9 +122,9 @@ export async function prepareJobDisplay(options:Options,signal:AbortSignal):Prom
+    const end=Date.now()+12000;
+    while(true){
+     if(!child.active()||signal.aborted||Date.now()>=end)throw error();
+-    const now=await sample();
++    const now=await readSeat('starting');
+     if(now==='managed')break;
+-    if(now!=='detached')throw error();
++    if(now!=='detached'&&now!=='settling')throw error();
+     await wait(450,undefined,{signal});
+    }
+   }
+@@ -112,21 +140,14 @@ export async function prepareJobDisplay(options:Options,signal:AbortSignal):Prom
+   };
+   return {...retained,ownership:'borrowed',current,release:async action=>{
+    if(action!=='reservation')throw error();
+-   await close();
+-   // A child exit alone is not proof of a returned desktop. Read only the
+-   // original seat metadata with a new, bounded cleanup signal, never input.
+-   if(child){
+-    // Windows may report the old managed client briefly after process exit.
+-    // Recheck only that seat, never restart the client or touch another one.
+-    const until=Date.now()+2000;
+-    while(await readSeat(true)==='managed'){
+-     if(Date.now()>=until)throw error();
+-     await wait(250);
+-    }
+-   }
++   await closeAndVerify();
+   }};
+  }catch{
+   if(!dispatched)throw new DisplayNotStarted(reason);
++  if(options.verifyDisconnect&&child){
++   await closeAndVerify();
++   throw new DisplayPreparationReturned('desktop_session_unknown');
++  }
+   await close();
+   throw error();
+  }
+diff --git a/test/desktop-resume-disconnected.test.ts b/test/desktop-resume-disconnected.test.ts
+index 0c31cafadb161fb1d246189d2e86ad757923ad04..ae457a598fe79316319bc38e6229f8bc81709dd7 100644
+--- a/test/desktop-resume-disconnected.test.ts
++++ b/test/desktop-resume-disconnected.test.ts
+@@ -125,3 +125,71 @@ it('checks authority before any probe to a detached session',async()=>{
+   approvedExit:async()=>true,start:async()=>{throw Error('Must not connect');}},new AbortController().signal)).rejects.toThrow();
+  expect(probes).toBe(0);
+ });
++
++it('waits for Windows to identify its managed client when the seat inventory changes during startup',async()=>{
++ const {binding,detached}=fixture();
++ let client='',starts=0,reads=0;
++ const target={purpose:'testing' as const,windows:true,revision:binding.permit.revision,valid:async()=>true,
++  match:async()=>async()=>true,runner:{stateRoot:'',workdir:'',run:async()=>{
++   let row:Seat|object=detached;
++   if(client){
++    switch(++reads){
++     case 1:
++      row={Ownership:'unknown',Login:null,Instance:null,Connection:'unknown',Lock:'unknown',Console:false,Client:''};
++      break;
++     case 2:
++      row={...detached,Connection:'active',Reason:'desktop_session_locked',Client:client};
++      break;
++     default:
++      row={...detached,Connection:'active',Lock:'unlocked',Reason:'desktop_session_active',Display:'unknown',Client:client};
++    }
++   }
++   return {code:0,stderr:'',stdout:JSON.stringify(row)};
++  }}};
++ const display=await prepareJobDisplay({...binding,target,verifyDisconnect:true,authority:async()=>true,
++  approvedExit:async(_,seat)=>!!seat&&matchesDisconnectedSeat(binding,seat),
++  start:async name=>{
++   starts++;client=name;
++   return {active:()=>!!client,close:async()=>{client='';}};
++  }},new AbortController().signal);
++ expect([starts,reads]).toEqual([1,3]);
++ await expect(display.current()).resolves.toBe(true);
++ await display.release('reservation');
++});
++
++it.each([true,false])('failed startup has a return receipt only with a confirmed protected seat: %s',async clean=>{
++ const {binding,detached}=fixture();
++ let live=false,starts=0,closed=0;
++ const root=await mkdtemp(join(tmpdir(),'detached-return-'));
++ const socket=process.platform==='win32'?'\\\\.\\pipe\\'+randomUUID():join(root,'ipc');
++ const target={purpose:'testing' as const,windows:true,revision:binding.permit.revision,valid:async()=>true,
++  match:async()=>async()=>true,runner:{stateRoot:root,workdir:'',run:async()=>{
++   // A definite original-shell mismatch cannot be used as readiness. Only
++   // an independently re-read, unchanged original shell can prove return.
++   const row=live||closed&&!clean?{...detached,Instance:'a'.repeat(64)}:detached;
++   return {code:0,stderr:'',stdout:JSON.stringify(row)};
++  }}};
++ const {permit,retained}=binding;
++ const service=await listenJobDisplay(socket,{
++  permit,retained,target,verifyDisconnect:true,journal:join(root,'lease.sqlite'),authorize:()=>true,
++  approvedExit:async(_,seat)=>!!seat&&matchesDisconnectedSeat(binding,seat),
++  start:async()=>{
++   starts++;live=true;
++   return {active:()=>live,close:async()=>{closed++;live=false;}};
++  }
++ });
++ const config=JSON.stringify({...permit,retained,display:'managed'});
++ const make=()=>configuredConsole(config,socket,{requestRoot:root})!;
++ const holder={scope:permit.scope,task:permit.task,generation:permit.generation,engine:'codex' as const,
++  registry:true,current:async()=>true};
++ try{
++  await expect(make().recover(holder,target,()=>true,async()=>{
++   throw Error('No assistant may start');
++  },retained)).rejects.toMatchObject({displayStage:'result_unknown'});
++  expect(await make().reconcile(holder)).toBe(clean?'released':'unknown');
++  expect([starts,closed]).toEqual([1,1]);
++ }finally{
++  await new Promise<void>(resolve=>service.close(()=>resolve()));
++  await rm(root,{recursive:true,force:true});
++ }
++});

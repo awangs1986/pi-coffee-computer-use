@@ -1,0 +1,1419 @@
+{
+  "target": "Windows 153",
+  "date": "2026-12-20",
+  "serverBase": "a20f055",
+  "operator": "resume-r2",
+  "assistantBundle": "0.5.6",
+  "kind": "isolated-diagnostics",
+  "review": {
+    "original": {
+      "jobRef": "e05ca2392158043c12a1cf63",
+      "state": "unknown",
+      "requestRef": "8e68404485acc3c5ae3c36f6",
+      "recordedPhase": "lost"
+    },
+    "observations": 2,
+    "oldHostExited": true,
+    "supervisorExited": true,
+    "displayClosed": true,
+    "rdpClientAbsent": true,
+    "originalLogin": true,
+    "originalExplorer": true,
+    "locked": true,
+    "disconnected": true,
+    "eventSequence": [
+      24,
+      25,
+      24
+    ],
+    "connectedMs": 1345,
+    "independentRelease": true,
+    "applicationOutcome": "unverified",
+    "reviewedAt": 1797790626041,
+    "offlineQuery": {
+      "jobRef": "e05ca2392158043c12a1cf63",
+      "state": "unknown",
+      "requestRef": "8e68404485acc3c5ae3c36f6",
+      "recordedPhase": "unknown"
+    }
+  },
+  "lifecycles": {
+    "caller-exit": {
+      "trace": [
+        {
+          "scenario": "caller-exit",
+          "step": "register",
+          "status": "verified-original-disconnected",
+          "mode": "resume-disconnected",
+          "jobRef": "fb0b23dc131d8ceff9baf02c",
+          "at": "2026-12-20T18:17:34.116Z"
+        },
+        {
+          "scenario": "caller-exit",
+          "step": "display",
+          "state": "ready",
+          "requestMatches": true,
+          "at": "2026-12-20T18:17:53.080Z"
+        },
+        {
+          "scenario": "caller-exit",
+          "step": "hold",
+          "state": "active-unlocked",
+          "event": 25,
+          "sameLogin": true,
+          "sameExplorer": true,
+          "managedClient": true,
+          "at": "2026-12-20T18:17:56.772Z"
+        },
+        {
+          "scenario": "caller-exit",
+          "step": "verify-return",
+          "state": "disconnected-locked",
+          "event": 24,
+          "trigger": "lost",
+          "sameLogin": true,
+          "sameExplorer": true,
+          "realRdpStarts": 1,
+          "durationMs": 22229,
+          "receipt": {
+            "jobRef": "fb0b23dc131d8ceff9baf02c",
+            "state": "returned",
+            "requestRef": "a5126e2578bc10b2fb36e724"
+          },
+          "callerExited": true,
+          "permitElapsed": false,
+          "at": "2026-12-20T18:18:14.724Z"
+        }
+      ],
+      "service": [
+        {
+          "event": "healthy",
+          "durationMs": 18401,
+          "mode": "resume-disconnected",
+          "checks": 5,
+          "latest": "desktop_session_active",
+          "starts": 1,
+          "at": 1797790673071
+        },
+        {
+          "event": "lost",
+          "durationMs": 33402,
+          "mode": "resume-disconnected",
+          "checks": 5,
+          "latest": "desktop_session_active",
+          "starts": 1,
+          "at": 1797790688073
+        },
+        {
+          "event": "released",
+          "durationMs": 36364,
+          "mode": "resume-disconnected",
+          "checks": 6,
+          "latest": "desktop_session_disconnected",
+          "starts": 1,
+          "at": 1797790691034
+        }
+      ],
+      "temporaryAuthAndSocketAbsent": true,
+      "traceDigest": "ccc1547ea471b7e3cddb8e5f95c701d9cf422190b81d49fc97a7db72f9519f98",
+      "serviceDigest": "ca73ed4b44b656e6fb5a041eba9624716209874d19f0b9ca3c850756e3eb4351"
+    },
+    "expiry": {
+      "trace": [
+        {
+          "scenario": "expiry",
+          "step": "register",
+          "status": "verified-original-disconnected",
+          "mode": "resume-disconnected",
+          "jobRef": "b294f8cf78fd0d5f06486b3c",
+          "at": "2026-12-20T18:18:22.374Z"
+        },
+        {
+          "scenario": "expiry",
+          "step": "display",
+          "state": "ready",
+          "requestMatches": true,
+          "at": "2026-12-20T18:18:42.355Z"
+        },
+        {
+          "scenario": "expiry",
+          "step": "hold",
+          "state": "active-unlocked",
+          "event": 25,
+          "sameLogin": true,
+          "sameExplorer": true,
+          "managedClient": true,
+          "at": "2026-12-20T18:18:46.077Z"
+        },
+        {
+          "scenario": "expiry",
+          "step": "verify-return",
+          "state": "disconnected-locked",
+          "event": 24,
+          "trigger": "expired",
+          "sameLogin": true,
+          "sameExplorer": true,
+          "realRdpStarts": 1,
+          "durationMs": 37405,
+          "receipt": {
+            "jobRef": "b294f8cf78fd0d5f06486b3c",
+            "state": "returned",
+            "requestRef": "8df399ce0b921e2969ada2a8"
+          },
+          "callerExited": false,
+          "permitElapsed": true,
+          "at": "2026-12-20T18:19:18.833Z"
+        }
+      ],
+      "service": [
+        {
+          "event": "healthy",
+          "durationMs": 19435,
+          "mode": "resume-disconnected",
+          "checks": 5,
+          "latest": "desktop_session_active",
+          "starts": 1,
+          "at": 1797790722349
+        },
+        {
+          "event": "healthy",
+          "durationMs": 26036,
+          "mode": "resume-disconnected",
+          "checks": 6,
+          "latest": "desktop_session_active",
+          "starts": 1,
+          "at": 1797790728950
+        },
+        {
+          "event": "healthy",
+          "durationMs": 30626,
+          "mode": "resume-disconnected",
+          "checks": 7,
+          "latest": "desktop_session_active",
+          "starts": 1,
+          "at": 1797790733540
+        },
+        {
+          "event": "healthy",
+          "durationMs": 34877,
+          "mode": "resume-disconnected",
+          "checks": 8,
+          "latest": "desktop_session_active",
+          "starts": 1,
+          "at": 1797790737791
+        },
+        {
+          "event": "healthy",
+          "durationMs": 39366,
+          "mode": "resume-disconnected",
+          "checks": 9,
+          "latest": "desktop_session_active",
+          "starts": 1,
+          "at": 1797790742280
+        },
+        {
+          "event": "healthy",
+          "durationMs": 43923,
+          "mode": "resume-disconnected",
+          "checks": 10,
+          "latest": "desktop_session_active",
+          "starts": 1,
+          "at": 1797790746837
+        },
+        {
+          "event": "expired",
+          "durationMs": 49153,
+          "mode": "resume-disconnected",
+          "checks": 10,
+          "latest": "desktop_session_active",
+          "starts": 1,
+          "at": 1797790752067
+        },
+        {
+          "event": "released",
+          "durationMs": 51844,
+          "mode": "resume-disconnected",
+          "checks": 11,
+          "latest": "desktop_session_disconnected",
+          "starts": 1,
+          "at": 1797790754758
+        }
+      ],
+      "temporaryAuthAndSocketAbsent": true,
+      "traceDigest": "00655829dcab95107fea2ceeb0d28fb060ae9dcf3844c579b405cdea0f89a9d4",
+      "serviceDigest": "98ed717bcf3187e2625c50ba5711b799179a17a8a8d81664dbfee5345a1d229c"
+    },
+    "revoke": {
+      "trace": [
+        {
+          "scenario": "revoke",
+          "step": "register",
+          "status": "verified-original-disconnected",
+          "mode": "resume-disconnected",
+          "jobRef": "04763bdde6702c7abaceac0c",
+          "at": "2026-12-20T18:19:25.614Z"
+        },
+        {
+          "scenario": "revoke",
+          "step": "display",
+          "state": "ready",
+          "requestMatches": true,
+          "at": "2026-12-20T18:19:44.302Z"
+        },
+        {
+          "scenario": "revoke",
+          "step": "hold",
+          "state": "active-unlocked",
+          "event": 25,
+          "sameLogin": true,
+          "sameExplorer": true,
+          "managedClient": true,
+          "at": "2026-12-20T18:19:47.189Z"
+        },
+        {
+          "scenario": "revoke",
+          "step": "verify-return",
+          "state": "disconnected-locked",
+          "event": 24,
+          "trigger": "stopped",
+          "sameLogin": true,
+          "sameExplorer": true,
+          "realRdpStarts": 1,
+          "durationMs": 10592,
+          "receipt": {
+            "jobRef": "04763bdde6702c7abaceac0c",
+            "state": "returned",
+            "requestRef": "2c3663109461c670a5b92b55"
+          },
+          "callerExited": false,
+          "permitElapsed": false,
+          "at": "2026-12-20T18:19:53.496Z"
+        }
+      ],
+      "service": [
+        {
+          "event": "healthy",
+          "durationMs": 18129,
+          "mode": "resume-disconnected",
+          "checks": 5,
+          "latest": "desktop_session_active",
+          "starts": 1,
+          "at": 1797790784295
+        },
+        {
+          "event": "stopped",
+          "durationMs": 21437,
+          "mode": "resume-disconnected",
+          "checks": 5,
+          "latest": "desktop_session_active",
+          "starts": 1,
+          "at": 1797790787603
+        },
+        {
+          "event": "released",
+          "durationMs": 23867,
+          "mode": "resume-disconnected",
+          "checks": 6,
+          "latest": "desktop_session_disconnected",
+          "starts": 1,
+          "at": 1797790790033
+        }
+      ],
+      "temporaryAuthAndSocketAbsent": true,
+      "traceDigest": "51a06ad55da21f8441ee93ec34a9d246a90ee30797252f0f65db72e06af2cc45",
+      "serviceDigest": "42637ad26699c703984a3db99a883d884dfca6093b9a80445ab1a8ea8c988dd3"
+    }
+  },
+  "inspections": {
+    "read-r2": {
+      "trace": [
+        {
+          "scenario": "observe",
+          "step": "register",
+          "status": "verified-original-disconnected",
+          "mode": "resume-disconnected",
+          "jobRef": "9615fc869d23320548bf94b3",
+          "at": "2026-12-20T18:21:28.151Z"
+        },
+        {
+          "scenario": "observe",
+          "step": "coffee_desktop.inspect",
+          "window": "notepad",
+          "toolVersion": "0.5.6",
+          "viewOnly": true,
+          "at": "2026-12-20T18:21:28.925Z"
+        },
+        {
+          "scenario": "observe",
+          "step": "bound",
+          "matched": true,
+          "provider": "desktop-runner",
+          "at": "2026-12-20T18:21:29.004Z"
+        },
+        {
+          "scenario": "observe",
+          "step": "registry",
+          "status": "refused",
+          "reason": "desktop_session_unknown",
+          "provider": "desktop-runner",
+          "stage": "session",
+          "phase": "session",
+          "dispatch": "not_sent",
+          "elapsedMs": 30028,
+          "operationRef": "0f8486aa965191dd",
+          "traceRef": "04a7d4085378b874",
+          "at": "2026-12-20T18:21:59.027Z"
+        },
+        {
+          "scenario": "observe",
+          "step": "coffee_desktop.inspect",
+          "status": "refused",
+          "reason": "desktop_session_unknown",
+          "windowIdPresent": false,
+          "at": "2026-12-20T18:21:59.034Z"
+        },
+        {
+          "scenario": "observe",
+          "step": "return",
+          "confirmed": true,
+          "controlRequested": false,
+          "at": "2026-12-20T18:22:01.404Z"
+        },
+        {
+          "scenario": "observe",
+          "step": "return",
+          "receipt": {
+            "jobRef": "9615fc869d23320548bf94b3",
+            "state": "returned",
+            "requestRef": "16a3fd1a96ca8aaf06b8cef0"
+          },
+          "event": 24,
+          "sameLogin": true,
+          "sameExplorer": true,
+          "locked": true,
+          "disconnected": true,
+          "at": "2026-12-20T18:22:04.664Z"
+        }
+      ],
+      "service": [
+        {
+          "event": "healthy",
+          "durationMs": 18769,
+          "mode": "resume-disconnected",
+          "checks": 5,
+          "latest": "desktop_session_active",
+          "starts": 1,
+          "at": 1797790907810
+        },
+        {
+          "event": "healthy",
+          "durationMs": 21896,
+          "mode": "resume-disconnected",
+          "checks": 6,
+          "latest": "desktop_session_active",
+          "starts": 1,
+          "at": 1797790910937
+        },
+        {
+          "event": "healthy",
+          "durationMs": 25434,
+          "mode": "resume-disconnected",
+          "checks": 7,
+          "latest": "desktop_session_active",
+          "starts": 1,
+          "at": 1797790914476
+        },
+        {
+          "event": "healthy",
+          "durationMs": 29121,
+          "mode": "resume-disconnected",
+          "checks": 8,
+          "latest": "desktop_session_active",
+          "starts": 1,
+          "at": 1797790918162
+        },
+        {
+          "event": "stopped",
+          "durationMs": 29983,
+          "mode": "resume-disconnected",
+          "checks": 8,
+          "latest": "desktop_session_active",
+          "starts": 1,
+          "at": 1797790919024
+        },
+        {
+          "event": "released",
+          "durationMs": 32361,
+          "mode": "resume-disconnected",
+          "checks": 9,
+          "latest": "desktop_session_disconnected",
+          "starts": 1,
+          "at": 1797790921402
+        }
+      ],
+      "temporaryAuthAndSocketAbsent": true,
+      "traceDigest": "c1132af3fe00588cd564bdf4f7656f9956676983f0fecd8f6f0637a462e65576",
+      "serviceDigest": "5676a95a383230466b9eced352a3e1d92c6849394373cbdcb4ccb572171e656e"
+    },
+    "read-r3": {
+      "trace": [
+        {
+          "scenario": "observe",
+          "step": "register",
+          "status": "verified-original-disconnected",
+          "mode": "resume-disconnected",
+          "jobRef": "ec137796d2f4ecaa48572089",
+          "at": "2026-12-20T18:24:26.588Z"
+        },
+        {
+          "scenario": "observe",
+          "step": "coffee_desktop.inspect",
+          "window": "notepad",
+          "toolVersion": "0.5.6",
+          "viewOnly": true,
+          "at": "2026-12-20T18:24:27.367Z"
+        },
+        {
+          "scenario": "observe",
+          "step": "bound",
+          "matched": true,
+          "provider": "desktop-runner",
+          "at": "2026-12-20T18:24:27.436Z"
+        },
+        {
+          "scenario": "observe",
+          "step": "assistant-handshake",
+          "access": "view",
+          "automatic": true,
+          "at": "2026-12-20T18:25:05.129Z"
+        },
+        {
+          "scenario": "observe",
+          "step": "automatic-view",
+          "ready": true,
+          "at": "2026-12-20T18:25:06.254Z"
+        },
+        {
+          "scenario": "observe",
+          "step": "registry",
+          "status": "refused",
+          "reason": "window_not_found",
+          "provider": "desktop-runner",
+          "stage": "inspect",
+          "phase": "inspect",
+          "dispatch": "not_sent",
+          "elapsedMs": 40253,
+          "operationRef": "10c240d69d602414",
+          "traceRef": "615e05695b814e0d",
+          "at": "2026-12-20T18:25:07.687Z"
+        },
+        {
+          "scenario": "observe",
+          "step": "coffee_desktop.inspect",
+          "status": "refused",
+          "reason": "window_not_found",
+          "access": "view",
+          "windowIdPresent": false,
+          "choices": 2,
+          "at": "2026-12-20T18:25:07.700Z"
+        },
+        {
+          "scenario": "observe",
+          "step": "coffee_desktop.inspect",
+          "target": "explorer",
+          "unique": true,
+          "at": "2026-12-20T18:25:07.700Z"
+        },
+        {
+          "scenario": "observe",
+          "step": "registry",
+          "status": "refused",
+          "reason": "target_unavailable",
+          "provider": "desktop-runner",
+          "stage": "unknown",
+          "phase": "unknown",
+          "dispatch": "not_sent",
+          "elapsedMs": 4251,
+          "operationRef": "d622ac79f2795a8c",
+          "traceRef": "10ab596fea25e1af",
+          "at": "2026-12-20T18:25:11.970Z"
+        },
+        {
+          "scenario": "observe",
+          "step": "coffee_desktop.inspect",
+          "status": "refused",
+          "reason": "target_unavailable",
+          "access": "view",
+          "windowIdPresent": false,
+          "at": "2026-12-20T18:25:11.971Z"
+        },
+        {
+          "scenario": "observe",
+          "step": "return",
+          "confirmed": true,
+          "controlRequested": false,
+          "at": "2026-12-20T18:25:14.297Z"
+        },
+        {
+          "scenario": "observe",
+          "step": "return",
+          "receipt": {
+            "jobRef": "ec137796d2f4ecaa48572089",
+            "state": "returned",
+            "requestRef": "cb13fe6849fafb959a47206c"
+          },
+          "event": 24,
+          "sameLogin": true,
+          "sameExplorer": true,
+          "locked": true,
+          "disconnected": true,
+          "at": "2026-12-20T18:25:17.673Z"
+        }
+      ],
+      "service": [
+        {
+          "event": "healthy",
+          "durationMs": 17368,
+          "mode": "resume-disconnected",
+          "checks": 5,
+          "latest": "desktop_session_active",
+          "starts": 1,
+          "at": 1797791084838
+        },
+        {
+          "event": "healthy",
+          "durationMs": 20263,
+          "mode": "resume-disconnected",
+          "checks": 6,
+          "latest": "desktop_session_active",
+          "starts": 1,
+          "at": 1797791087733
+        },
+        {
+          "event": "healthy",
+          "durationMs": 24136,
+          "mode": "resume-disconnected",
+          "checks": 7,
+          "latest": "desktop_session_active",
+          "starts": 1,
+          "at": 1797791091607
+        },
+        {
+          "event": "healthy",
+          "durationMs": 27826,
+          "mode": "resume-disconnected",
+          "checks": 8,
+          "latest": "desktop_session_active",
+          "starts": 1,
+          "at": 1797791095296
+        },
+        {
+          "event": "healthy",
+          "durationMs": 31362,
+          "mode": "resume-disconnected",
+          "checks": 9,
+          "latest": "desktop_session_active",
+          "starts": 1,
+          "at": 1797791098833
+        },
+        {
+          "event": "healthy",
+          "durationMs": 35263,
+          "mode": "resume-disconnected",
+          "checks": 10,
+          "latest": "desktop_session_active",
+          "starts": 1,
+          "at": 1797791102733
+        },
+        {
+          "event": "healthy",
+          "durationMs": 38964,
+          "mode": "resume-disconnected",
+          "checks": 11,
+          "latest": "desktop_session_active",
+          "starts": 1,
+          "at": 1797791106434
+        },
+        {
+          "event": "healthy",
+          "durationMs": 42224,
+          "mode": "resume-disconnected",
+          "checks": 12,
+          "latest": "desktop_session_active",
+          "starts": 1,
+          "at": 1797791109694
+        },
+        {
+          "event": "stopped",
+          "durationMs": 44510,
+          "mode": "resume-disconnected",
+          "checks": 12,
+          "latest": "desktop_session_active",
+          "starts": 1,
+          "at": 1797791111980
+        },
+        {
+          "event": "released",
+          "durationMs": 46825,
+          "mode": "resume-disconnected",
+          "checks": 14,
+          "latest": "desktop_session_disconnected",
+          "starts": 1,
+          "at": 1797791114295
+        }
+      ],
+      "temporaryAuthAndSocketAbsent": true,
+      "traceDigest": "dd914ed6b04b66f6d7697bc156245f25932797667000b04709d06c1a1c464b5c",
+      "serviceDigest": "82ba0e4daa19c6045fc09389375433db929484612198dc70e44afa62de2ec278"
+    },
+    "calc-r3": {
+      "trace": [
+        {
+          "scenario": "observe",
+          "step": "register",
+          "status": "verified-original-disconnected",
+          "mode": "resume-disconnected",
+          "jobRef": "3d30b1e28b2aadbd5a0fefa9",
+          "at": "2026-12-20T18:26:04.395Z"
+        },
+        {
+          "scenario": "observe",
+          "step": "coffee_desktop.inspect",
+          "window": "calculator",
+          "toolVersion": "0.5.6",
+          "viewOnly": true,
+          "at": "2026-12-20T18:26:05.171Z"
+        },
+        {
+          "scenario": "observe",
+          "step": "bound",
+          "matched": true,
+          "provider": "desktop-runner",
+          "at": "2026-12-20T18:26:05.252Z"
+        },
+        {
+          "scenario": "observe",
+          "step": "assistant-handshake",
+          "access": "view",
+          "automatic": true,
+          "at": "2026-12-20T18:26:38.698Z"
+        },
+        {
+          "scenario": "observe",
+          "step": "automatic-view",
+          "ready": true,
+          "at": "2026-12-20T18:26:39.800Z"
+        },
+        {
+          "scenario": "observe",
+          "step": "registry",
+          "status": "refused",
+          "reason": "window_not_found",
+          "provider": "desktop-runner",
+          "stage": "inspect",
+          "phase": "inspect",
+          "dispatch": "not_sent",
+          "elapsedMs": 35876,
+          "operationRef": "9ecd8bd5756a94bd",
+          "traceRef": "db0e177cf65a7ee1",
+          "at": "2026-12-20T18:26:41.125Z"
+        },
+        {
+          "scenario": "observe",
+          "step": "coffee_desktop.inspect",
+          "status": "refused",
+          "reason": "window_not_found",
+          "access": "view",
+          "windowIdPresent": false,
+          "choices": 2,
+          "at": "2026-12-20T18:26:41.141Z"
+        },
+        {
+          "scenario": "observe",
+          "step": "return",
+          "confirmed": true,
+          "controlRequested": false,
+          "at": "2026-12-20T18:26:43.586Z"
+        },
+        {
+          "scenario": "observe",
+          "step": "return",
+          "receipt": {
+            "jobRef": "3d30b1e28b2aadbd5a0fefa9",
+            "state": "returned",
+            "requestRef": "fbafb6e1d5adadb7b7a1a6b6"
+          },
+          "event": 24,
+          "sameLogin": true,
+          "sameExplorer": true,
+          "locked": true,
+          "disconnected": true,
+          "at": "2026-12-20T18:26:46.812Z"
+        }
+      ],
+      "service": [
+        {
+          "event": "healthy",
+          "durationMs": 14887,
+          "mode": "resume-disconnected",
+          "checks": 4,
+          "latest": "desktop_session_active",
+          "starts": 1,
+          "at": 1797791180170
+        },
+        {
+          "event": "healthy",
+          "durationMs": 17389,
+          "mode": "resume-disconnected",
+          "checks": 5,
+          "latest": "desktop_session_active",
+          "starts": 1,
+          "at": 1797791182672
+        },
+        {
+          "event": "healthy",
+          "durationMs": 20825,
+          "mode": "resume-disconnected",
+          "checks": 6,
+          "latest": "desktop_session_active",
+          "starts": 1,
+          "at": 1797791186108
+        },
+        {
+          "event": "healthy",
+          "durationMs": 24359,
+          "mode": "resume-disconnected",
+          "checks": 7,
+          "latest": "desktop_session_active",
+          "starts": 1,
+          "at": 1797791189642
+        },
+        {
+          "event": "healthy",
+          "durationMs": 27851,
+          "mode": "resume-disconnected",
+          "checks": 8,
+          "latest": "desktop_session_active",
+          "starts": 1,
+          "at": 1797791193134
+        },
+        {
+          "event": "healthy",
+          "durationMs": 31496,
+          "mode": "resume-disconnected",
+          "checks": 9,
+          "latest": "desktop_session_active",
+          "starts": 1,
+          "at": 1797791196779
+        },
+        {
+          "event": "healthy",
+          "durationMs": 34965,
+          "mode": "resume-disconnected",
+          "checks": 10,
+          "latest": "desktop_session_active",
+          "starts": 1,
+          "at": 1797791200248
+        },
+        {
+          "event": "stopped",
+          "durationMs": 35871,
+          "mode": "resume-disconnected",
+          "checks": 10,
+          "latest": "desktop_session_active",
+          "starts": 1,
+          "at": 1797791201154
+        },
+        {
+          "event": "released",
+          "durationMs": 38301,
+          "mode": "resume-disconnected",
+          "checks": 11,
+          "latest": "desktop_session_disconnected",
+          "starts": 1,
+          "at": 1797791203584
+        }
+      ],
+      "temporaryAuthAndSocketAbsent": true,
+      "traceDigest": "c84d57da9a5d25c27b2a5c8e77258c48d1d66301bf12af1a9c66315d2d25a8a0",
+      "serviceDigest": "d177b76e5b9fc587a988c8b6647e91cba096f37d4eb70982dc87d8ac4649149b"
+    },
+    "fixture-r3": {
+      "trace": [
+        {
+          "scenario": "observe",
+          "step": "register",
+          "status": "verified-original-disconnected",
+          "mode": "resume-disconnected",
+          "jobRef": "e3bf04dd54c7926a2cbb2493",
+          "at": "2026-12-20T18:29:00.540Z"
+        },
+        {
+          "scenario": "observe",
+          "step": "coffee_desktop.inspect",
+          "window": "unique calibration form",
+          "toolVersion": "0.5.6",
+          "viewOnly": true,
+          "at": "2026-12-20T18:29:01.322Z"
+        },
+        {
+          "scenario": "observe",
+          "step": "bound",
+          "matched": true,
+          "provider": "desktop-runner",
+          "at": "2026-12-20T18:29:01.394Z"
+        },
+        {
+          "scenario": "observe",
+          "step": "sample",
+          "ready": true,
+          "event": 25,
+          "sameLogin": true,
+          "sameExplorer": true,
+          "at": "2026-12-20T18:29:26.193Z"
+        },
+        {
+          "scenario": "observe",
+          "step": "assistant-handshake",
+          "access": "view",
+          "automatic": true,
+          "at": "2026-12-20T18:29:37.425Z"
+        },
+        {
+          "scenario": "observe",
+          "step": "automatic-view",
+          "ready": true,
+          "at": "2026-12-20T18:29:38.484Z"
+        },
+        {
+          "scenario": "observe",
+          "step": "registry",
+          "status": "observed",
+          "provider": "desktop-runner",
+          "stage": "inspect",
+          "phase": "inspect",
+          "dispatch": "sent",
+          "elapsedMs": 40699,
+          "operationRef": "94aa4af0aa22ea9b",
+          "traceRef": "3d84179fc4703298",
+          "at": "2026-12-20T18:29:42.090Z"
+        },
+        {
+          "scenario": "observe",
+          "step": "coffee_desktop.inspect",
+          "status": "observed",
+          "access": "view",
+          "controls": 8,
+          "windowIdPresent": true,
+          "at": "2026-12-20T18:29:42.106Z"
+        },
+        {
+          "scenario": "observe",
+          "step": "independent-digest",
+          "unique": true,
+          "tokenMatches": true,
+          "controlCount": 8,
+          "windowIdPresent": true,
+          "at": "2026-12-20T18:29:43.221Z"
+        },
+        {
+          "scenario": "observe",
+          "step": "observation",
+          "sameLogin": true,
+          "sameExplorer": true,
+          "active": true,
+          "event": 25,
+          "originalPredecessor": true,
+          "at": "2026-12-20T18:29:45.965Z"
+        },
+        {
+          "scenario": "observe",
+          "step": "return",
+          "confirmed": true,
+          "controlRequested": false,
+          "at": "2026-12-20T18:29:48.135Z"
+        },
+        {
+          "scenario": "observe",
+          "step": "return",
+          "receipt": {
+            "jobRef": "e3bf04dd54c7926a2cbb2493",
+            "state": "returned",
+            "requestRef": "9af951669eeb467a5766ecac"
+          },
+          "event": 24,
+          "sameLogin": true,
+          "sameExplorer": true,
+          "locked": true,
+          "disconnected": true,
+          "at": "2026-12-20T18:29:51.225Z"
+        }
+      ],
+      "service": [
+        {
+          "event": "healthy",
+          "durationMs": 17530,
+          "mode": "resume-disconnected",
+          "checks": 5,
+          "latest": "desktop_session_active",
+          "starts": 1,
+          "at": 1797791358952
+        },
+        {
+          "event": "healthy",
+          "durationMs": 20161,
+          "mode": "resume-disconnected",
+          "checks": 6,
+          "latest": "desktop_session_active",
+          "starts": 1,
+          "at": 1797791361583
+        },
+        {
+          "event": "healthy",
+          "durationMs": 23257,
+          "mode": "resume-disconnected",
+          "checks": 7,
+          "latest": "desktop_session_active",
+          "starts": 1,
+          "at": 1797791364679
+        },
+        {
+          "event": "healthy",
+          "durationMs": 26788,
+          "mode": "resume-disconnected",
+          "checks": 8,
+          "latest": "desktop_session_active",
+          "starts": 1,
+          "at": 1797791368210
+        },
+        {
+          "event": "healthy",
+          "durationMs": 30426,
+          "mode": "resume-disconnected",
+          "checks": 9,
+          "latest": "desktop_session_active",
+          "starts": 1,
+          "at": 1797791371848
+        },
+        {
+          "event": "healthy",
+          "durationMs": 34071,
+          "mode": "resume-disconnected",
+          "checks": 10,
+          "latest": "desktop_session_active",
+          "starts": 1,
+          "at": 1797791375493
+        },
+        {
+          "event": "healthy",
+          "durationMs": 37469,
+          "mode": "resume-disconnected",
+          "checks": 11,
+          "latest": "desktop_session_active",
+          "starts": 1,
+          "at": 1797791378891
+        },
+        {
+          "event": "healthy",
+          "durationMs": 40656,
+          "mode": "resume-disconnected",
+          "checks": 12,
+          "latest": "desktop_session_active",
+          "starts": 1,
+          "at": 1797791382078
+        },
+        {
+          "event": "healthy",
+          "durationMs": 44161,
+          "mode": "resume-disconnected",
+          "checks": 13,
+          "latest": "desktop_session_active",
+          "starts": 1,
+          "at": 1797791385583
+        },
+        {
+          "event": "stopped",
+          "durationMs": 44555,
+          "mode": "resume-disconnected",
+          "checks": 13,
+          "latest": "desktop_session_active",
+          "starts": 1,
+          "at": 1797791385977
+        },
+        {
+          "event": "released",
+          "durationMs": 46712,
+          "mode": "resume-disconnected",
+          "checks": 14,
+          "latest": "desktop_session_disconnected",
+          "starts": 1,
+          "at": 1797791388134
+        }
+      ],
+      "temporaryAuthAndSocketAbsent": true,
+      "traceDigest": "e7c56424dcdc77916c7e0b5fbdb1157b14dcaff75882223be1e4a14e442ece07",
+      "serviceDigest": "6ddebe33b870396bedfa5f155c23d56a43f50d391779ee48405802d00053c920"
+    },
+    "double-r3": {
+      "trace": [
+        {
+          "scenario": "observe",
+          "step": "register",
+          "status": "verified-original-disconnected",
+          "mode": "resume-disconnected",
+          "jobRef": "5fc34774ab9b170a64629afd",
+          "at": "2026-12-20T18:37:51.360Z"
+        },
+        {
+          "scenario": "observe",
+          "step": "coffee_desktop.inspect",
+          "window": "two calibration forms",
+          "toolVersion": "0.5.6",
+          "viewOnly": true,
+          "at": "2026-12-20T18:37:52.155Z"
+        },
+        {
+          "scenario": "observe",
+          "step": "bound",
+          "matched": true,
+          "provider": "desktop-runner",
+          "at": "2026-12-20T18:37:52.233Z"
+        },
+        {
+          "scenario": "observe",
+          "step": "sample",
+          "ready": true,
+          "event": 25,
+          "sameLogin": true,
+          "sameExplorer": true,
+          "at": "2026-12-20T18:38:10.389Z"
+        },
+        {
+          "scenario": "observe",
+          "step": "assistant-handshake",
+          "access": "view",
+          "automatic": true,
+          "at": "2026-12-20T18:38:22.381Z"
+        },
+        {
+          "scenario": "observe",
+          "step": "automatic-view",
+          "ready": true,
+          "at": "2026-12-20T18:38:23.552Z"
+        },
+        {
+          "scenario": "observe",
+          "step": "registry",
+          "status": "refused",
+          "reason": "ambiguous_window",
+          "provider": "desktop-runner",
+          "stage": "inspect",
+          "phase": "inspect",
+          "dispatch": "not_sent",
+          "elapsedMs": 32656,
+          "operationRef": "6e40a576ef8512e2",
+          "traceRef": "e830d3ded000b171",
+          "at": "2026-12-20T18:38:24.884Z"
+        },
+        {
+          "scenario": "observe",
+          "step": "coffee_desktop.inspect",
+          "status": "refused",
+          "reason": "ambiguous_window",
+          "access": "view",
+          "windowIdPresent": false,
+          "choices": 2,
+          "sampleListed": true,
+          "at": "2026-12-20T18:38:24.897Z"
+        },
+        {
+          "scenario": "observe",
+          "step": "registry",
+          "status": "observed",
+          "provider": "desktop-runner",
+          "stage": "inspect",
+          "phase": "inspect",
+          "dispatch": "sent",
+          "elapsedMs": 3766,
+          "operationRef": "499bd6d577084a44",
+          "traceRef": "59aed716fe23a7a5",
+          "at": "2026-12-20T18:38:28.683Z"
+        },
+        {
+          "scenario": "observe",
+          "step": "coffee_desktop.inspect",
+          "status": "observed",
+          "access": "view",
+          "controls": 8,
+          "windowIdPresent": true,
+          "at": "2026-12-20T18:38:28.687Z"
+        },
+        {
+          "scenario": "observe",
+          "step": "registry",
+          "status": "observed",
+          "provider": "desktop-runner",
+          "stage": "inspect",
+          "phase": "inspect",
+          "dispatch": "sent",
+          "elapsedMs": 3515,
+          "operationRef": "df8d7de1c6495ad7",
+          "traceRef": "01511f28a9b18f5d",
+          "at": "2026-12-20T18:38:32.226Z"
+        },
+        {
+          "scenario": "observe",
+          "step": "coffee_desktop.inspect",
+          "status": "observed",
+          "access": "view",
+          "controls": 8,
+          "windowIdPresent": true,
+          "at": "2026-12-20T18:38:32.229Z"
+        },
+        {
+          "scenario": "observe",
+          "step": "independent-digest",
+          "distinctIds": true,
+          "uniqueTokens": 2,
+          "bothMatch": true,
+          "at": "2026-12-20T18:38:33.037Z"
+        },
+        {
+          "scenario": "observe",
+          "step": "observation",
+          "sameLogin": true,
+          "sameExplorer": true,
+          "active": true,
+          "event": 25,
+          "originalPredecessor": true,
+          "at": "2026-12-20T18:38:35.440Z"
+        },
+        {
+          "scenario": "observe",
+          "step": "return",
+          "confirmed": true,
+          "controlRequested": false,
+          "at": "2026-12-20T18:38:37.449Z"
+        },
+        {
+          "scenario": "observe",
+          "step": "return",
+          "receipt": {
+            "jobRef": "5fc34774ab9b170a64629afd",
+            "state": "returned",
+            "requestRef": "c05467e5e785da128a4a4c75"
+          },
+          "event": 24,
+          "sameLogin": true,
+          "sameExplorer": true,
+          "locked": true,
+          "disconnected": true,
+          "at": "2026-12-20T18:38:40.536Z"
+        }
+      ],
+      "service": [
+        {
+          "event": "healthy",
+          "durationMs": 12782,
+          "mode": "resume-disconnected",
+          "checks": 4,
+          "latest": "desktop_session_active",
+          "starts": 1,
+          "at": 1797791885050
+        },
+        {
+          "event": "healthy",
+          "durationMs": 14899,
+          "mode": "resume-disconnected",
+          "checks": 5,
+          "latest": "desktop_session_active",
+          "starts": 1,
+          "at": 1797791887167
+        },
+        {
+          "event": "healthy",
+          "durationMs": 17865,
+          "mode": "resume-disconnected",
+          "checks": 6,
+          "latest": "desktop_session_active",
+          "starts": 1,
+          "at": 1797791890133
+        },
+        {
+          "event": "healthy",
+          "durationMs": 21293,
+          "mode": "resume-disconnected",
+          "checks": 7,
+          "latest": "desktop_session_active",
+          "starts": 1,
+          "at": 1797791893561
+        },
+        {
+          "event": "healthy",
+          "durationMs": 24697,
+          "mode": "resume-disconnected",
+          "checks": 8,
+          "latest": "desktop_session_active",
+          "starts": 1,
+          "at": 1797791896965
+        },
+        {
+          "event": "healthy",
+          "durationMs": 28226,
+          "mode": "resume-disconnected",
+          "checks": 9,
+          "latest": "desktop_session_active",
+          "starts": 1,
+          "at": 1797791900494
+        },
+        {
+          "event": "healthy",
+          "durationMs": 31800,
+          "mode": "resume-disconnected",
+          "checks": 10,
+          "latest": "desktop_session_active",
+          "starts": 1,
+          "at": 1797791904068
+        },
+        {
+          "event": "healthy",
+          "durationMs": 35098,
+          "mode": "resume-disconnected",
+          "checks": 11,
+          "latest": "desktop_session_active",
+          "starts": 1,
+          "at": 1797791907366
+        },
+        {
+          "event": "healthy",
+          "durationMs": 38312,
+          "mode": "resume-disconnected",
+          "checks": 12,
+          "latest": "desktop_session_active",
+          "starts": 1,
+          "at": 1797791910580
+        },
+        {
+          "event": "healthy",
+          "durationMs": 41448,
+          "mode": "resume-disconnected",
+          "checks": 13,
+          "latest": "desktop_session_active",
+          "starts": 1,
+          "at": 1797791913716
+        },
+        {
+          "event": "stopped",
+          "durationMs": 43186,
+          "mode": "resume-disconnected",
+          "checks": 13,
+          "latest": "desktop_session_active",
+          "starts": 1,
+          "at": 1797791915454
+        },
+        {
+          "event": "released",
+          "durationMs": 45180,
+          "mode": "resume-disconnected",
+          "checks": 15,
+          "latest": "desktop_session_disconnected",
+          "starts": 1,
+          "at": 1797791917448
+        }
+      ],
+      "temporaryAuthAndSocketAbsent": true,
+      "traceDigest": "11a03840ded3d8daa75e30445d516abe0ddf93e9afaeedf4826b31b8481a7281",
+      "serviceDigest": "11e69cc2e484a5111e1a33108212a8566816132c1bb0d06751e59bbdd2b5d5ce"
+    }
+  },
+  "formal": {
+    "G1": "NOT_RUN",
+    "18": "NOT_RUN",
+    "19": "NOT_RUN",
+    "pairs": 0
+  },
+  "regression": {
+    "red": {
+      "passed": 4,
+      "failed": 1,
+      "sha256": "c1a76c1caaadf54532f6a496ed9d07dd982a57e6225fc8211bc60092cfe7cdbc"
+    },
+    "focused": {
+      "passed": 181,
+      "failed": 0,
+      "skipped": 0,
+      "sha256": "f93dc4a075cda97a5bee53e1e7af34341b03b91d3c2114afeade36c0950a790f"
+    },
+    "build": 0,
+    "lint": 0,
+    "complete": {
+      "files": 43,
+      "passed": 433,
+      "failed": 34,
+      "skipped": 0,
+      "missing": [],
+      "original": {
+        "passed": 429,
+        "failed": 34,
+        "skipped": 3,
+        "sha256": "de114851f25aa9c8235aba957cc94f4f7bec7d8305e1d97f6e63475c0d92671d"
+      },
+      "disjoint": [
+        "559708f7a372d0386867e486890e071b021b0780eeba9603e00ae0f9417dff27",
+        "55db13787879df6e1f6a20b6e9322f7a59aa4de8fc8dc598dbe2275028cc006a"
+      ],
+      "rechecked": [
+        "desktop-offline-assets.test.ts",
+        "desktop-shell.test.ts",
+        "desktop-rollback.test.ts",
+        "desktop-ssh-windows.test.ts"
+      ],
+      "recheckPassed": 19,
+      "failedFiles": {
+        "desktop-core.test.ts": 32,
+        "desktop-pi-continuity.test.ts": 2
+      }
+    },
+    "additional": {
+      "existingTasks": {
+        "passed": 33,
+        "failed": 0,
+        "skipped": 0,
+        "sha256": "38adc60eab0a2ccf7fc7c64e956df7dd2ca51ed4cbac1672374711396b162d12"
+      },
+      "piExperimental9": {
+        "passed": 6,
+        "failed": 0,
+        "skipped": 0,
+        "sha256": "370c7cec6a755fa97c103a3ede91e18f32671c12fd96b0a719ee170f6d520bba"
+      }
+    }
+  },
+  "integrity": {
+    "tools/r17/deadline/server-after-r2.patch": "ca0009fbbe48b8104f792a9a38bc5f797bfb79e1ec96a94eb66e812bc7a99b8c",
+    "tools/r17/deadline/read-fixture.ps1": "b8db827be2e0ce588b50dcd8a65dfa9ba3b44ffb4093df1ea64960499e7b7a03",
+    "tools/r17/deadline/README.md": "0d09839b6c94db28451e53efe2e8a6e94f041a03295473d647c88044da70ea79",
+    "tools/r17/deadline/read-pair.ps1": "14b043470ab447b021f2dc7ec0f59c7e8e6fd1bed041c271e03cd2aefdfd3efc",
+    "hostSource": "211516986e1cc9e169d8bbafe59cd7a51c28c1561b5f4c91d2b4377ecbfcb823",
+    "observerScript": "ed0dfb5ee475517e86f9b8d0cb06458bde2c2a6a5b552108cd498733a1d6a1d7",
+    "fixtureClosed": true,
+    "temporaryTaskRemoved": true,
+    "twoWindowObserverScript": "3829357dffc856e2fcfd79e438ed53cf2f7d90589fd9c1788746534237c30822",
+    "twoWindowFixtureClosed": true,
+    "twoWindowTemporaryTaskRemoved": true
+  },
+  "windowsCloseout": {
+    "lock": "locked",
+    "owner": "matched",
+    "console": false,
+    "state": "disconnected",
+    "sameLogin": true,
+    "sameExplorer": true,
+    "events": [
+      24,
+      25,
+      24
+    ],
+    "sameChain": true
+  }
+}

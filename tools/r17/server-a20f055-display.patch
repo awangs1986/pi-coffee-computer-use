@@ -1,0 +1,316 @@
+diff --git a/docs/development/windows-session-manager.md b/docs/development/windows-session-manager.md
+index 8043011..df06394 100644
+--- a/docs/development/windows-session-manager.md
++++ b/docs/development/windows-session-manager.md
+@@ -127,3 +127,18 @@ Windows 自动化通过本机命名管道、两个 Registry 桌面入口和模
+ - 服务记录 CPU、内存、IPC 字节、作业时长和最近一次探测的时间与枚举结果。此路线由服务发起的 RDP 流量和连接数均为零，人工连接数量须另由独立观察者核验。控制台丢失、身份变化、超时及撤权均不能再次申请。只释放借用预约，保留原应用和用户会话。
+ 
+ 当前验证覆盖 Windows 隔离 IPC、模拟可用控制台及真实锁定负例。独立 Linux 进程的上线配置、真实原登录在关窗后仍可交互、可持续保持显示这三项均未实测通过。
++
++## 受管显示未就绪时的诊断
++
++SSH 主通道首次观察时，Host 将可核实的失败阶段写入 `availability.displayStage`。状态回读、诊断和 Web 使用同一分类。此字段由 Host 产生，不能用于签发许可、解除占用或决定是否重试。原有 reason 和操作号保持原义。
++
++| 分类 | 可信含义 |
++|---|---|
++| reservation_blocked | 本次预约不可用。核实登记、任务代次与占用。不能推断哪个用户持有 |
++| service_unreachable | IPC 建连前可证实未送达本地服务 |
++| preflight_refused | 服务按原申请号确认未启动，需核实探测文件或原登录与外壳 |
++| exit_not_confirmed | 独立关窗核验不通过，服务按原号确认未启动 |
++| result_unknown | 服务可能已收到请求，只查询原号，不能重发 |
++| assistant_unavailable | 显示许可已取得，随后助手组件不可用。另查归还回执 |
++
++这里的 dispatch 指 GUI 请求。它显示 not_sent 时，仍有可能已经发起显示连接。缺少直接证据时，SSH、助手和登录状态均保持 unknown。不要求用户另开登录。普通 SSH 和空机策略的原有回执保持不变。
+diff --git a/docs/index.md b/docs/index.md
+index 865fc47..02add8a 100644
+--- a/docs/index.md
++++ b/docs/index.md
+@@ -1,3 +1,5 @@
++- [受管显示未就绪时的诊断](development/windows-session-manager.md#受管显示未就绪时的诊断) · Windows 17 候选，仅报告本次能确认的处理阶段。
++
+ - [Windows 153 作业显示候选](development/windows-session-manager.md#作业显示的候选配置) · [逐题准入与成本统计](testing/tool-registry-153.md#评测者的工具) · [联合评分与单项对齐](testing/tool-registry-153.md#判定一致性)。默认关闭，独立实机验收未完成。
+ 
+ - [Codex 0.179 两个固定入口及单次审批](spec/tool-registry.md#r031codex-的本机-mcp-审批) · [Windows 0.5.6 传输](spec/desktop-ssh.md) · 候选，未部署。
+diff --git a/packages/desktop-runner/console-broker.ts b/packages/desktop-runner/console-broker.ts
+index 1ca653e..459ea10 100644
+--- a/packages/desktop-runner/console-broker.ts
++++ b/packages/desktop-runner/console-broker.ts
+@@ -81,17 +81,17 @@ function localProvider(socket:string,rdp?:RdpPolicy,retained?:ExistingLogin,mana
+    const grant=await exchange(socket,'/display',{...ticket,retained},signal).catch(error=>{
+     if(error instanceof NoDisplayListener){
+      record?.notSent(ticket.id);
+-     throw new PreparationFailure('desktop_rdp_unavailable');
++     throw new PreparationFailure('desktop_rdp_unavailable','service_unreachable');
+     }
+-    throw new PreparationFailure('desktop_rdp_unconfirmed');
++    throw new PreparationFailure('desktop_rdp_unconfirmed','result_unknown');
+    });
+-   if(grant.id!==ticket.id)throw new PreparationFailure('desktop_rdp_unconfirmed');
++   if(grant.id!==ticket.id)throw new PreparationFailure('desktop_rdp_unconfirmed','result_unknown');
+    if(grant.state==='not_started'&&grant.instance===''&&
+       (grant.reason==='desktop_rdp_denied'||grant.reason==='desktop_rdp_unavailable'))
+-    throw new PreparationFailure(grant.reason);
+-   if(grant.state==='busy')throw new PreparationFailure('desktop_busy');
++    throw new PreparationFailure(grant.reason,grant.reason==='desktop_rdp_denied'?'exit_not_confirmed':'preflight_refused');
++   if(grant.state==='busy')throw new PreparationFailure('desktop_busy','reservation_blocked');
+    if(grant.state!=='ready'||grant.login!==retained?.login||grant.instance!==retained?.instance)
+-    throw new PreparationFailure('desktop_rdp_unconfirmed');
++    throw new PreparationFailure('desktop_rdp_unconfirmed','result_unknown');
+    return grant;
+   };
+   const grant=managed?await openDisplay():retained?await exchange(socket,'/retain',{...ticket,retained},signal):
+diff --git a/packages/desktop-runner/dedicated.ts b/packages/desktop-runner/dedicated.ts
+index f093ae0..eda0ec9 100644
+--- a/packages/desktop-runner/dedicated.ts
++++ b/packages/desktop-runner/dedicated.ts
+@@ -6,10 +6,11 @@ export type ConsolePermit=Readonly<Pick<Identity,'scope'|'task'|'generation'> &
+   revision:string;identity:string;expiresAt:number;
+ }>;
+ type Ticket=ConsolePermit & {id:string;signal:AbortSignal;current:()=>Promise<boolean>};
++export type DisplayStage='reservation_blocked'|'service_unreachable'|'preflight_refused'|
++ 'exit_not_confirmed'|'result_unknown'|'assistant_unavailable';
+ export class PreparationFailure extends Error {
+- constructor(reason:'desktop_rdp_disabled'|'desktop_rdp_unconfirmed'|'desktop_rdp_denied'|'desktop_rdp_unavailable'|'desktop_busy'|'target_changed'){
+-  super(reason);
+- }
++ constructor(reason:'desktop_rdp_disabled'|'desktop_rdp_unconfirmed'|'desktop_rdp_denied'|'desktop_rdp_unavailable'|'desktop_busy'|'target_changed'|'desktop_session_unknown',
++  readonly displayStage?:DisplayStage){super(reason);}
+ }
+ type Reservation={
+   ticket:string;instance?:string;login?:string;revoked:AbortSignal;
+@@ -164,6 +165,7 @@ export class DedicatedConsole {
+  requiresRetained(who:Identity,target:Target){
+   return this.resume?.only===true&&this.matches(who,target);
+  }
++ get managedDisplay(){return this.resume?.managed===true;}
+  blocked(who:Identity,target:Target,link?:unknown){
+   if(this.resume?.only&&target.purpose==='testing'){
+    const sameTask=this.permit.scope===who.scope&&this.permit.task===who.task;
+@@ -280,6 +282,11 @@ export class DedicatedConsole {
+       ['desktop_rdp_disabled','desktop_rdp_denied','desktop_rdp_unavailable'].includes(error.message))
+     this.released=true;
+    if(current()&&error instanceof PreparationFailure)throw error;
++   // Preserve the public refusal and release path. An unavailable assistant
++   // after display approval is not evidence of a missing Windows login.
++   if(this.managedDisplay&&lease&&valid()&&!lease.revoked.aborted&&error instanceof Error&&
++      error.message==='desktop_component_unavailable')
++    throw new PreparationFailure('desktop_session_unknown','assistant_unavailable');
+    throw Error(current()?'desktop_session_unknown':'target_changed');
+   }finally{
+    clearTimeout(deadline);clearInterval(check);
+diff --git a/packages/desktop-runner/diagnostics.ts b/packages/desktop-runner/diagnostics.ts
+index f8ac371..436f9dc 100644
+--- a/packages/desktop-runner/diagnostics.ts
++++ b/packages/desktop-runner/diagnostics.ts
+@@ -1,6 +1,18 @@
+ import {createHash,randomUUID} from 'node:crypto';
+ import {probeFacts,type SessionFacts} from './session-probe.js';
+ import type {Target} from './agents.js';
++import type {DisplayStage} from './dedicated.js';
++
++// Only the Host can set this non-wire key. Never trust device-supplied stages.
++export const managedFailure=Symbol('managed display failure');
++const guidance:Record<DisplayStage,string>={
++  reservation_blocked:'Check the dedicated job binding, scope, generation and existing reservation. Do not take over.',
++  service_unreachable:'The managed display service could not be reached. No display request was sent. Check the local service.',
++  preflight_refused:'The display service stopped before connection. Verify the original session, shell and probe files.',
++  exit_not_confirmed:'The display service could not confirm the independent exit record. No connection was started.',
++  result_unknown:'Check the original managed display request. Do not reconnect or replay input.',
++  assistant_unavailable:'The display was granted but the assistant component was unavailable. Verify the component and release receipt.'
++};
+ 
+ const pairing=new Set(['desktop_profile_conflict','desktop_profile_unreadable','desktop_profile_invalid','desktop_profile_certificate',
+   'desktop_profile_missing','desktop_profile_revoked','desktop_profile_identity','desktop_profile_endpoint',
+@@ -48,18 +60,22 @@ export function describe(target:Target){
+   return {purpose:target.purpose,alias,generation};
+ }
+ type Entry={at:number;turn:string;target:ReturnType<typeof describe>;ssh:ReturnType<typeof describe>;
+-  correlation:string;availability:ReturnType<typeof availability>&Partial<SessionFacts>;phase:string;reason?:string;elapsedMs:number;dispatched:boolean};
+-export function trace(target:Target,turn:string,start:number,result:{status:string;reason?:unknown;access?:unknown;[probeFacts]?:SessionFacts},dispatched:boolean):Entry{
++  correlation:string;availability:ReturnType<typeof availability>&Partial<SessionFacts>&{displayStage?:DisplayStage};phase:string;reason?:string;elapsedMs:number;dispatched:boolean};
++export function trace(target:Target,turn:string,start:number,result:{status:string;reason?:unknown;access?:unknown;[probeFacts]?:SessionFacts;[managedFailure]?:DisplayStage},dispatched:boolean):Entry{
+   const code=typeof result.reason==='string'?result.reason:'';
+   const phase=sessionFailure(code)?'session':pairing.has(code)?'pairing':transport.has(code)?'ssh':launch.has(code)?'launch':
+     access.has(code)?'authorization':route.has(code)?'selection':inspect.has(code)||result.status==='observed'?'inspect':'unknown';
++  const displayStage=result[managedFailure];
+   const retained=code.startsWith('desktop_rdp_')&&result[probeFacts]?.connection==='disconnected';
+   return {at:Date.now(),turn,target:describe(target),ssh:describe(target),correlation:randomUUID(),phase,
+-    availability:{...availability(code,result.status==='observed'&&code!=='app_not_running',dispatched,result.access),...result[probeFacts],...(retained?{session:'disconnected'}:{})},
++    availability:displayStage
++      ?{ssh:'unknown',session:'unknown',assistant:'unknown',access:'none',window:'unknown',displayStage}
++      :{...availability(code,result.status==='observed'&&code!=='app_not_running',dispatched,result.access),...result[probeFacts],...(retained?{session:'disconnected'}:{})},
+     ...(result.status==='observed'?{}:{reason:phase==='unknown'?'unknown':code}),
+     elapsedMs:Math.round(performance.now()-start),dispatched};
+ }
+-export function sessionAction(code:unknown,purpose:Target['purpose'],connection?:string){
++export function sessionAction(code:unknown,purpose:Target['purpose'],connection?:string,displayStage?:DisplayStage){
++  if(displayStage)return 'verify_session';
+   if(connection==='disconnected'&&typeof code==='string'&&code.startsWith('desktop_rdp_')&&code!=='desktop_rdp_unconfirmed')
+     return 'existing_console_required';
+   switch(code){
+@@ -74,6 +90,7 @@ export function sessionAction(code:unknown,purpose:Target['purpose'],connection?
+   }
+ }
+ export function recovery(row:Entry){
++  if(row.availability.displayStage)return guidance[row.availability.displayStage];
+   if(row.availability.connection==='disconnected'&&row.reason==='desktop_session_locked')
+     return 'Disconnected and locked. Wait for the user. Do not reconnect, unlock or replay input.';
+   if(row.reason==='desktop_session_disconnected')return 'Restore the existing Windows session, then inspect again. Do not start another login or replay input.';
+diff --git a/packages/desktop-runner/transport.ts b/packages/desktop-runner/transport.ts
+index 1617667..fb5ffd1 100644
+--- a/packages/desktop-runner/transport.ts
++++ b/packages/desktop-runner/transport.ts
+@@ -8,10 +8,10 @@ import {WebSocketServer,WebSocket} from 'ws';
+ import {DesktopOperations,type Operation} from './operations.js';
+ import {AgentChannels,taskKey as key,type Identity,type Channel,type Purpose,type Target} from './agents.js';
+ import {probeFacts} from './session-probe.js';
+-import {Diagnostics,describe,pairingFailure,recovery,sessionAction,sessionFailure,trace} from './diagnostics.js';
++import {Diagnostics,managedFailure,describe,pairingFailure,recovery,sessionAction,sessionFailure,trace} from './diagnostics.js';
+ import {SshWire} from './ssh-wire.mjs';
+ import {handshake,remoteChannel,sshReason,wireSession} from './ssh-session.js';
+-import type {DedicatedConsole} from './dedicated.js';
++import {PreparationFailure,type DedicatedConsole} from './dedicated.js';
+ import {identity} from './identity.js';
+ 
+ type Device={id:string;scope:string;name:string;fingerprint:string;revoked?:boolean;
+@@ -548,7 +548,7 @@ export class WindowTransport {
+     if(channel.stopped&&prior?.phase==='session')
+       return {status:'refused',phase:'session',correlation:prior.correlation,
+         ...(prior.interruptedRun?{reason:'desktop_stopped',sessionReason:prior.reason,canReplay:false}:{reason:prior.reason}),
+-        purpose:target.purpose,target:prior.target,observedAt:prior.at,sessionAction:sessionAction(prior.reason,target.purpose,prior.availability.connection),
++        purpose:target.purpose,target:prior.target,observedAt:prior.at,sessionAction:sessionAction(prior.reason,target.purpose,prior.availability.connection,prior.availability.displayStage),
+         availability:{...prior.availability,access:'none'},dispatch:'not_sent',next:recovery(prior)};
+     const start=performance.now(),turn=channel.turn??=randomUUID();
+     let dispatched=false;
+@@ -584,7 +584,7 @@ export class WindowTransport {
+       channel.changed?.(channel.pending?.public??null);
+     }
+     const next=recovery(row);
+-    return {...result,sessionAction:sessionAction(result.reason,target.purpose,row.availability.connection),transport:this.viaSsh(channel)?'ssh':'wss',target:row.target,purpose:target.purpose,phase:row.phase,correlation:row.correlation,
++    return {...result,sessionAction:sessionAction(result.reason,target.purpose,row.availability.connection,row.availability.displayStage),transport:this.viaSsh(channel)?'ssh':'wss',target:row.target,purpose:target.purpose,phase:row.phase,correlation:row.correlation,
+       availability:row.availability,observedAt:row.at,...(next?{next}:{})};
+   }
+   private viaSsh(channel:Channel){
+@@ -596,7 +596,8 @@ export class WindowTransport {
+     if(this.draining.has(id))return {reason:'stop_unknown'};
+     const link=this.links.get(id);
+     const managed=this.config.managed;
+-    if(managed?.blocked(channel,target,link?.ws))return {reason:'desktop_busy'};
++    if(managed?.blocked(channel,target,link?.ws))return {reason:'desktop_busy',
++      displayStage:managed.managedDisplay?'reservation_blocked' as const:undefined};
+     if(managed?.requiresRetained(channel,target))selected.requireReservation=true;
+     if(link)return link.ws instanceof SshWire&&link.device.scope===channel.scope?{id}:{reason:'target_changed'};
+     let launch=this.launching.get(id);
+@@ -633,7 +634,10 @@ export class WindowTransport {
+             this.sshDevices.set(id,device);
+             this.attach(device,wire,hello);
+           });
+-        }catch(e){return sshReason(e instanceof Error?e.message:'');}
++        }catch(e){
++          if(e instanceof PreparationFailure&&e.displayStage)throw e;
++          return sshReason(e instanceof Error?e.message:'');
++        }
+         finally{if(!this.links.has(id))this.sshDevices.delete(id);}
+       };
+       // Only retry a transport failure before a grant or operation exists.
+@@ -647,7 +651,13 @@ export class WindowTransport {
+       }).finally(()=>this.launching.delete(id));
+       this.launching.set(id,launch);
+     }
+-    const reason=await launch;
++    // All waiters on a shared preparation see the same Host-only diagnosis.
++    let reason:string|undefined;
++    try{reason=await launch;}
++    catch(e){
++      if(e instanceof PreparationFailure&&e.displayStage)return {reason:sshReason(e.message),displayStage:e.displayStage};
++      throw e;
++    }
+     if(!reason&&managed?.blocked(channel,target,this.links.get(id)?.ws))return {reason:'desktop_busy'};
+     return reason?{reason,facts:selected.probe?.facts}:{id};
+   }
+@@ -688,7 +698,7 @@ export class WindowTransport {
+           const turn=channel.turn;
+           const ready=await this.prepareSsh(channel,target,()=>this.enabled&&!res.destroyed&&!channel.stopped&&
+             this.agents.get(scope,task)===channel&&channel.target===target&&channel.turn===turn);
+-          if(!ready.id)return {status:'refused',reason:ready.reason,dispatch:'not_sent',[probeFacts]:ready.facts};
++          if(!ready.id)return {status:'refused',reason:ready.reason,dispatch:'not_sent',[probeFacts]:ready.facts,[managedFailure]:ready.displayStage};
+           device=ready.id;
+         }
+         if(!device){
+@@ -810,7 +820,7 @@ export class WindowTransport {
+     return {...(stopping?{state:'stop_unknown' as const}:{}),purpose:target.purpose,target:describe(target),transport:this.viaSsh(channel!)?'ssh':'wss',provider:this.config.provider??'desktop-runner',phase:last?.phase??'selection',
+       reason,correlation:last?.correlation,
+       ...(last&&!stopping&&!target.blocked&&(!channel.stopped||last.phase==='session')?
+-        {sessionAction:sessionAction(last.reason,target.purpose,last.availability.connection),next:recovery(last)}:{}),
++        {sessionAction:sessionAction(last.reason,target.purpose,last.availability.connection,last.availability.displayStage),next:recovery(last)}:{}),
+       ...(last?{observedAt:last.at,availability:{...last.availability,access:g?.ready?last.availability.access:'none'}}:{}),
+       access:g?.ready?g.access:'none',turn:channel.turn};
+   }
+diff --git a/public/desktop.js b/public/desktop.js
+index 7ea2768..76df300 100644
+--- a/public/desktop.js
++++ b/public/desktop.js
+@@ -14,6 +14,14 @@ export function initDesktop({context,onOpen,notify}){
+     return data;
+   }
+   let destination,ownerKey,wasIdle,revision=0,switching=false;
++  const displayFailure={
++    reservation_blocked:'请核对专用作业登记、任务代次与预约占用',
++    service_unreachable:'未连上受管显示服务，请求未送达，请核对本地服务',
++    preflight_refused:'显示服务预检未通过，未发起连接，请核对原登录、外壳与探测文件',
++    exit_not_confirmed:'独立关窗记录未获确认，未发起连接',
++    result_unknown:'受管显示请求结果未知，请查原申请号，勿重复连接',
++    assistant_unavailable:'已取得显示许可，但桌面助手组件不可用，请核对组件和归还回执'
++  };
+   const rdpFailure={
+     desktop_rdp_disabled:'远程桌面未启用',
+     desktop_rdp_denied:'远程桌面请求被拒绝',
+@@ -79,7 +87,8 @@ export function initDesktop({context,onOpen,notify}){
+       Number.isSafeInteger(value.observedAt)?'核验于 '+new Date(value.observedAt).toLocaleString():''
+     ].filter(Boolean):[];
+     const connection=snapshot.length?' · '+snapshot.join(' · '):'';
+-    const guidance=Object.hasOwn(rdpFailure,reason)
++    const stage=reason===value?.reason&&status?.displayStage;
++    const guidance=Object.hasOwn(displayFailure,stage)?displayFailure[stage]:Object.hasOwn(rdpFailure,reason)
+       ?rdpFailure[reason]+(status?.connection==='disconnected'?'，请核对原会话，勿重新登录':'，请在目标电脑手动登录')
+       :Object.hasOwn(failure,reason)?failure[reason]:'状态未确认，请核对当前目标';
+     const ctx=context();
+@@ -90,9 +99,10 @@ export function initDesktop({context,onOpen,notify}){
+     if(ctx.opened&&ctx.id&&value?.target){
+       const key=JSON.stringify([ctx.user,ctx.id,value.purpose,value.target.generation??value.target.alias]);
+       const seen=notices.get(key);
+-      if(value.phase==='session'&&manual.has(reason)&&!seen?.has(reason)){
++      const notice=Object.hasOwn(displayFailure,stage)?stage:reason;
++      if(value.phase==='session'&&manual.has(reason)&&!seen?.has(notice)){
+         if(!seen&&notices.size>=128)notices.delete(notices.keys().next().value);
+-        notices.set(key,(seen??new Set()).add(reason));
++        notices.set(key,(seen??new Set()).add(notice));
+         notify(label+' · '+guidance,7000,'desktop');
+       }else if(!reason&&status?.session==='active')notices.delete(key);
+     }
+diff --git a/test/desktop-runner-ui.test.ts b/test/desktop-runner-ui.test.ts
+index 63a10d9..49521a3 100644
+--- a/test/desktop-runner-ui.test.ts
++++ b/test/desktop-runner-ui.test.ts
+@@ -326,3 +326,21 @@ it('does not notify the next account about an earlier unconfirmed desktop stop',
+  await vi.advanceTimersByTimeAsync(1);
+  expect(notify).not.toHaveBeenCalled();
+ });
++
++it('keeps missing managed display IPC separate from a vacant Windows login and gives stop priority',()=>{
++ document.documentElement.innerHTML=readFileSync('public/index.html','utf8');
++ const notify=vi.fn();
++ const panel=initDesktop({context:()=>({user:'local',id:'r17',project:true,idle:true,opened:true}),onOpen:vi.fn(),notify});
++ const route={purpose:'testing',phase:'session',reason:'desktop_rdp_unavailable',
++   target:{alias:'f17ea000'},availability:{displayStage:'service_unreachable',ssh:'unknown',session:'unknown'}};
++ panel.present(null,route);panel.present(null,route);
++ expect(node('destination').textContent).toContain('未连上受管显示服务');
++ expect(node('destination').textContent).not.toMatch(/手动登录|SSH 正常/);
++ expect(notify).toHaveBeenCalledTimes(1);
++ panel.present(null,{...route,availability:{...route.availability,displayStage:'preflight_refused'}});
++ expect(node('destination').textContent).toContain('预检未通过');
++ expect(notify).toHaveBeenCalledTimes(2);
++ panel.present(null,{...route,state:'stop_unknown'});
++ expect(node('destination').textContent).toContain('停止尚未确认');
++ expect(node('destination').textContent).not.toContain('未连上受管显示服务');
++});

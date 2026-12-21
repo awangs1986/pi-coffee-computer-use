@@ -1,0 +1,155 @@
+{
+  "date": "2026-12-20",
+  "classification": "windows-17-isolated-engineering",
+  "scope": {
+    "serverBase": "a20f055",
+    "device": "fdaa936",
+    "assistantBundle": "0.5.6",
+    "windowsTarget": "153",
+    "deployed": false,
+    "productionRoutingChanged": false
+  },
+  "environment": {
+    "node": "22.23.5",
+    "tsc": "5.9.3",
+    "vitest": "4.1.12",
+    "platform": "win32-x64",
+    "mishu": false
+  },
+  "finalRun": {
+    "numTotalTests": 263,
+    "numPassedTests": 263,
+    "numFailedTests": 0,
+    "numPendingTests": 0,
+    "suites": [
+      {
+        "file": "desktop-console-rdp.test.ts",
+        "cases": 18,
+        "outcome": "passed"
+      },
+      {
+        "file": "desktop-console-recovery.test.ts",
+        "cases": 13,
+        "outcome": "passed"
+      },
+      {
+        "file": "desktop-console-restart.test.ts",
+        "cases": 10,
+        "outcome": "passed"
+      },
+      {
+        "file": "desktop-console-service.test.ts",
+        "cases": 7,
+        "outcome": "passed"
+      },
+      {
+        "file": "desktop-console.test.ts",
+        "cases": 15,
+        "outcome": "passed"
+      },
+      {
+        "file": "desktop-exit-evidence.test.ts",
+        "cases": 40,
+        "outcome": "passed"
+      },
+      {
+        "file": "desktop-job-display.test.ts",
+        "cases": 6,
+        "outcome": "passed"
+      },
+      {
+        "file": "desktop-retained.test.ts",
+        "cases": 25,
+        "outcome": "passed"
+      },
+      {
+        "file": "desktop-runner-ui.test.ts",
+        "cases": 15,
+        "outcome": "passed"
+      },
+      {
+        "file": "desktop-ssh.test.ts",
+        "cases": 91,
+        "outcome": "passed"
+      },
+      {
+        "file": "desktop-switch.test.ts",
+        "cases": 23,
+        "outcome": "passed"
+      }
+    ],
+    "tsc": {
+      "project": "tsconfig.json",
+      "exitCode": 0,
+      "noEmitOnError": true,
+      "declaration": false,
+      "sourceMap": false
+    },
+    "watchClient": "PowerShell parser only",
+    "diagnostics": {
+      "total": 12,
+      "failures": 0,
+      "formal": false,
+      "simulation": true
+    },
+    "bundle": {
+      "files": 28,
+      "imports": 23,
+      "operatorEntries": 5,
+      "nonLinuxReceipt": "unknown",
+      "nonLinuxExit": 2
+    },
+    "fullRepositoryCheck": "NOT_RUN"
+  },
+  "metadata": {
+    "source": "compiled readTransition, installed assistant, local Windows subprocess, two read-only samples per pair",
+    "pairs": [
+      {
+        "at": "2026-12-20T15:07:45.072Z",
+        "connection": "disconnected",
+        "lock": "locked",
+        "ownership": "matched",
+        "console": false,
+        "latestEvent": 24,
+        "loginMatches": true,
+        "shellMatches": true,
+        "eventUnchanged": true,
+        "activeBaseline": false
+      },
+      {
+        "at": "2026-12-20T15:17:41.358Z",
+        "connection": "disconnected",
+        "lock": "locked",
+        "ownership": "matched",
+        "console": false,
+        "latestEvent": 24,
+        "loginMatches": true,
+        "shellMatches": true,
+        "eventUnchanged": true,
+        "activeBaseline": false
+      }
+    ]
+  },
+  "gates": {
+    "registeredActiveBaseline": false,
+    "independentOperatorRecord": false,
+    "actualManualExitObserved": false,
+    "liveManagedRdpStarts": 0,
+    "guiActions": 0,
+    "G1": "NOT_RUN",
+    "step17": "UNVERIFIED",
+    "step18": "NOT_RUN",
+    "step19": "NOT_RUN",
+    "pairedAB": "NOT_RUN",
+    "linuxRuntime": "NOT_EXECUTED"
+  },
+  "integrity": {
+    "windowsSourceArchive": "87d4c577f2ef5847fd09c84b65e9221c698d32f0509a9f7243502bda929cee99",
+    "windowsSourceFilesMatching": 306,
+    "windowsBuildArchive": "94d1178b816ed2d7f7fd282dee2a8ab90bca71ffca0cd4409aaa671e359053c9",
+    "operatorJSArchive": "1520bef8eda37d40028498424114e82ace37e018013070679c0d97383830d361",
+    "cumulativePatch": "514fbb2c063d8fe8c3bab3f72c9a9fb3bdf47f2a17636f71bc4f4d2b4606cca2",
+    "incrementalPatch": "17010f8fe153b7734eddf9b6762d58c3ab4be39b178574f15cf1af648889f640",
+    "operatorArchive": "05872018133ed2638fa381c0ae313aa7d9984fd5518739bd18b8b42da9581d27"
+  }
+}

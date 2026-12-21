@@ -1,0 +1,181 @@
+{
+  "purpose": "R17_B_isolated_route_only",
+  "dateUTC": "2026-12-20T13:38:29.778Z",
+  "handoff": "e3ae7eba6aa9493cec270fb3142a39e4f131ff7c",
+  "upstream": {
+    "serverGithubMain": "1ec135ce78f2b83ceb17e30de1a7b8bb6fa3e01b",
+    "serverGiteaMain": "1ec135ce78f2b83ceb17e30de1a7b8bb6fa3e01b",
+    "deviceGithubMain": "b207aeef38c225abc45b9301b2e4be44719c61c8",
+    "deviceGiteaMain": "f7b94866072b6e00fc13ec42d61ab3e453e28598"
+  },
+  "selected": {
+    "server": {
+      "commit": "a20f0556f3303aa3ab71a9515c29c82f3aa237a7",
+      "tree": "ce802c566a1152cbac3f63cea2a76cbb48c16a65",
+      "base": "94a3a6ca576950cbeddaf19393398610f2ee9b22"
+    },
+    "device": {
+      "commit": "fdaa936db1337721871475ad21c722dd1367018a",
+      "tree": "adbdbd0d82fc68f25787a47b6e168fa890afd6d1",
+      "base": "f7b94866072b6e00fc13ec42d61ab3e453e28598"
+    }
+  },
+  "patch": "39f539030e88b93cbc90d48af2532f2e4d486b4c134d4e1f4c4f4f04e8f8f788",
+  "strategyV22": "38d111b78c2c9f59dc6b48eef7a3fda051723ee545d1c6853a5bf0e55943b3ce",
+  "runtime": {
+    "gateway.mjs": "30ffd03165b84104bc31644727dca49dd1755805c058294a21bbaa9daad8b91a",
+    "load.mjs": "80dfe9495ad93636cf8327d7e22e5a627a0d5e96d95009409a10f4b3945307ed",
+    "freeze.json": "1cba345d9143802644102be45465ace543b2d4289a572114e3b93b8018c2b9dc",
+    "node": "3517c2df0b2f8cd7f422b4b8450ef81c6889f08eb03e281d6de9079b15e6a327",
+    "package-lock.json": "1b91ce337c29f765926e4154b7e9a9877c8d68dc0760c4acb713304312075756",
+    "coffee-056.zip": "7347fa85eeab92c732820fd63ff0f4acf2cb2345514c72a8e594ebbee721c026",
+    "hcu-056.zip": "0f84fe022427c7637d1ca2ac5256b7f55ac358995efa9ebc45b30ada3a45bba0"
+  },
+  "modules": {
+    "receiver": [
+      {
+        "name": "src/host/runners.ts",
+        "digest": "34b8f3af78c6b69c341c613c3f38539b9c78b24785c7600b2d474abbd72bd750"
+      },
+      {
+        "name": "src/host/desktop/ssh-stream.ts",
+        "digest": "aae90511633296f2daadfb5be8d0c6e41d695eabcac69744cd16d0527c067a5d"
+      },
+      {
+        "name": "src/host/desktop/launch.ts",
+        "digest": "ba1fc068b016fa61d50ff1da98a655d139fa09c3a33d7f3e13a148aaf2f67d0b"
+      },
+      {
+        "name": "src/host/desktop/enrollment.ts",
+        "digest": "54222d6897455bfe7f355e222509995a081438f08bbc572becffefd0a9375295"
+      },
+      {
+        "name": "src/host/runner-ssh.ts",
+        "digest": "c8315513e2e834840934368f630aac6649a44e76f62395b0c3d6b5fc7a387b45"
+      },
+      {
+        "name": "packages/desktop-runner/ssh-wire.mjs",
+        "digest": "86c3df3cc18bf0100a39a90360c5928b37b8ab59fc297ec00c6faaa91184dd96"
+      },
+      {
+        "name": "packages/desktop-runner/ssh-session.ts",
+        "digest": "7220710786c7fc1e6e81a1291c61229d582af0ed4e86521729e5ee72ca3bccd4"
+      },
+      {
+        "name": "src/host/desktop/ssh-packages.ts",
+        "digest": "4a41aa7c3af5691aac5a37f66ea60c53ab3ca45b7a29073357398b5fef3f54e4"
+      },
+      {
+        "name": "packages/desktop-runner/session-probe.ts",
+        "digest": "35e97e9910cb25d4c6d551badadddd89c7a7312cf7047e443202890dadefc15f"
+      },
+      {
+        "name": "src/host/desktop/components.ts",
+        "digest": "928d12a41a5844672f4d6bc1c9e6bdc79d9aa7a481ff797140c79c67812df20a"
+      },
+      {
+        "name": "src/host/tool-registry/service.ts",
+        "digest": "b12c7ff3483f40780c9034affa54545ae3c3e3540930180e32b73ff85ef544c9"
+      },
+      {
+        "name": "src/shared/http.ts",
+        "digest": "a08aa394a96976540fcdb4a5f12533b2e568ebce60e260a35c68d34e935b354b"
+      },
+      {
+        "name": "packages/desktop-runner/diagnostics.ts",
+        "digest": "2758ce0c73203850e0e76c8b44d402c44e5c385b10a18d6a15cc244b3a0588fc"
+      },
+      {
+        "name": "src/host/tool-registry/source.ts",
+        "digest": "d32eaaad82db7156d2e108fdb003eacf3535c19b53349b56c02a32d7c0141e4b"
+      },
+      {
+        "name": "src/host/tool-registry/transfer.ts",
+        "digest": "cf578cadb0f380fa1c3b9007243d4d41cfa3b85e4a9d1b7617befa9fd2ca45c3"
+      },
+      {
+        "name": "src/host/tool-registry/runner.ts",
+        "digest": "e72f2e7473aeaa5fa53bd117b13743190a82bb34368b31ab3024fbeceee7028b"
+      },
+      {
+        "name": "src/host/tool-registry/registry.ts",
+        "digest": "c53dd1a22fc80a456f6db747512cf851547d79b19be5f5d17278dff3b9364c50"
+      },
+      {
+        "name": "src/host/tool-registry/desktop.ts",
+        "digest": "1ab582a02f800da189da80c2309ceb480cf6cca480fb5c77fe8cbe4e6bae189b"
+      },
+      {
+        "name": "src/host/desktop/client.ts",
+        "digest": "3f7e230933dfd8e5326d73150125868adf1b09fc23e181710337b0e4bf5b927e"
+      },
+      {
+        "name": "src/host/desktop/tools.ts",
+        "digest": "97f697a8e158a0518c00db27510654a630b3f076bcc734c63c623d4d75d9403a"
+      },
+      {
+        "name": "packages/desktop-runner/bridge.ts",
+        "digest": "594a3eb78e53583ae811758bfa615be611c3f2939dc4144c95584be6142e9dc4"
+      },
+      {
+        "name": "packages/desktop-runner/transport.ts",
+        "digest": "1972e20f94ddf50890557d28b7a2f78c75926f0676a7c7dd330a4a4448f10d43"
+      },
+      {
+        "name": "packages/desktop-runner/operations.ts",
+        "digest": "d30967de7974a9afe157bab664f7f85435977d9b0005e1ed3056311c572730fe"
+      },
+      {
+        "name": "packages/desktop-runner/agents.ts",
+        "digest": "27687052faedca48240e79fd7c601661f1de824cc7b333c46059b9219c0ec5b6"
+      },
+      {
+        "name": "packages/desktop-runner/dedicated.ts",
+        "digest": "4839c773704500436c4183b428063ff6ac7e6f5319fb2ef83a83ba7778c5381f"
+      },
+      {
+        "name": "packages/desktop-runner/identity.ts",
+        "digest": "52b16494f21b3792149d4e0977902866e53f2e94d2b44168ba2955029da489bc"
+      },
+      {
+        "name": "src/host/desktop/vm-console.ts",
+        "digest": "ed1504afeb151feba3ffd9c4d5604c54dca3e3d0585eded809260815b28ee5eb"
+      },
+      {
+        "name": "packages/desktop-runner/console-service.ts",
+        "digest": "a250c26375fa0fcf35fd4761849af28df91a79394fb4b308f6ac6ad9c87fe3db"
+      },
+      {
+        "name": "packages/desktop-runner/console-journal.ts",
+        "digest": "fc0c7f52ab1d8d568ab8a7541c5fce0370291e9ec46d8c3e04e16015b31369d3"
+      },
+      {
+        "name": "packages/desktop-runner/console-broker.ts",
+        "digest": "e3bb1ecf3a79bbb6074d978033f5957445028c97dd2b81fe9b0b22bf5d8872a8"
+      },
+      {
+        "name": "packages/desktop-runner/console-rdp.ts",
+        "digest": "74debc893fc750035ba2d83ab41b97c195680e23f6fef6a0c8b115ded749459c"
+      },
+      {
+        "name": "src/host/tool-registry/policy.ts",
+        "digest": "5297a7bfae6595b987141ab3c8bdff867ad2f4cc5e2b478e1ce5a5ad8961acb0"
+      }
+    ],
+    "mcp": [
+      {
+        "name": "src/host/tool-registry/mcp.ts",
+        "digest": "be2e81ae5b21d77db5ec3c6cb7f0e22d85051a697710c4112ab9eae1a69d70b9"
+      },
+      {
+        "name": "src/host/tool-registry/client.ts",
+        "digest": "58486d2d42c1b8742346f2dfceb3c0f7615c6a9876843524133a8a6ed606eb6b"
+      }
+    ]
+  },
+  "dependencies": {
+    "ws": "8.21.3",
+    "typebox": "1.3.36"
+  },
+  "formalBatch": false
+}

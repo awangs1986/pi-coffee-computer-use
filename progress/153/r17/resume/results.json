@@ -1,0 +1,151 @@
+{
+  "date": "2026-12-20",
+  "classification": "windows-153-recovery-diagnostic",
+  "fixture": {
+    "target": "153",
+    "linuxDut": false,
+    "serverBaseline": "a20f055",
+    "deviceSource": "fdaa936",
+    "assistant": "0.5.6"
+  },
+  "realRdpDiagnostic": {
+    "authentication": "NLA with independently read certificate fingerprint",
+    "requestCount": 1,
+    "displayDataCollected": false,
+    "appActions": 0,
+    "result": "ORIGINAL_SESSION_RECOVERED_AND_RETURNED",
+    "durationSeconds": 120.234,
+    "samples": [
+      {
+        "at": "2026-12-20T15:43:06.138Z",
+        "state": "disconnected",
+        "lock": "locked",
+        "event": 24
+      },
+      {
+        "at": "2026-12-20T15:43:18.481Z",
+        "state": "active",
+        "lock": "unlocked",
+        "event": 25,
+        "newOwnerMatched": true
+      },
+      {
+        "at": "2026-12-20T15:45:14.638Z",
+        "state": "active",
+        "lock": "unlocked",
+        "event": 25,
+        "newOwnerMatched": true
+      },
+      {
+        "at": "2026-12-20T15:45:25.624Z",
+        "state": "disconnected",
+        "lock": "locked",
+        "event": 24,
+        "newOwnerMatched": false
+      }
+    ],
+    "sameLogin": true,
+    "sameExplorer": true,
+    "stoppedOwnClient": true,
+    "managedHostEndToEndExecuted": false,
+    "witnessedCloseAccepted": false
+  },
+  "candidate": {
+    "entry": "resume-disconnected",
+    "tests": {
+      "numTotalTests": 276,
+      "numPassedTests": 276,
+      "numFailedTests": 0,
+      "numPendingTests": 0,
+      "numFailedTestSuites": 0,
+      "suites": [
+        {
+          "file": "desktop-console-rdp.test.ts",
+          "cases": 18,
+          "outcome": "passed"
+        },
+        {
+          "file": "desktop-console-recovery.test.ts",
+          "cases": 13,
+          "outcome": "passed"
+        },
+        {
+          "file": "desktop-console-restart.test.ts",
+          "cases": 10,
+          "outcome": "passed"
+        },
+        {
+          "file": "desktop-console-service.test.ts",
+          "cases": 7,
+          "outcome": "passed"
+        },
+        {
+          "file": "desktop-console.test.ts",
+          "cases": 15,
+          "outcome": "passed"
+        },
+        {
+          "file": "desktop-exit-evidence.test.ts",
+          "cases": 40,
+          "outcome": "passed"
+        },
+        {
+          "file": "desktop-job-display.test.ts",
+          "cases": 6,
+          "outcome": "passed"
+        },
+        {
+          "file": "desktop-resume-disconnected.test.ts",
+          "cases": 13,
+          "outcome": "passed"
+        },
+        {
+          "file": "desktop-retained.test.ts",
+          "cases": 25,
+          "outcome": "passed"
+        },
+        {
+          "file": "desktop-runner-ui.test.ts",
+          "cases": 15,
+          "outcome": "passed"
+        },
+        {
+          "file": "desktop-ssh.test.ts",
+          "cases": 91,
+          "outcome": "passed"
+        },
+        {
+          "file": "desktop-switch.test.ts",
+          "cases": 23,
+          "outcome": "passed"
+        }
+      ]
+    },
+    "tscExitCode": 0,
+    "diagnostics": {
+      "total": 12,
+      "failures": 0,
+      "formal": false
+    },
+    "bundle": {
+      "files": 29,
+      "imports": 24,
+      "operatorEntries": 5
+    },
+    "watcherParserExitCode": 0,
+    "build": {
+      "windowsSourceArchive": "3add1db703d2006062171980d8b40c2949b3106e75bb093ccd1e2752e707e357",
+      "windowsBuildArchive": "4b94837d5e170ac83a0ccb78ae85d4f26b183ee15951bd46b3b349b0e24af17c",
+      "comparedWindowsSourceFiles": 308,
+      "operatorArchive": "be8711be5c83a8c44e6c438d66122ee896feca343bcb1696ba21859714779abe",
+      "baselinePatch": "b4459e6a4dde3d55652406911fcc850425bb3394740cfa99f0ae234f927ca335",
+      "incrementPatch": "2840ca5303ce1d28a16261d324b56ad9f352ade5939d2b22c55d8d0f6f9a02c7"
+    }
+  },
+  "gate": {
+    "G1": "NOT_RUN",
+    "step18": "NOT_RUN",
+    "step19": "NOT_RUN",
+    "modelRequests": 0
+  }
+}

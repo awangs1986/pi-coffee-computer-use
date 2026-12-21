@@ -1,8 +1,10 @@
 # Windows 桌面助手交付清单
 
-2026-12-21 · R7 未发布 · [产品工作流](WORKFLOW.md) · [版本与来源](SOURCES.md) · [现场证据](STATUS.md) · [原票](progress/ISSUES.md)
+2026-12-21 · R8 未发布 · [产品工作流](WORKFLOW.md) · [版本与来源](SOURCES.md) · [现场证据](STATUS.md) · [原票](progress/ISSUES.md)
 
-[R7 进展](tools/r7/README.md)覆盖 P0 的授权与停止核对、P2 的前台操作和结果回读。跨任务授权已用模拟原生客户端联调。真实 Cubase 项目仍开放，详见 [151 实机](progress/151/r7/README.md)。目前优先核清旧控制并完成一次真实应用可逆操作，再验证独立工程保存和重开。
+[R8 进展](progress/153/r8/README.md)落实本轮 [R7 诊断](progress/153/blender-r7/DIAGNOSIS.md)的 P0 操作与回读、P1 权限和语义、P2 首次观察。以下清单以整套产品交付为范围。实际文件保存已获外部核验，下一步让普通 Work 自己核实落盘和重开内容，并在真实网页验证。首次命中缓存仍需十余秒，继续拆解通道准备。
+
+[R7 进展](tools/r7/README.md)覆盖 P0 的授权与停止核对、P2 的前台操作和结果回读。跨任务授权已用模拟原生客户端联调。真实 Cubase 项目仍开放，详见 [151 实机](progress/151/r7/README.md)。该设备仍需先核清旧控制。
 
 [R6 进展](tools/r6/README.md)更新 P0.2、P1.1 和 P2。设备一次授权和离页续期已有程序验证。151 的真实控制升级未完成，首个待处理问题是原连接停止回执。
 

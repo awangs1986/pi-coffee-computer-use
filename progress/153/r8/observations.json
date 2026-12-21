@@ -1,0 +1,1892 @@
+{
+  "scope": "B diagnostics only",
+  "source": "153 Windows",
+  "protocol": "coffee_desktop",
+  "release": "0.6.0",
+  "finalBundle": "3c97b9bf782ec402773f08c5a5c6b5ffe886e172ca98c29e6024205296af77a7",
+  "patchRestore": {
+    "matchedAgainstWindowsBuild": {
+      "server": 32,
+      "device": 22
+    },
+    "reverseCheck": true
+  },
+  "final": {
+    "agent": {
+      "model": "gpt-6.3-astra",
+      "effort": "medium",
+      "tier": "default",
+      "policy": "never",
+      "cli": "0.179.0-alpha.5.1",
+      "mode": "control",
+      "nativeRequests": 0,
+      "scope": 3,
+      "elapsedMs": 91917,
+      "requests": 11,
+      "receipts": [
+        {
+          "tool": "inspect",
+          "desktop": "observed",
+          "access": "view",
+          "durationMs": 16376,
+          "controls": 14,
+          "images": 0,
+          "frame": false,
+          "focus": false,
+          "timing": {
+            "admissionMs": 13132,
+            "elapsedMs": 16296,
+            "packageAndSessionMs": 3247,
+            "componentsMs": 2535,
+            "channelReadyMs": 11827,
+            "cacheHit": true
+          }
+        },
+        {
+          "tool": "inspect",
+          "control": true,
+          "desktop": "observed",
+          "access": "control",
+          "durationMs": 3227,
+          "controls": 14,
+          "images": 0,
+          "frame": false,
+          "focus": false
+        },
+        {
+          "tool": "run",
+          "ops": [
+            "set"
+          ],
+          "desktop": "verified",
+          "access": "control",
+          "dispatch": "sent",
+          "durationMs": 955,
+          "images": 0,
+          "frame": false
+        },
+        {
+          "tool": "inspect",
+          "desktop": "observed",
+          "access": "control",
+          "durationMs": 1088,
+          "controls": 14,
+          "images": 1,
+          "frame": false,
+          "focus": false,
+          "clickReason": "focus_required"
+        },
+        {
+          "tool": "inspect",
+          "desktop": "observed",
+          "access": "control",
+          "durationMs": 630,
+          "controls": 14,
+          "images": 1,
+          "frame": false,
+          "focus": false,
+          "clickReason": "focus_required"
+        },
+        {
+          "tool": "run",
+          "ops": [
+            "activate"
+          ],
+          "desktop": "verified",
+          "access": "control",
+          "dispatch": "sent",
+          "durationMs": 704,
+          "images": 0,
+          "frame": false
+        },
+        {
+          "tool": "inspect",
+          "desktop": "observed",
+          "access": "control",
+          "durationMs": 700,
+          "controls": 14,
+          "images": 1,
+          "frame": true,
+          "focus": true,
+          "watch": true
+        },
+        {
+          "tool": "run",
+          "ops": [
+            "click",
+            "waitChange"
+          ],
+          "desktop": "delivered",
+          "access": "control",
+          "dispatch": "sent",
+          "durationMs": 1362,
+          "images": 1,
+          "frame": false,
+          "readback": "region_changed",
+          "clickReason": "inspect_again"
+        },
+        {
+          "tool": "inspect",
+          "desktop": "observed",
+          "access": "control",
+          "durationMs": 628,
+          "controls": 14,
+          "images": 1,
+          "frame": true,
+          "focus": true,
+          "watch": true
+        },
+        {
+          "tool": "run",
+          "ops": [
+            "keys",
+            "waitChange"
+          ],
+          "desktop": "delivered",
+          "access": "control",
+          "dispatch": "sent",
+          "durationMs": 1820,
+          "images": 1,
+          "frame": false,
+          "readback": "region_changed",
+          "clickReason": "inspect_again"
+        },
+        {
+          "tool": "inspect",
+          "desktop": "observed",
+          "access": "control",
+          "durationMs": 637,
+          "controls": 14,
+          "images": 1,
+          "frame": true,
+          "focus": true,
+          "watch": true
+        }
+      ],
+      "withdrawn": true,
+      "revoked": true,
+      "last": "delivered",
+      "observedNote": "Reviewed",
+      "observedNumber": -3.25,
+      "appLog": [
+        "0|0|0|idle|unchanged",
+        "0|0|0|idle|reviewed",
+        "1|0|0|editing|reviewed",
+        "1|1|-3.25|idle|reviewed"
+      ]
+    },
+    "gui": {
+      "client": "isolated coffee_desktop MCP",
+      "events": [
+        {
+          "index": 3,
+          "status": "refused",
+          "access": "view",
+          "reason": "ambiguous_window",
+          "timing": {
+            "elapsedMs": 18284,
+            "admissionMs": 17892,
+            "packageAndSessionMs": 8596,
+            "componentsMs": 2684,
+            "channelReadyMs": 16714,
+            "cacheHit": false
+          }
+        },
+        {
+          "index": 4,
+          "status": "observed",
+          "access": "view",
+          "focused": false,
+          "timing": {
+            "elapsedMs": 5188,
+            "admissionMs": 24,
+            "roundTripMs": 5151,
+            "deviceMs": 4958
+          }
+        },
+        {
+          "index": 5,
+          "status": "observed",
+          "access": "control",
+          "focused": false,
+          "visual": {
+            "hitTest": "window",
+            "clickable": false,
+            "clickReason": "focus_required",
+            "outputWidth": 460,
+            "outputHeight": 210,
+            "bytes": 9268,
+            "source": "print",
+            "seq": 1
+          },
+          "timing": {
+            "elapsedMs": 5422,
+            "admissionMs": 98,
+            "roundTripMs": 5301,
+            "deviceMs": 5125
+          }
+        },
+        {
+          "index": 6,
+          "status": "refused",
+          "access": "control",
+          "dispatch": "not_sent",
+          "reason": "stale_view",
+          "canReplay": false,
+          "timing": {
+            "roundTripMs": 33,
+            "deviceMs": 30
+          }
+        },
+        {
+          "index": 7,
+          "status": "observed",
+          "access": "control",
+          "focused": false,
+          "visual": {
+            "hitTest": "window",
+            "clickable": false,
+            "clickReason": "focus_required",
+            "outputWidth": 460,
+            "outputHeight": 210,
+            "bytes": 9268,
+            "source": "print",
+            "seq": 2
+          },
+          "timing": {
+            "elapsedMs": 2435,
+            "admissionMs": 31,
+            "roundTripMs": 2387,
+            "deviceMs": 2201
+          }
+        },
+        {
+          "index": 8,
+          "status": "verified",
+          "access": "control",
+          "effect": "active",
+          "dispatch": "sent",
+          "verifiedThrough": 1,
+          "canReplay": false,
+          "timing": {
+            "roundTripMs": 3983,
+            "deviceMs": 3980
+          }
+        },
+        {
+          "index": 9,
+          "status": "observed",
+          "access": "control",
+          "focused": true,
+          "visual": {
+            "canWatch": true,
+            "hitTest": "point",
+            "clickable": true,
+            "outputWidth": 460,
+            "outputHeight": 210,
+            "bytes": 9268,
+            "source": "print",
+            "seq": 3
+          },
+          "timing": {
+            "elapsedMs": 2396,
+            "admissionMs": 25,
+            "roundTripMs": 2353,
+            "deviceMs": 2192
+          }
+        },
+        {
+          "index": 10,
+          "status": "delivered",
+          "access": "control",
+          "effect": "region_changed",
+          "readback": "region_changed",
+          "dispatch": "sent",
+          "verifiedThrough": 0,
+          "canReplay": false,
+          "visual": {
+            "hitTest": "point",
+            "clickable": false,
+            "clickReason": "inspect_again",
+            "outputWidth": 460,
+            "outputHeight": 210,
+            "bytes": 9338,
+            "source": "print",
+            "seq": 6
+          },
+          "timing": {
+            "roundTripMs": 5698,
+            "deviceMs": 5694
+          }
+        },
+        {
+          "index": 11,
+          "status": "observed",
+          "access": "control",
+          "focused": true,
+          "visual": {
+            "canWatch": true,
+            "hitTest": "point",
+            "clickable": true,
+            "outputWidth": 460,
+            "outputHeight": 210,
+            "bytes": 9338,
+            "source": "print",
+            "seq": 7
+          },
+          "timing": {
+            "elapsedMs": 2381,
+            "admissionMs": 29,
+            "roundTripMs": 2331,
+            "deviceMs": 2168
+          }
+        },
+        {
+          "index": 12,
+          "status": "delivered",
+          "access": "control",
+          "effect": "region_changed",
+          "readback": "region_changed",
+          "dispatch": "sent",
+          "verifiedThrough": 0,
+          "canReplay": false,
+          "visual": {
+            "hitTest": "point",
+            "clickable": false,
+            "clickReason": "inspect_again",
+            "outputWidth": 460,
+            "outputHeight": 210,
+            "bytes": 6113,
+            "source": "print",
+            "seq": 10
+          },
+          "timing": {
+            "roundTripMs": 5542,
+            "deviceMs": 5537
+          }
+        },
+        {
+          "index": 13,
+          "status": "observed",
+          "access": "control",
+          "focused": true,
+          "visual": {
+            "hitTest": "point",
+            "clickable": true,
+            "outputWidth": 1280,
+            "outputHeight": 741,
+            "bytes": 89460,
+            "source": "print",
+            "seq": 11
+          },
+          "timing": {
+            "elapsedMs": 2468,
+            "admissionMs": 18,
+            "roundTripMs": 2429,
+            "deviceMs": 2278
+          }
+        },
+        {
+          "index": 14,
+          "status": "observed",
+          "access": "control",
+          "focused": true,
+          "visual": {
+            "canWatch": true,
+            "hitTest": "point",
+            "clickable": true,
+            "outputWidth": 215,
+            "outputHeight": 310,
+            "bytes": 9178,
+            "source": "print",
+            "seq": 12
+          },
+          "timing": {
+            "elapsedMs": 2371,
+            "admissionMs": 23,
+            "roundTripMs": 2332,
+            "deviceMs": 2174
+          }
+        },
+        {
+          "index": 15,
+          "status": "delivered",
+          "access": "control",
+          "effect": "region_changed",
+          "readback": "region_changed",
+          "dispatch": "sent",
+          "verifiedThrough": 0,
+          "canReplay": false,
+          "visual": {
+            "hitTest": "point",
+            "clickable": false,
+            "clickReason": "inspect_again",
+            "outputWidth": 215,
+            "outputHeight": 310,
+            "bytes": 9217,
+            "source": "print",
+            "seq": 15
+          },
+          "timing": {
+            "roundTripMs": 7096,
+            "deviceMs": 7091
+          }
+        },
+        {
+          "index": 16,
+          "status": "observed",
+          "access": "control",
+          "focused": true,
+          "visual": {
+            "canWatch": true,
+            "hitTest": "point",
+            "clickable": true,
+            "outputWidth": 215,
+            "outputHeight": 310,
+            "bytes": 9217,
+            "source": "print",
+            "seq": 16
+          },
+          "timing": {
+            "elapsedMs": 2411,
+            "admissionMs": 26,
+            "roundTripMs": 2370,
+            "deviceMs": 2211
+          }
+        },
+        {
+          "index": 17,
+          "status": "delivered",
+          "access": "control",
+          "effect": "region_changed",
+          "readback": "region_changed",
+          "dispatch": "sent",
+          "verifiedThrough": 0,
+          "canReplay": false,
+          "visual": {
+            "hitTest": "point",
+            "clickable": false,
+            "clickReason": "inspect_again",
+            "outputWidth": 215,
+            "outputHeight": 310,
+            "bytes": 9210,
+            "source": "print",
+            "seq": 19
+          },
+          "timing": {
+            "roundTripMs": 6430,
+            "deviceMs": 6425
+          }
+        },
+        {
+          "index": 18,
+          "status": "observed",
+          "access": "control",
+          "focused": true,
+          "visual": {
+            "canWatch": true,
+            "hitTest": "point",
+            "clickable": true,
+            "outputWidth": 215,
+            "outputHeight": 310,
+            "bytes": 9210,
+            "source": "print",
+            "seq": 20
+          },
+          "timing": {
+            "elapsedMs": 2379,
+            "admissionMs": 26,
+            "roundTripMs": 2338,
+            "deviceMs": 2178
+          }
+        },
+        {
+          "index": 19,
+          "status": "delivered",
+          "access": "control",
+          "effect": "region_changed",
+          "readback": "region_changed",
+          "dispatch": "sent",
+          "verifiedThrough": 0,
+          "canReplay": false,
+          "visual": {
+            "hitTest": "point",
+            "clickable": false,
+            "clickReason": "inspect_again",
+            "outputWidth": 215,
+            "outputHeight": 310,
+            "bytes": 9222,
+            "source": "print",
+            "seq": 23
+          },
+          "timing": {
+            "roundTripMs": 6247,
+            "deviceMs": 6242
+          }
+        },
+        {
+          "index": 20,
+          "status": "observed",
+          "access": "control",
+          "focused": true,
+          "visual": {
+            "canWatch": true,
+            "hitTest": "point",
+            "clickable": true,
+            "outputWidth": 215,
+            "outputHeight": 310,
+            "bytes": 9222,
+            "source": "print",
+            "seq": 24
+          },
+          "timing": {
+            "elapsedMs": 2332,
+            "admissionMs": 21,
+            "roundTripMs": 2287,
+            "deviceMs": 2129
+          }
+        },
+        {
+          "index": 21,
+          "status": "refused",
+          "access": "control",
+          "dispatch": "not_sent",
+          "reason": "inspect_region_first",
+          "canReplay": false,
+          "timing": {
+            "roundTripMs": 26,
+            "deviceMs": 23
+          }
+        },
+        {
+          "index": 22,
+          "status": "observed",
+          "access": "control",
+          "focused": true,
+          "visual": {
+            "canWatch": true,
+            "hitTest": "point",
+            "clickable": true,
+            "outputWidth": 215,
+            "outputHeight": 310,
+            "bytes": 9222,
+            "source": "print",
+            "seq": 25
+          },
+          "timing": {
+            "elapsedMs": 2344,
+            "admissionMs": 20,
+            "roundTripMs": 2307,
+            "deviceMs": 2134
+          }
+        },
+        {
+          "index": 23,
+          "status": "delivered",
+          "access": "control",
+          "effect": "region_changed",
+          "readback": "region_changed",
+          "dispatch": "sent",
+          "verifiedThrough": 0,
+          "canReplay": false,
+          "visual": {
+            "hitTest": "point",
+            "clickable": false,
+            "clickReason": "inspect_again",
+            "outputWidth": 215,
+            "outputHeight": 310,
+            "bytes": 9221,
+            "source": "print",
+            "seq": 28
+          },
+          "timing": {
+            "roundTripMs": 6217,
+            "deviceMs": 6213
+          }
+        },
+        {
+          "index": 24,
+          "status": "observed",
+          "access": "control",
+          "focused": true,
+          "visual": {
+            "canWatch": true,
+            "hitTest": "point",
+            "clickable": true,
+            "outputWidth": 215,
+            "outputHeight": 310,
+            "bytes": 9221,
+            "source": "print",
+            "seq": 29
+          },
+          "timing": {
+            "elapsedMs": 2355,
+            "admissionMs": 22,
+            "roundTripMs": 2314,
+            "deviceMs": 2147
+          }
+        },
+        {
+          "index": 25,
+          "status": "delivered",
+          "access": "control",
+          "effect": "region_changed",
+          "readback": "region_changed",
+          "dispatch": "sent",
+          "verifiedThrough": 0,
+          "canReplay": false,
+          "visual": {
+            "hitTest": "point",
+            "clickable": false,
+            "clickReason": "inspect_again",
+            "outputWidth": 215,
+            "outputHeight": 310,
+            "bytes": 9343,
+            "source": "print",
+            "seq": 32
+          },
+          "timing": {
+            "roundTripMs": 6375,
+            "deviceMs": 6371
+          }
+        },
+        {
+          "index": 26,
+          "status": "observed",
+          "access": "control",
+          "focused": true,
+          "visual": {
+            "canWatch": true,
+            "hitTest": "point",
+            "clickable": true,
+            "outputWidth": 215,
+            "outputHeight": 310,
+            "bytes": 9343,
+            "source": "print",
+            "seq": 33
+          },
+          "timing": {
+            "elapsedMs": 2384,
+            "admissionMs": 29,
+            "roundTripMs": 2340,
+            "deviceMs": 2194
+          }
+        },
+        {
+          "index": 27,
+          "status": "delivered",
+          "access": "control",
+          "effect": "region_changed",
+          "readback": "region_changed",
+          "dispatch": "sent",
+          "verifiedThrough": 0,
+          "canReplay": false,
+          "visual": {
+            "hitTest": "point",
+            "clickable": false,
+            "clickReason": "inspect_again",
+            "outputWidth": 215,
+            "outputHeight": 310,
+            "bytes": 9376,
+            "source": "print",
+            "seq": 36
+          },
+          "timing": {
+            "roundTripMs": 6304,
+            "deviceMs": 6300
+          }
+        },
+        {
+          "index": 28,
+          "status": "observed",
+          "access": "control",
+          "focused": true,
+          "visual": {
+            "canWatch": true,
+            "hitTest": "point",
+            "clickable": true,
+            "outputWidth": 215,
+            "outputHeight": 310,
+            "bytes": 9376,
+            "source": "print",
+            "seq": 37
+          },
+          "timing": {
+            "elapsedMs": 2461,
+            "admissionMs": 32,
+            "roundTripMs": 2413,
+            "deviceMs": 2253
+          }
+        },
+        {
+          "index": 29,
+          "status": "delivered",
+          "access": "control",
+          "effect": "region_changed",
+          "readback": "region_changed",
+          "dispatch": "sent",
+          "verifiedThrough": 0,
+          "canReplay": false,
+          "visual": {
+            "hitTest": "point",
+            "clickable": false,
+            "clickReason": "inspect_again",
+            "outputWidth": 215,
+            "outputHeight": 310,
+            "bytes": 9383,
+            "source": "print",
+            "seq": 40
+          },
+          "timing": {
+            "roundTripMs": 6329,
+            "deviceMs": 6326
+          }
+        },
+        {
+          "index": 30,
+          "status": "observed",
+          "access": "control",
+          "focused": true,
+          "visual": {
+            "canWatch": true,
+            "hitTest": "point",
+            "clickable": true,
+            "outputWidth": 215,
+            "outputHeight": 310,
+            "bytes": 9383,
+            "source": "print",
+            "seq": 41
+          },
+          "timing": {
+            "elapsedMs": 2330,
+            "admissionMs": 25,
+            "roundTripMs": 2285,
+            "deviceMs": 2105
+          }
+        },
+        {
+          "index": 31,
+          "status": "refused",
+          "access": "control",
+          "dispatch": "not_sent",
+          "reason": "inspect_region_first",
+          "canReplay": false,
+          "timing": {
+            "roundTripMs": 13,
+            "deviceMs": 10
+          }
+        },
+        {
+          "index": 32,
+          "status": "observed",
+          "access": "control",
+          "focused": true,
+          "visual": {
+            "canWatch": true,
+            "hitTest": "point",
+            "clickable": true,
+            "outputWidth": 215,
+            "outputHeight": 310,
+            "bytes": 9383,
+            "source": "print",
+            "seq": 42
+          },
+          "timing": {
+            "elapsedMs": 2366,
+            "admissionMs": 24,
+            "roundTripMs": 2320,
+            "deviceMs": 2152
+          }
+        },
+        {
+          "index": 33,
+          "status": "delivered",
+          "access": "control",
+          "effect": "region_changed",
+          "readback": "region_changed",
+          "dispatch": "sent",
+          "verifiedThrough": 0,
+          "canReplay": false,
+          "visual": {
+            "hitTest": "point",
+            "clickable": false,
+            "clickReason": "inspect_again",
+            "outputWidth": 215,
+            "outputHeight": 310,
+            "bytes": 9391,
+            "source": "print",
+            "seq": 45
+          },
+          "timing": {
+            "roundTripMs": 6293,
+            "deviceMs": 6288
+          }
+        },
+        {
+          "index": 34,
+          "status": "observed",
+          "access": "control",
+          "focused": true,
+          "visual": {
+            "canWatch": true,
+            "hitTest": "point",
+            "clickable": true,
+            "outputWidth": 215,
+            "outputHeight": 310,
+            "bytes": 9391,
+            "source": "print",
+            "seq": 46
+          },
+          "timing": {
+            "elapsedMs": 2322,
+            "admissionMs": 23,
+            "roundTripMs": 2283,
+            "deviceMs": 2131
+          }
+        },
+        {
+          "index": 35,
+          "status": "delivered",
+          "access": "control",
+          "effect": "region_changed",
+          "readback": "region_changed",
+          "dispatch": "sent",
+          "verifiedThrough": 0,
+          "canReplay": false,
+          "visual": {
+            "hitTest": "point",
+            "clickable": false,
+            "clickReason": "inspect_again",
+            "outputWidth": 215,
+            "outputHeight": 310,
+            "bytes": 9377,
+            "source": "print",
+            "seq": 49
+          },
+          "timing": {
+            "roundTripMs": 6248,
+            "deviceMs": 6244
+          }
+        },
+        {
+          "index": 36,
+          "status": "observed",
+          "access": "control",
+          "focused": true,
+          "visual": {
+            "hitTest": "point",
+            "clickable": true,
+            "outputWidth": 1280,
+            "outputHeight": 741,
+            "bytes": 92077,
+            "source": "print",
+            "seq": 50
+          },
+          "timing": {
+            "elapsedMs": 2346,
+            "admissionMs": 23,
+            "roundTripMs": 2301,
+            "deviceMs": 2123
+          }
+        },
+        {
+          "index": 37,
+          "status": "delivered",
+          "access": "control",
+          "effect": "save_requested",
+          "dispatch": "sent",
+          "verifiedThrough": 0,
+          "canReplay": false,
+          "timing": {
+            "roundTripMs": 3817,
+            "deviceMs": 3814
+          }
+        },
+        {
+          "index": 38,
+          "status": "observed",
+          "access": "control",
+          "focused": true,
+          "visual": {
+            "canWatch": true,
+            "hitTest": "point",
+            "clickable": true,
+            "outputWidth": 600,
+            "outputHeight": 510,
+            "bytes": 22435,
+            "source": "print",
+            "seq": 51
+          },
+          "timing": {
+            "elapsedMs": 2381,
+            "admissionMs": 26,
+            "roundTripMs": 2333,
+            "deviceMs": 2178
+          }
+        }
+      ],
+      "withdrawn": true,
+      "revoked": true,
+      "last": "effect_unknown"
+    },
+    "warmReadOnly": {
+      "client": "isolated coffee_desktop MCP",
+      "events": [
+        {
+          "index": 3,
+          "status": "refused",
+          "access": "view",
+          "reason": "ambiguous_window",
+          "timing": {
+            "elapsedMs": 14117,
+            "admissionMs": 13727,
+            "packageAndSessionMs": 3472,
+            "componentsMs": 2938,
+            "channelReadyMs": 12586,
+            "cacheHit": true
+          }
+        },
+        {
+          "index": 4,
+          "status": "observed",
+          "access": "view",
+          "focused": false,
+          "visual": {
+            "hitTest": "window",
+            "clickable": false,
+            "clickReason": "not_authorized",
+            "outputWidth": 600,
+            "outputHeight": 510,
+            "bytes": 22435,
+            "source": "print",
+            "seq": 1
+          },
+          "timing": {
+            "elapsedMs": 4834,
+            "admissionMs": 20,
+            "roundTripMs": 4804,
+            "deviceMs": 4615
+          }
+        }
+      ],
+      "withdrawn": true,
+      "revoked": true,
+      "last": null
+    },
+    "independentReopen": {
+      "productSaveProgress": "save_requested",
+      "independentBenchmarkAgent": false,
+      "actor": "supervising Codex via isolated R8 MCP",
+      "evaluator": "tools/blender-ab/evaluate.py",
+      "backgroundReadOnly": true,
+      "inputSHA256": "310cd5f20ed943147d700757ca9ccf17a39472821007c2ff4086dd67849be380",
+      "outputSHA256": "2a2f5c09629691d09816650c8f790cab6ccc3ec300e7a10a816f104c672ffa18",
+      "unchangedByEvaluator": true,
+      "geometry": {
+        "ok": true,
+        "score": 95,
+        "maxScore": 95,
+        "parts": {
+          "left": {
+            "score": 30,
+            "shape": 4,
+            "dimensionsXYZ": [
+              4,
+              4,
+              4
+            ],
+            "centerXYZ": [
+              4,
+              4,
+              4
+            ],
+            "rotation": 2,
+            "observed": {
+              "objectIndex": 0,
+              "centerM": [
+                -2.0,
+                0.0,
+                2.0
+              ],
+              "dimensionsM": [
+                1.0,
+                1.0,
+                4.0
+              ],
+              "rotationDeg": 0.0,
+              "solidBox": true
+            }
+          },
+          "right": {
+            "score": 30,
+            "shape": 4,
+            "dimensionsXYZ": [
+              4,
+              4,
+              4
+            ],
+            "centerXYZ": [
+              4,
+              4,
+              4
+            ],
+            "rotation": 2,
+            "observed": {
+              "objectIndex": 3,
+              "centerM": [
+                2.0,
+                0.0,
+                2.0
+              ],
+              "dimensionsM": [
+                1.0,
+                1.0,
+                4.0
+              ],
+              "rotationDeg": 0.0,
+              "solidBox": true
+            }
+          },
+          "top": {
+            "score": 30,
+            "shape": 4,
+            "dimensionsXYZ": [
+              4,
+              4,
+              4
+            ],
+            "centerXYZ": [
+              4,
+              4,
+              4
+            ],
+            "rotation": 2,
+            "observed": {
+              "objectIndex": 4,
+              "centerM": [
+                0.0,
+                0.0,
+                4.5
+              ],
+              "dimensionsM": [
+                5.0,
+                1.0,
+                1.0
+              ],
+              "rotationDeg": 0.0,
+              "solidBox": true
+            }
+          }
+        },
+        "composition": {
+          "score": 5,
+          "meshObjects": 3,
+          "hiddenMeshes": 0,
+          "unusableMeshes": 0,
+          "otherObjects": 0,
+          "instances": 0
+        }
+      },
+      "persistencePoints": 5
+    }
+  },
+  "preliminary": {
+    "firstFocus": {
+      "client": "isolated coffee_desktop MCP",
+      "events": [
+        {
+          "index": 3,
+          "status": "observed",
+          "access": "view",
+          "focused": false,
+          "visual": {
+            "hitTest": "window",
+            "clickable": false,
+            "clickReason": "not_authorized",
+            "outputWidth": 656,
+            "outputHeight": 349,
+            "bytes": 20046,
+            "source": "print",
+            "seq": 1
+          },
+          "timing": {
+            "elapsedMs": 18663,
+            "admissionMs": 14810,
+            "roundTripMs": 3847,
+            "deviceMs": 3481,
+            "packageAndSessionMs": 6474,
+            "componentsMs": 2625,
+            "channelReadyMs": 13832,
+            "cacheHit": false
+          }
+        },
+        {
+          "index": 4,
+          "status": "observed",
+          "access": "control",
+          "focused": false,
+          "visual": {
+            "hitTest": "window",
+            "clickable": false,
+            "clickReason": "focus_required",
+            "outputWidth": 656,
+            "outputHeight": 349,
+            "bytes": 20046,
+            "source": "print",
+            "seq": 1
+          },
+          "timing": {
+            "elapsedMs": 2929,
+            "admissionMs": 84,
+            "roundTripMs": 2829,
+            "deviceMs": 2650
+          }
+        },
+        {
+          "index": 5,
+          "status": "observed",
+          "access": "control",
+          "focused": false,
+          "timing": {
+            "elapsedMs": 346,
+            "admissionMs": 20,
+            "roundTripMs": 316,
+            "deviceMs": 179
+          }
+        },
+        {
+          "index": 6,
+          "status": "verified",
+          "access": "control",
+          "dispatch": "sent",
+          "verifiedThrough": 1,
+          "canReplay": false,
+          "timing": {
+            "roundTripMs": 671,
+            "deviceMs": 668
+          }
+        },
+        {
+          "index": 7,
+          "status": "observed",
+          "access": "control",
+          "focused": false,
+          "timing": {
+            "elapsedMs": 390,
+            "admissionMs": 23,
+            "roundTripMs": 350,
+            "deviceMs": 179
+          }
+        },
+        {
+          "index": 8,
+          "status": "effect_unknown",
+          "access": "control",
+          "dispatch": "unknown",
+          "reason": "driver_error",
+          "verifiedThrough": 0,
+          "canReplay": false,
+          "timing": {
+            "roundTripMs": 759,
+            "deviceMs": 757
+          }
+        },
+        {
+          "index": 9,
+          "status": "observed",
+          "access": "control",
+          "focused": false,
+          "visual": {
+            "hitTest": "window",
+            "clickable": false,
+            "clickReason": "focus_required",
+            "outputWidth": 252,
+            "outputHeight": 84,
+            "bytes": 2351,
+            "source": "print",
+            "seq": 2
+          },
+          "timing": {
+            "elapsedMs": 583,
+            "admissionMs": 27,
+            "roundTripMs": 541,
+            "deviceMs": 365
+          }
+        }
+      ],
+      "withdrawn": true,
+      "revoked": true,
+      "last": "effect_unknown"
+    },
+    "coveredRegion": {
+      "client": "isolated coffee_desktop MCP",
+      "events": [
+        {
+          "index": 3,
+          "status": "observed",
+          "access": "view",
+          "focused": false,
+          "visual": {
+            "hitTest": "window",
+            "clickable": false,
+            "clickReason": "not_authorized",
+            "outputWidth": 656,
+            "outputHeight": 349,
+            "bytes": 20018,
+            "source": "print",
+            "seq": 1
+          },
+          "timing": {
+            "elapsedMs": 23918,
+            "admissionMs": 18674,
+            "roundTripMs": 5234,
+            "deviceMs": 4807,
+            "packageAndSessionMs": 8947,
+            "componentsMs": 2647,
+            "channelReadyMs": 17471,
+            "cacheHit": false
+          }
+        },
+        {
+          "index": 4,
+          "status": "observed",
+          "access": "control",
+          "focused": false,
+          "visual": {
+            "hitTest": "window",
+            "clickable": false,
+            "clickReason": "focus_required",
+            "outputWidth": 656,
+            "outputHeight": 349,
+            "bytes": 20018,
+            "source": "print",
+            "seq": 1
+          },
+          "timing": {
+            "elapsedMs": 3102,
+            "admissionMs": 87,
+            "roundTripMs": 2994,
+            "deviceMs": 2760
+          }
+        },
+        {
+          "index": 5,
+          "status": "refused",
+          "access": "control",
+          "dispatch": "not_sent",
+          "reason": "stale_view",
+          "canReplay": false,
+          "timing": {
+            "roundTripMs": 29,
+            "deviceMs": 26
+          }
+        },
+        {
+          "index": 6,
+          "status": "observed",
+          "access": "control",
+          "focused": false,
+          "timing": {
+            "elapsedMs": 522,
+            "admissionMs": 22,
+            "roundTripMs": 479,
+            "deviceMs": 260
+          }
+        },
+        {
+          "index": 7,
+          "status": "verified",
+          "access": "control",
+          "effect": "active",
+          "dispatch": "sent",
+          "verifiedThrough": 1,
+          "canReplay": false,
+          "timing": {
+            "roundTripMs": 625,
+            "deviceMs": 621
+          }
+        },
+        {
+          "index": 8,
+          "status": "observed",
+          "access": "control",
+          "focused": true,
+          "visual": {
+            "canWatch": true,
+            "hitTest": "point",
+            "clickable": true,
+            "outputWidth": 252,
+            "outputHeight": 84,
+            "bytes": 2351,
+            "source": "print",
+            "seq": 2
+          },
+          "timing": {
+            "elapsedMs": 733,
+            "admissionMs": 27,
+            "roundTripMs": 690,
+            "deviceMs": 478
+          }
+        },
+        {
+          "index": 9,
+          "status": "refused",
+          "access": "control",
+          "dispatch": "not_sent",
+          "reason": "inspect_region_first",
+          "canReplay": false,
+          "timing": {
+            "roundTripMs": 17,
+            "deviceMs": 14
+          }
+        },
+        {
+          "index": 10,
+          "status": "observed",
+          "access": "control",
+          "focused": true,
+          "visual": {
+            "canWatch": true,
+            "hitTest": "point",
+            "clickable": true,
+            "outputWidth": 252,
+            "outputHeight": 84,
+            "bytes": 2351,
+            "source": "print",
+            "seq": 3
+          },
+          "timing": {
+            "elapsedMs": 578,
+            "admissionMs": 29,
+            "roundTripMs": 527,
+            "deviceMs": 313
+          }
+        },
+        {
+          "index": 11,
+          "status": "delivered",
+          "access": "control",
+          "effect": "region_changed",
+          "readback": "region_changed",
+          "dispatch": "sent",
+          "verifiedThrough": 0,
+          "canReplay": false,
+          "visual": {
+            "hitTest": "point",
+            "clickable": false,
+            "clickReason": "inspect_again",
+            "outputWidth": 252,
+            "outputHeight": 84,
+            "bytes": 2835,
+            "source": "print",
+            "seq": 6
+          },
+          "timing": {
+            "roundTripMs": 1207,
+            "deviceMs": 1204
+          }
+        },
+        {
+          "index": 12,
+          "status": "observed",
+          "access": "control",
+          "focused": true,
+          "visual": {
+            "canWatch": true,
+            "hitTest": "point",
+            "clickable": true,
+            "outputWidth": 252,
+            "outputHeight": 84,
+            "bytes": 2835,
+            "source": "print",
+            "seq": 7
+          },
+          "timing": {
+            "elapsedMs": 586,
+            "admissionMs": 28,
+            "roundTripMs": 539,
+            "deviceMs": 345
+          }
+        },
+        {
+          "index": 13,
+          "status": "delivered",
+          "access": "control",
+          "effect": "region_changed",
+          "readback": "region_changed",
+          "dispatch": "sent",
+          "verifiedThrough": 0,
+          "canReplay": false,
+          "visual": {
+            "hitTest": "point",
+            "clickable": false,
+            "clickReason": "inspect_again",
+            "outputWidth": 252,
+            "outputHeight": 84,
+            "bytes": 2739,
+            "source": "print",
+            "seq": 10
+          },
+          "timing": {
+            "roundTripMs": 1610,
+            "deviceMs": 1606
+          }
+        },
+        {
+          "index": 14,
+          "status": "observed",
+          "access": "control",
+          "focused": true,
+          "visual": {
+            "hitTest": "point",
+            "clickable": true,
+            "clickReason": "window_occluded_partly",
+            "outputWidth": 656,
+            "outputHeight": 349,
+            "bytes": 20779,
+            "source": "print",
+            "seq": 11
+          },
+          "timing": {
+            "elapsedMs": 596,
+            "admissionMs": 32,
+            "roundTripMs": 545,
+            "deviceMs": 345
+          }
+        },
+        {
+          "index": 15,
+          "status": "observed",
+          "access": "control",
+          "focused": true,
+          "visual": {
+            "canWatch": true,
+            "hitTest": "point",
+            "clickable": false,
+            "clickReason": "window_covered",
+            "outputWidth": 72,
+            "outputHeight": 28,
+            "bytes": 667,
+            "source": "print",
+            "seq": 12
+          },
+          "timing": {
+            "elapsedMs": 561,
+            "admissionMs": 26,
+            "roundTripMs": 515,
+            "deviceMs": 324
+          }
+        }
+      ],
+      "withdrawn": true,
+      "revoked": true,
+      "last": "delivered"
+    },
+    "incompleteNumber": {
+      "model": "gpt-6.3-astra",
+      "effort": "medium",
+      "tier": "default",
+      "policy": "never",
+      "cli": "0.179.0-alpha.5.1",
+      "mode": "control",
+      "nativeRequests": 0,
+      "scope": 3,
+      "elapsedMs": 107305,
+      "requests": 14,
+      "receipts": [
+        {
+          "tool": "inspect",
+          "desktop": "observed",
+          "access": "view",
+          "durationMs": 15408,
+          "controls": 14,
+          "images": 0,
+          "frame": false,
+          "focus": false,
+          "timing": {
+            "admissionMs": 12376,
+            "elapsedMs": 15305,
+            "packageAndSessionMs": 3107,
+            "componentsMs": 2816,
+            "channelReadyMs": 11220,
+            "cacheHit": true
+          }
+        },
+        {
+          "tool": "inspect",
+          "control": true,
+          "desktop": "observed",
+          "access": "control",
+          "durationMs": 3474,
+          "controls": 1,
+          "images": 1,
+          "frame": false,
+          "focus": false,
+          "clickReason": "focus_required"
+        },
+        {
+          "tool": "run",
+          "ops": [
+            "set"
+          ],
+          "desktop": "verified",
+          "access": "control",
+          "dispatch": "sent",
+          "durationMs": 802,
+          "images": 0,
+          "frame": false
+        },
+        {
+          "tool": "run",
+          "ops": [
+            "activate"
+          ],
+          "desktop": "verified",
+          "access": "control",
+          "dispatch": "sent",
+          "durationMs": 774,
+          "images": 0,
+          "frame": false
+        },
+        {
+          "tool": "inspect",
+          "desktop": "observed",
+          "access": "control",
+          "durationMs": 768,
+          "controls": 1,
+          "images": 1,
+          "frame": true,
+          "focus": true,
+          "watch": true
+        },
+        {
+          "tool": "run",
+          "ops": [
+            "click",
+            "waitChange"
+          ],
+          "desktop": "delivered",
+          "access": "control",
+          "dispatch": "sent",
+          "durationMs": 1358,
+          "images": 1,
+          "frame": false,
+          "readback": "region_changed",
+          "clickReason": "inspect_again"
+        },
+        {
+          "tool": "inspect",
+          "desktop": "observed",
+          "access": "control",
+          "durationMs": 604,
+          "controls": 1,
+          "images": 1,
+          "frame": true,
+          "focus": true,
+          "watch": true
+        },
+        {
+          "tool": "run",
+          "ops": [
+            "keys",
+            "waitChange"
+          ],
+          "desktop": "effect_unknown",
+          "access": "control",
+          "dispatch": "unknown",
+          "reason": "control_lost",
+          "durationMs": 867,
+          "images": 0,
+          "frame": false
+        },
+        {
+          "tool": "inspect",
+          "desktop": "observed",
+          "access": "control",
+          "durationMs": 621,
+          "controls": 14,
+          "images": 1,
+          "frame": true,
+          "focus": true,
+          "watch": true
+        },
+        {
+          "tool": "inspect",
+          "desktop": "observed",
+          "access": "control",
+          "durationMs": 603,
+          "controls": 1,
+          "images": 1,
+          "frame": true,
+          "focus": true,
+          "watch": true
+        },
+        {
+          "tool": "run",
+          "ops": [
+            "keys",
+            "waitChange"
+          ],
+          "desktop": "effect_unknown",
+          "dispatch": "unknown",
+          "reason": "pending_receipt",
+          "durationMs": 41,
+          "images": 0,
+          "frame": false
+        },
+        {
+          "tool": "inspect",
+          "control": true,
+          "desktop": "observed",
+          "access": "control",
+          "durationMs": 620,
+          "controls": 1,
+          "images": 1,
+          "frame": true,
+          "focus": true,
+          "watch": true
+        },
+        {
+          "tool": "status",
+          "access": "control",
+          "durationMs": 34,
+          "images": 0,
+          "frame": false
+        },
+        {
+          "tool": "inspect",
+          "desktop": "observed",
+          "access": "control",
+          "durationMs": 553,
+          "controls": 1,
+          "images": 1,
+          "frame": true,
+          "focus": true,
+          "clickReason": "window_occluded_partly"
+        }
+      ],
+      "withdrawn": true,
+      "revoked": true,
+      "last": "effect_unknown"
+    },
+    "fixedNumber": {
+      "model": "gpt-6.3-astra",
+      "effort": "medium",
+      "tier": "default",
+      "policy": "never",
+      "cli": "0.179.0-alpha.5.1",
+      "mode": "control",
+      "nativeRequests": 0,
+      "scope": 3,
+      "elapsedMs": 95549,
+      "requests": 9,
+      "receipts": [
+        {
+          "tool": "inspect",
+          "desktop": "observed",
+          "access": "view",
+          "durationMs": 20747,
+          "controls": 14,
+          "images": 0,
+          "frame": false,
+          "focus": false,
+          "timing": {
+            "admissionMs": 17797,
+            "elapsedMs": 20646,
+            "packageAndSessionMs": 8706,
+            "componentsMs": 2615,
+            "channelReadyMs": 16876,
+            "cacheHit": false
+          }
+        },
+        {
+          "tool": "inspect",
+          "control": true,
+          "desktop": "observed",
+          "access": "control",
+          "durationMs": 3526,
+          "controls": 14,
+          "images": 1,
+          "frame": false,
+          "focus": false,
+          "clickReason": "focus_required"
+        },
+        {
+          "tool": "run",
+          "ops": [
+            "set"
+          ],
+          "desktop": "verified",
+          "access": "control",
+          "dispatch": "sent",
+          "durationMs": 861,
+          "images": 0,
+          "frame": false
+        },
+        {
+          "tool": "run",
+          "ops": [
+            "activate"
+          ],
+          "desktop": "verified",
+          "access": "control",
+          "dispatch": "sent",
+          "durationMs": 767,
+          "images": 0,
+          "frame": false
+        },
+        {
+          "tool": "inspect",
+          "desktop": "observed",
+          "access": "control",
+          "durationMs": 765,
+          "controls": 14,
+          "images": 1,
+          "frame": true,
+          "focus": true,
+          "watch": true
+        },
+        {
+          "tool": "run",
+          "ops": [
+            "click",
+            "waitChange"
+          ],
+          "desktop": "delivered",
+          "access": "control",
+          "dispatch": "sent",
+          "durationMs": 1396,
+          "images": 1,
+          "frame": false,
+          "readback": "region_changed",
+          "clickReason": "inspect_again"
+        },
+        {
+          "tool": "inspect",
+          "desktop": "observed",
+          "access": "control",
+          "durationMs": 619,
+          "controls": 1,
+          "images": 1,
+          "frame": true,
+          "focus": true,
+          "watch": true
+        },
+        {
+          "tool": "run",
+          "ops": [
+            "keys",
+            "waitChange"
+          ],
+          "desktop": "delivered",
+          "access": "control",
+          "dispatch": "sent",
+          "durationMs": 1771,
+          "images": 1,
+          "frame": false,
+          "readback": "region_changed",
+          "clickReason": "inspect_again"
+        },
+        {
+          "tool": "inspect",
+          "desktop": "observed",
+          "access": "control",
+          "durationMs": 635,
+          "controls": 1,
+          "images": 1,
+          "frame": true,
+          "focus": true,
+          "watch": true
+        }
+      ],
+      "withdrawn": true,
+      "revoked": true,
+      "last": "delivered"
+    },
+    "activation": {
+      "client": "isolated coffee_desktop MCP",
+      "events": [
+        {
+          "index": 3,
+          "status": "refused",
+          "access": "view",
+          "reason": "ambiguous_window",
+          "timing": {
+            "elapsedMs": 13688,
+            "admissionMs": 13179,
+            "packageAndSessionMs": 3178,
+            "componentsMs": 2978,
+            "channelReadyMs": 12023,
+            "cacheHit": true
+          }
+        },
+        {
+          "index": 4,
+          "status": "observed",
+          "access": "view",
+          "focused": false,
+          "visual": {
+            "hitTest": "window",
+            "clickable": false,
+            "clickReason": "not_authorized",
+            "outputWidth": 1280,
+            "outputHeight": 741,
+            "bytes": 96661,
+            "source": "print",
+            "seq": 1
+          },
+          "timing": {
+            "elapsedMs": 4996,
+            "admissionMs": 20,
+            "roundTripMs": 4967,
+            "deviceMs": 4730
+          }
+        },
+        {
+          "index": 5,
+          "status": "observed",
+          "access": "control",
+          "focused": false,
+          "visual": {
+            "hitTest": "window",
+            "clickable": false,
+            "clickReason": "focus_required",
+            "outputWidth": 1280,
+            "outputHeight": 741,
+            "bytes": 96661,
+            "source": "print",
+            "seq": 1
+          },
+          "timing": {
+            "elapsedMs": 5515,
+            "admissionMs": 94,
+            "roundTripMs": 5403,
+            "deviceMs": 5167
+          }
+        },
+        {
+          "index": 6,
+          "status": "verified",
+          "access": "control",
+          "effect": "active",
+          "dispatch": "sent",
+          "verifiedThrough": 1,
+          "canReplay": false,
+          "timing": {
+            "roundTripMs": 4145,
+            "deviceMs": 4141
+          }
+        }
+      ],
+      "withdrawn": true,
+      "revoked": true,
+      "last": "verified"
+    }
+  },
+  "cleanup": {
+    "temporaryTaskRegistrationsRemaining": 0,
+    "sameLogin": true,
+    "sameExplorer": true,
+    "sessionDisconnected": true
+  }
+}

@@ -23,7 +23,9 @@
 
 ## 当前接手点
 
-[R7 的 153 结果](progress/153/r7/README.md)是当前自动化基线。真实模型、真实手势和工程保存尚未验收。[151 原机记录](progress/151/r7/README.md)仍受 R6 未确认停止限制。
+[R8 的 153 记录](progress/153/r8/README.md)是当前 B 单项基线。真实 Codex 已在隔离通道自主改值。研发方完成另一软件的界面操作与独立重开取证，未计入 17–19 或正式 A/B。旧试次和保存操作的未决记录保留，不得重放。
+
+[R7 自动化](progress/153/r7/README.md)与[单题 A/B](progress/153/blender-r7/README.md)是历史基线。[151 原机记录](progress/151/r7/README.md)仍受 R6 未确认停止限制。
 
 [R6 的 153 结果](progress/153/r6/README.md)用于比对既有两项失败。[151 Cubase 单项](progress/151/r6/README.md)是用户另外指定的真实应用诊断。其停止未确认记录仍保留，不能按 153 的授权接续，也不能作为正式对照。
 

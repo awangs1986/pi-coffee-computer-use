@@ -1,0 +1,2076 @@
+diff --git a/packages/desktop-runner/KeyboardSequence.cs b/packages/desktop-runner/KeyboardSequence.cs
+new file mode 100644
+index 0000000..b4bd5d4
+--- /dev/null
++++ b/packages/desktop-runner/KeyboardSequence.cs
+@@ -0,0 +1,227 @@
++// A device-local keyboard primitive for one visible foreground window.
++// Only named accelerators and short decimal entries cross the worker pipe.
++// No caller-supplied flags, delays, native codes, or unmatched key-downs.
++using System;
++using System.Diagnostics;
++using System.Runtime.InteropServices;
++using System.Text.RegularExpressions;
++using System.Threading;
++
++public abstract class WindowKeySequence {
++    public bool Sent { get; private set; }
++    public bool Released { get; private set; }
++    protected WindowKeySequence() { Released=true; }
++
++    protected abstract void Guard();
++    protected abstract ushort[] NumberKey(char key);
++    // A chord is submitted as a single down-then-reverse-up event array.
++    protected abstract int Emit(ushort[] chord);
++    protected abstract bool Release(ushort held);
++    protected abstract bool AllUp(ushort[] keys);
++    protected abstract void Pause();
++
++    static bool Letter(string s) {
++        return Regex.IsMatch(s,@"\A(?:Shift\+)?[A-Za-z]\z");
++    }
++    static void Validate(string[] keys) {
++        if(keys==null || keys.Length<1 || keys.Length>24)throw new ArgumentException();
++        foreach(string k in keys)if(String.IsNullOrEmpty(k)||k.Length>12)throw new ArgumentException();
++        if(keys.Length==1)return;
++        int start=0;
++        if(keys[0]=="Ctrl+A")start=1;
++        else{
++            while(start<2 && start<keys.Length && Letter(keys[start]))start++;
++            if(start==keys.Length)return;
++        }
++        int end=keys.Length-(keys[keys.Length-1]=="Enter"?1:0);
++        string number="";
++        for(int i=start;i<end;i++){
++            if(keys[i].Length!=1)throw new ArgumentException();
++            number+=keys[i];
++        }
++        if(!Regex.IsMatch(number,@"\A-?(?:[0-9]+(?:\.[0-9]+)?|\.[0-9]+)\z"))throw new ArgumentException();
++    }
++    ushort[] Translate(string key) {
++        const ushort Shift=16, Ctrl=17;
++        if(Letter(key)){
++            ushort code=Char.ToUpperInvariant(key[key.Length-1]);
++            return key.Length==1 ? new ushort[]{code} : new ushort[]{Shift,code};
++        }
++        if(key.Length==1 && "0123456789-.".IndexOf(key[0])>=0)return NumberKey(key[0]);
++        switch(key){
++            case "Tab": return new ushort[]{9};
++            case "Enter": return new ushort[]{13};
++            case "Escape": return new ushort[]{27};
++            case "Backspace": return new ushort[]{8};
++            case "Space": return new ushort[]{32};
++            case "End": return new ushort[]{35};
++            case "Home": return new ushort[]{36};
++            case "Left": return new ushort[]{37};
++            case "Up": return new ushort[]{38};
++            case "Right": return new ushort[]{39};
++            case "Down": return new ushort[]{40};
++            case "F2": return new ushort[]{113};
++            case "Ctrl+Enter": return new ushort[]{Ctrl,13};
++            case "Ctrl+A": case "Ctrl+S": case "Ctrl+N": case "Ctrl+O":
++            case "Ctrl+Z": case "Ctrl+Y": case "Ctrl+D":
++                return new ushort[]{Ctrl,key[key.Length-1]};
++            case "Ctrl+Shift+Z": case "Ctrl+Shift+S":
++                return new ushort[]{Ctrl,Shift,key[key.Length-1]};
++            default: throw new ArgumentException();
++        }
++    }
++
++    public void Run(string[] keys) {
++        if(Sent || !Released)throw new InvalidOperationException();
++        Validate(keys);
++        // Resolve every token, including layout-dependent punctuation, before
++        // touching the application. A malformed suffix must send nothing.
++        var actions=Array.ConvertAll(keys,Translate);
++        foreach(ushort[] chord in actions){
++            Guard();
++            int total=2*chord.Length;
++            Released=false;
++            int count=Emit(chord);
++            if(count<0 || count>total)throw new InvalidOperationException();
++            if(count!=0)Sent=true;
++            // On partial delivery only send the remaining key-ups for
++            // accepted downs. Always attempt all of them, even after stop.
++            bool clean=true;
++            for(int i=Math.Min(count,total-count)-1;i>=0;i--){
++                try { if(!Release(chord[i]))clean=false; }
++                catch { clean=false; }
++            }
++            Released=clean && (count==0 || AllUp(chord));
++            if(count!=total || !Released)throw new InvalidOperationException();
++            Pause();
++        }
++    }
++}
++
++public sealed class CoffeeWindowKeys : WindowKeySequence {
++    [StructLayout(LayoutKind.Sequential)]
++    struct Mouse { public int x,y; public uint data,flags,time; public UIntPtr extra; }
++    [StructLayout(LayoutKind.Sequential)]
++    struct Keyboard { public ushort vk,scan; public uint flags,time; public UIntPtr extra; }
++    [StructLayout(LayoutKind.Explicit)]
++    struct Payload {
++        [FieldOffset(0)] public Mouse mouse;
++        [FieldOffset(0)] public Keyboard keyboard;
++    }
++    [StructLayout(LayoutKind.Sequential)]
++    struct Input { public uint type; public Payload payload; }
++    [StructLayout(LayoutKind.Sequential)]
++    struct LastInput { public uint size,time; }
++    [DllImport("user32.dll")] static extern uint SendInput(uint n,[In]Input[] values,int size);
++    [DllImport("user32.dll")] static extern short GetAsyncKeyState(int code);
++    [DllImport("user32.dll")] static extern bool GetLastInputInfo(ref LastInput data);
++    [DllImport("user32.dll")] static extern IntPtr GetKeyboardLayout(uint thread);
++    [DllImport("user32.dll",CharSet=CharSet.Unicode)] static extern short VkKeyScanEx(char key,IntPtr layout);
++    [DllImport("user32.dll",CharSet=CharSet.Unicode)] static extern uint MapVirtualKeyEx(uint vk,uint mode,IntPtr layout);
++    [DllImport("user32.dll")] static extern IntPtr GetForegroundWindow();
++    [DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr h,out int pid);
++    [DllImport("kernel32.dll")] static extern IntPtr GetStdHandle(int stream);
++    [DllImport("kernel32.dll")] static extern bool PeekNamedPipe(IntPtr h,IntPtr buffer,
++        uint size,IntPtr read,out uint available,IntPtr remaining);
++    readonly IntPtr root,pipe,layout;
++    readonly int owner;
++    readonly uint thread;
++    readonly Func<bool> current;
++    readonly Stopwatch clock=Stopwatch.StartNew();
++    uint stamp;
++    [StructLayout(LayoutKind.Sequential)] struct Point { public int x,y; }
++    [DllImport("user32.dll")] static extern bool GetCursorPos(out Point p);
++    Point cursor;
++    public string Failure { get; private set; }
++    void Check(bool valid,string reason) {
++        if(!valid){Failure=reason;throw new InvalidOperationException();}
++    }
++    bool SameCursor(){
++        Point p;
++        return GetCursorPos(out p)&&p.x==cursor.x&&p.y==cursor.y;
++    }
++    uint Activity(){
++        var info=new LastInput{size=(uint)Marshal.SizeOf(typeof(LastInput))};
++        Check(GetLastInputInfo(ref info),"input_unavailable");
++        return info.time;
++    }
++
++    static void Require(bool condition) {
++        if(!condition)throw new InvalidOperationException();
++    }
++    public CoffeeWindowKeys(IntPtr target,int pid,uint lastInput,Func<bool> valid) {
++        root=target;owner=pid;current=valid;stamp=lastInput;
++        pipe=GetStdHandle(-10);
++        int actual;
++        thread=GetWindowThreadProcessId(root,out actual);
++        Require(thread!=0 && pid>0 && actual==pid);
++        layout=GetKeyboardLayout(thread);
++        Require(layout!=IntPtr.Zero&&GetCursorPos(out cursor));
++    }
++    protected override ushort[] NumberKey(char character) {
++        // Resolve the correct key in the recipient's layout. Never introduce
++        // an Alt/AltGr/Ctrl chord to type punctuation.
++        int mapped=VkKeyScanEx(character,layout);
++        Require(mapped>=0 && (mapped>>8)<=1);
++        ushort vk=(ushort)(mapped&255);
++        Require((vk>=48&&vk<=57)||(vk>=186&&vk<=192)||(vk>=219&&vk<=223)||vk==226);
++        return mapped>255 ? new ushort[]{16,vk} : new ushort[]{vk};
++    }
++    void Connected() {
++        uint bytes;
++        Require(PeekNamedPipe(pipe,IntPtr.Zero,0,IntPtr.Zero,out bytes,IntPtr.Zero) && bytes==0);
++    }
++    protected override void Guard() {
++        Connected();
++        int pid;
++        Check(clock.ElapsedMilliseconds<3800,"key_deadline");
++        Check(current() && GetForegroundWindow()==root &&
++              GetWindowThreadProcessId(root,out pid)==thread && pid==owner,"control_lost");
++        Check(GetKeyboardLayout(thread)==layout,"layout_changed");
++        // A new event between two chords must interrupt the sequence.
++        for(int vk=1;vk<=254;vk++)Check(GetAsyncKeyState(vk)>=0,"key_held");
++        Check(SameCursor()&&Activity()==stamp,"input_changed");
++        Connected();
++    }
++    Input Key(ushort vk,bool up,uint tick) {
++        uint flags=(up?2u:0u) | (vk>=35&&vk<=40?1u:0u);
++        var key=new Keyboard{vk=vk,scan=(ushort)MapVirtualKeyEx(vk,0,layout),flags=flags,time=tick};
++        return new Input{type=1,payload=new Payload{keyboard=key}};
++    }
++    protected override int Emit(ushort[] chord) {
++        var events=new Input[2*chord.Length];
++        // Let Windows timestamp this chord. The input desktop may not use
++        // the caller's Environment.TickCount, particularly across RDP.
++        for(int i=0;i<chord.Length;i++){
++            events[i]=Key(chord[i],false,0);
++            events[events.Length-1-i]=Key(chord[i],true,0);
++        }
++        int size=Marshal.SizeOf(typeof(Input));
++        int sent=(int)SendInput((uint)events.Length,events,size);
++        // Sample immediately, before any pause. A partial write must return
++        // to the release path even if querying activity is unavailable.
++        if(sent==events.Length) {
++            var info=new LastInput{size=(uint)Marshal.SizeOf(typeof(LastInput))};
++            if(GetLastInputInfo(ref info))stamp=info.time;
++            else Failure="input_unavailable";
++        }
++        return sent;
++    }
++    protected override bool Release(ushort vk) {
++        return SendInput(1,new Input[]{Key(vk,true,0)},Marshal.SizeOf(typeof(Input)))==1;
++    }
++    protected override bool AllUp(ushort[] chord) {
++        var wait=Stopwatch.StartNew();
++        foreach(ushort key in chord){
++            while(GetAsyncKeyState(key)<0&&wait.ElapsedMilliseconds<80)Thread.Sleep(2);
++            if(GetAsyncKeyState(key)<0)return false;
++        }
++        return true;
++    }
++    protected override void Pause() {
++        // Let the recipient process the chord. The next chord must independently
++        // pass the focus and last-input checks; this delay is no success proof.
++        Check(Failure==null,"input_unavailable");
++        Thread.Sleep(24);
++    }
++}
+diff --git a/packages/desktop-runner/PointerGesture.cs b/packages/desktop-runner/PointerGesture.cs
+index 8dd513e..7e1f50e 100644
+--- a/packages/desktop-runner/PointerGesture.cs
++++ b/packages/desktop-runner/PointerGesture.cs
+@@ -25,6 +25,11 @@ public abstract class PointerSequence {
+         }
+     }
+ 
++    public void Click(int x,int y) {
++        Move(x,y,false);
++        Press(delegate { Wait(12,true); });
++    }
++
+     public void DoubleClick(int x, int y, int interval) {
+         Move(x,y,false);
+         var clock=Stopwatch.StartNew();
+@@ -59,6 +64,12 @@ public sealed class CoffeePointer : PointerSequence {
+     struct Input { public uint type; public Mouse mouse; }
+     [StructLayout(LayoutKind.Sequential)]
+     struct LastInput { public uint size,time; }
++    [StructLayout(LayoutKind.Sequential)]
++    struct GuiInfo {
++        public uint size,flags;
++        public IntPtr active,focus,capture,menu,move,caret;
++        public int left,top,right,bottom;
++    }
+     [DllImport("user32.dll")] static extern uint SendInput(uint count,ref Input input,int size);
+     [DllImport("user32.dll")] static extern bool GetLastInputInfo(ref LastInput value);
+     [DllImport("user32.dll")] static extern int GetSystemMetrics(int index);
+@@ -69,6 +80,7 @@ public sealed class CoffeePointer : PointerSequence {
+     [DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr hwnd,out int pid);
+     [DllImport("user32.dll")] static extern bool IsWindowEnabled(IntPtr hwnd);
+     [DllImport("user32.dll")] static extern IntPtr GetForegroundWindow();
++    [DllImport("user32.dll")] static extern bool GetGUIThreadInfo(uint thread,ref GuiInfo info);
+     [DllImport("user32.dll")] public static extern uint GetDoubleClickTime();
+     [DllImport("kernel32.dll")] static extern IntPtr GetStdHandle(int stream);
+     [DllImport("kernel32.dll")] static extern bool PeekNamedPipe(IntPtr pipe,IntPtr bytes,
+@@ -77,6 +89,7 @@ public sealed class CoffeePointer : PointerSequence {
+     readonly IntPtr root,pipe;
+     readonly int pid;
+     readonly Func<bool> current;
++    readonly Func<int,int,int,int,bool> path;
+     readonly Stopwatch lifetime=Stopwatch.StartNew();
+     readonly int left,top,width,height;
+     uint lastInput;
+@@ -85,8 +98,9 @@ public sealed class CoffeePointer : PointerSequence {
+     bool settling;
+     public bool Sent { get; private set; }
+ 
+-    public CoffeePointer(IntPtr window,int owner,uint input,Func<bool> valid) {
+-        root=window;pid=owner;current=valid;lastInput=input;pipe=GetStdHandle(-10);
++    public CoffeePointer(IntPtr window,int owner,uint input,Func<bool> valid,Func<int,int,int,int,bool> canMove) {
++        if(canMove==null||valid==null)throw new ArgumentNullException();
++        root=window;pid=owner;current=valid;path=canMove;lastInput=input;pipe=GetStdHandle(-10);
+         left=GetSystemMetrics(76);top=GetSystemMetrics(77);
+         width=GetSystemMetrics(78);height=GetSystemMetrics(79);
+         if(width<1||height<1||width>65536||height>65536||GetSystemMetrics(23)!=0||
+@@ -100,8 +114,15 @@ public sealed class CoffeePointer : PointerSequence {
+         uint available;
+         Require(PeekNamedPipe(pipe,IntPtr.Zero,0,IntPtr.Zero,out available,IntPtr.Zero)&&available==0);
+     }
+-    IntPtr Hit(Point position) {
++    IntPtr Hit(Point position,bool held) {
+         int owner;
++        var info=new GuiInfo{size=(uint)Marshal.SizeOf(typeof(GuiInfo))};
++        Require(GetGUIThreadInfo(0,ref info)&&info.active==root&&GetForegroundWindow()==root);
++        // WindowFromPoint cannot detect a different window holding capture.
++        // Only a capture established by this drag in the same window is OK.
++        if(info.capture!=IntPtr.Zero)
++            Require(held&&GetAncestor(info.capture,2)==root&&
++                    GetWindowThreadProcessId(info.capture,out owner)!=0&&owner==pid);
+         var child=WindowFromPoint(position);
+         Require(child!=IntPtr.Zero&&GetAncestor(child,2)==root&&IsWindowEnabled(child)&&
+                 GetWindowThreadProcessId(child,out owner)!=0&&owner==pid);
+@@ -149,14 +170,15 @@ public sealed class CoffeePointer : PointerSequence {
+     protected override void Move(int x,int y,bool held) {
+         Guard(held);
+         var point=new Point{x=x,y=y};
+-        var hit=Hit(point);
++        Require(path(held?expected.x:x,held?expected.y:y,x,y));
++        var hit=Hit(point,held);
+         if(!held)firstHit=hit;
+         Send(0x8000|0x4000|0x2000|1,Absolute(x,left,width),Absolute(y,top,height));
+         expected=point;
+     }
+     protected override void Down() {
+         Guard(false);
+-        Require(Hit(expected)==firstHit);
++        Require(path(expected.x,expected.y,expected.x,expected.y)&&Hit(expected,false)==firstHit);
+         Send(2,0,0);
+     }
+     protected override void Up() {
+@@ -173,5 +195,6 @@ public sealed class CoffeePointer : PointerSequence {
+             CheckPipe();
+             Thread.Sleep(Math.Min(8,Math.Max(1,milliseconds-(int)wait.ElapsedMilliseconds)));
+         }
++        if(held&&milliseconds==0)Require(path(expected.x,expected.y,expected.x,expected.y));
+     }
+ }
+diff --git a/packages/desktop-runner/README.md b/packages/desktop-runner/README.md
+index d41ceb2..4c1d65a 100644
+--- a/packages/desktop-runner/README.md
++++ b/packages/desktop-runner/README.md
+@@ -1,6 +1,6 @@
+ # PI Coffee Desktop Runner · Windows companion
+ 
+-## SSH transport in 0.5.9
++## SSH transport in 0.6.0
+ 
+ Foreground gestures require an explicitly permitted, focused window and a fresh clickable region. Use the returned pixels for both endpoints of a drag. Double-click and drag may be followed only by wait/check for an observable app change. A single native key other than Ctrl+S supports the same readback. Delivery does not prove an edit or save. Never repeat an unresolved input.
+ 
+diff --git a/packages/desktop-runner/VisualGuard.cs b/packages/desktop-runner/VisualGuard.cs
+index 4e9cdf2..6f1447c 100644
+--- a/packages/desktop-runner/VisualGuard.cs
++++ b/packages/desktop-runner/VisualGuard.cs
+@@ -1,12 +1,61 @@
+ // MIT. Luma grid and change bounding box adapted from Freefall FrameGate.swift.
+ // Copyright (c) 2026 Freefall contributors. See THIRD-PARTY.md.
+ using System;
++using System.Collections.Generic;
+ using System.Drawing;
+ using System.Drawing.Imaging;
+ using System.Runtime.InteropServices;
+ using System.Diagnostics;
+ using System.Threading;
+ 
++// A conservative map for an individual area of a *window capture*. No
++// occluding HWND, title or screen pixels leave the worker. A rectangle is a
++// half-open set of physical pixels, including on negative-origin monitors.
++public sealed class PointerArea {
++    readonly List<Rectangle> free=new List<Rectangle>();
++    public readonly string Reason;
++    public bool Available { get {return free.Count!=0;} }
++    void Add(Rectangle part) {
++        if(part.Width>0&&part.Height>0)free.Add(part);
++    }
++    public PointerArea(Rectangle client,Rectangle output,Rectangle[] screens,Rectangle[] blocked) {
++        var region=Rectangle.Intersect(client,output);
++        if(region.IsEmpty||region.Width<=0||region.Height<=0){Reason="no_client_pixels";return;}
++        if(screens==null||blocked==null){Reason="window_unavailable";return;}
++        foreach(var monitor in screens)Add(Rectangle.Intersect(region,monitor));
++        if(free.Count==0){Reason="display_unavailable";return;}
++        foreach(var overlay in blocked) {
++            for(int j=free.Count-1;j>=0;j--) {
++                var r=free[j];
++                var cut=Rectangle.Intersect(overlay,r);
++                if(cut.Width<=0||cut.Height<=0)continue;
++                free.RemoveAt(j);
++                Add(Rectangle.FromLTRB(r.Left,r.Top,r.Right,cut.Top));
++                Add(Rectangle.FromLTRB(r.Left,cut.Bottom,r.Right,r.Bottom));
++                Add(Rectangle.FromLTRB(r.Left,cut.Top,cut.Left,cut.Bottom));
++                Add(Rectangle.FromLTRB(cut.Right,cut.Top,r.Right,cut.Bottom));
++                if(free.Count>2048){free.Clear();Reason="window_unavailable";return;}
++                Reason="window_occluded_partly";
++            }
++            if(free.Count==0){Reason="window_covered";return;}
++        }
++    }
++    public bool Contains(int x,int y) {
++        foreach(var part in free)if(part.Contains(x,y))return true;
++        return false;
++    }
++    public bool CoversSegment(int x,int y,int u,int v) {
++        if(!Contains(x,y)||!Contains(u,v))return false;
++        int steps=Math.Max(Math.Abs(x-u),Math.Abs(y-v));
++        // Check the path, including thin overlays between two move events.
++        if(steps>65536)return false;
++        for(int i=1;i<steps;i++)
++            if(!Contains(x+(int)Math.Round((u-x)*(double)i/steps),
++                         y+(int)Math.Round((v-y)*(double)i/steps)))return false;
++        return true;
++    }
++}
++
+ public sealed class VisualGuard {
+     [StructLayout(LayoutKind.Sequential)] struct Rect {public int left,top,right,bottom;}
+     [DllImport("user32.dll")] static extern bool GetClientRect(IntPtr h,out Rect rect);
+@@ -18,6 +67,8 @@ public sealed class VisualGuard {
+     [DllImport("user32.dll")] static extern bool GetWindowRect(IntPtr h,out Rect rect);
+     [DllImport("user32.dll")] static extern IntPtr GetWindow(IntPtr h,uint kind);
+     [DllImport("user32.dll")] static extern bool IsWindowVisible(IntPtr h);
++    [DllImport("user32.dll")] static extern bool IsWindowEnabled(IntPtr h);
++    [DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr h,out int pid);
+     [DllImport("user32.dll")] static extern bool IsIconic(IntPtr h);
+     [DllImport("user32.dll",EntryPoint="GetWindowLongW")] static extern int Style(IntPtr h,int index);
+     [DllImport("dwmapi.dll")] static extern int DwmGetWindowAttribute(IntPtr h,int attr,out int v,int size);
+@@ -49,17 +100,24 @@ public sealed class VisualGuard {
+         return Uncovered(h,target);
+     }
+     public static bool Uncovered(IntPtr h,Rectangle target){
++        var blocked=Obstructions(h,target);
++        return blocked!=null&&blocked.Length==0;
++    }
++    static Rectangle[] Obstructions(IntPtr h,Rectangle target) {
+         Rect r;
+         int cloak;
+-        if(!IsWindowVisible(h)||IsIconic(h)||GetAncestor(h,2)!=h)return false;
++        if(!IsWindowVisible(h)||IsIconic(h)||GetAncestor(h,2)!=h)return null;
++        var blocked=new List<Rectangle>();
+         int budget=512;
+         for(IntPtr other=GetWindow(h,3);other!=IntPtr.Zero;other=GetWindow(other,3)){
+-            if(--budget<0)return false;
++            if(--budget<0)return null;
+             if(!IsWindowVisible(other)||IsIconic(other))continue;
+             if(DwmGetWindowAttribute(other,14,out cloak,4)==0&&cloak!=0)continue;
+-            if(!GetWindowRect(other,out r)||target.IntersectsWith(Rectangle.FromLTRB(r.left,r.top,r.right,r.bottom)))return false;
++            if(!GetWindowRect(other,out r))return null;
++            var area=Rectangle.FromLTRB(r.left,r.top,r.right,r.bottom);
++            if(target.IntersectsWith(area))blocked.Add(area);
+         }
+-        return true;
++        return blocked.ToArray();
+     }
+ 
+     const int Cols=256,Rows=160;
+@@ -68,6 +126,7 @@ public sealed class VisualGuard {
+     readonly Rectangle bounds,client;
+     readonly uint dpi;
+     readonly string source;
++    PointerArea exposed;
+     readonly Stopwatch age=Stopwatch.StartNew();
+     public readonly bool visible,detail;
+     public uint DeviceDpi { get {return dpi;} }
+@@ -112,6 +171,83 @@ public sealed class VisualGuard {
+     bool Same(VisualGuard other){
+         return other!=null&&hwnd==other.hwnd&&dpi==other.dpi&&source==other.source&&bounds==other.bounds&&client==other.client;
+     }
++    Rectangle ClientScreen {
++        get {return new Rectangle(bounds.X+client.X,bounds.Y+client.Y,client.Width,client.Height);}
++    }
++    PointerArea Map(Rectangle output) {
++        var screens=Array.ConvertAll(System.Windows.Forms.Screen.AllScreens,s=>s.Bounds);
++        return new PointerArea(ClientScreen,output,screens,Obstructions(hwnd,output));
++    }
++    // Do not use this exception for whole-screen capture. DXGI still
++    // requires exclusive display ownership throughout.
++    public bool PointScoped {get {return exposed!=null;}}
++    public bool Clickable {get;private set;}
++    public string ClickReason {get;private set;}
++    public void BindOutput(Rectangle output,bool foregroundAllowed){
++        Clickable=false;ClickReason=null;exposed=null;
++        if(!detail){ClickReason="no_detail";return;}
++        if(foregroundAllowed&&GetForegroundWindow()!=hwnd){ClickReason="focus_required";return;}
++        if(foregroundAllowed&&(source=="wgc"||source=="print")){
++            exposed=Map(output);
++            ClickReason=exposed.Reason;
++            Clickable=exposed.Available;
++        }else{
++            Clickable=Uncovered(hwnd,bounds);
++            if(!Clickable)ClickReason="window_covered";
++        }
++    }
++    bool OwnsPoint(int x,int y){
++        int pid,owner;
++        var hit=WindowFromPoint(new Point(x,y));
++        return hit!=IntPtr.Zero&&GetAncestor(hit,2)==hwnd&&IsWindowEnabled(hit)&&
++            GetWindowThreadProcessId(hwnd,out pid)!=0&&GetWindowThreadProcessId(hit,out owner)!=0&&pid==owner;
++    }
++    public string CheckPoint(VisualGuard old,int x,int y) {
++        if(!Same(old))return "layout_changed";
++        if(!old.Clickable||old.age.ElapsedMilliseconds>15000)return "stale_target";
++        if(!ClientScreen.Contains(x,y))return "point_outside";
++        if(old.PointScoped) {
++            if(GetForegroundWindow()!=hwnd)return "control_lost";
++            if(!old.exposed.Contains(x,y)||!Uncovered(hwnd,new Rectangle(x,y,1,1)))return "point_covered";
++        }else if(!Uncovered(hwnd,bounds))return "point_covered";
++        if(!OwnsPoint(x,y))return "point_covered";
++        return SamePixels(old,x,y)?null:"point_changed";
++    }
++    public bool ClearPath(VisualGuard old,int x,int y,int u,int v) {
++        return Same(old)&&(!old.PointScoped||old.exposed.CoversSegment(x,y,u,v))&&ValidSegment(x,y,u,v);
++    }
++    // The pointer calls this immediately before each physical movement.
++    // It may abort a drag, but it never prevents cleanup releasing a button.
++    bool ValidSegment(int x,int y,int u,int v) {
++        Rect r;var origin=Point.Empty;
++        if(GetForegroundWindow()!=hwnd||GetDpiForWindow(hwnd)!=dpi||!GetClientRect(hwnd,out r)||
++           !ClientToScreen(hwnd,ref origin)||Rectangle.Intersect(bounds,new Rectangle(origin.X,origin.Y,r.right,r.bottom))!=ClientScreen||
++           !OwnsPoint(u,v))return false;
++        if(source=="dxgi")return ScreenOwner(hwnd,bounds);
++        var area=Rectangle.FromLTRB(Math.Min(x,u),Math.Min(y,v),Math.Max(x,u)+1,Math.Max(y,v)+1);
++        return Map(area).CoversSegment(x,y,u,v);
++    }
++    public Func<int,int,int,int,bool> ValidateMove { get {return ValidSegment;} }
++    // Digest physical BGR content in the requested area *before* JPEG
++    // encoding or resizing. Ignore alpha: GDI leaves this byte unspecified.
++    public string RegionDigest(Rectangle output) {
++        return Digest(pixels,bounds,output);
++    }
++    internal static string Digest(byte[] pixels,Rectangle bounds,Rectangle output) {
++        if(!bounds.Contains(output)||output.Width<=0||output.Height<=0)throw new ArgumentException();
++        var row=new byte[output.Width*3];
++        using(var hash=System.Security.Cryptography.SHA256.Create()){
++            for(int y=output.Top;y<output.Bottom;y++){
++                int i=((y-bounds.Y)*bounds.Width+output.X-bounds.X)*4;
++                for(int k=0;k<row.Length;k+=3,i+=4){
++                    row[k]=pixels[i];row[k+1]=pixels[i+1];row[k+2]=pixels[i+2];
++                }
++                hash.TransformBlock(row,0,row.Length,row,0);
++            }
++            hash.TransformFinalBlock(row,0,0);
++            return BitConverter.ToString(hash.Hash).Replace("-","").ToLowerInvariant();
++        }
++    }
+     public int[] Remember(){
+         lock(gate){
+             int minX=Cols,minY=Rows,maxX=-1,maxY=-1;
+@@ -131,11 +267,9 @@ public sealed class VisualGuard {
+     }
+     public static VisualGuard Take(){lock(gate){var frame=last;last=null;baseline=null;return frame;}}
+     // Full-resolution RGB comparison, independent of the observation grid.
+-    public bool Allows(VisualGuard old,int screenX,int screenY){
++    bool SamePixels(VisualGuard old,int screenX,int screenY){
+         int x=screenX-bounds.X,y=screenY-bounds.Y;
+-        if(!Same(old)||!visible||!detail||!old.detail||old.age.ElapsedMilliseconds>15000||
+-           !client.Contains(x,y)||!Uncovered(hwnd,bounds)||
+-           GetAncestor(WindowFromPoint(new Point(screenX,screenY)),2)!=hwnd)return false;
++        if(!visible||!detail||!old.detail||old.age.ElapsedMilliseconds>15000)return false;
+         int radius=Math.Max(40,Math.Min(client.Width,client.Height)/8);
+         int l=client.Right,t=client.Bottom,r=-1,b=-1,lo=255,hi=0;
+         for(int j=client.Top;j<client.Bottom;j++){
+diff --git a/packages/desktop-runner/capture.mjs b/packages/desktop-runner/capture.mjs
+index 0c0b123..bae8d8d 100644
+--- a/packages/desktop-runner/capture.mjs
++++ b/packages/desktop-runner/capture.mjs
+@@ -26,7 +26,10 @@ export class WindowCapture {
+     signal.throwIfAborted();
+     if(check.identity!==this.identity||check.blocked||data?.identity!==this.identity)throw Error('Window changed');
+     if(text)return {identity:this.identity,text:data.text,truncated:data.truncated===true};
+-    return {...data,source:reader.source,clickable:false};
++    // Never accept a coordinate map, change proof or button hint supplied
++    // by a sidecar. Only the selected window's native worker can issue one.
++    const {regionDigest,hitTest,captureBounds,clickReason,...evidence}=data;
++    return {...evidence,source:reader.source,clickable:false,clickReason:'untrusted_reader'};
+   }
+ }
+ 
+diff --git a/packages/desktop-runner/commands.mjs b/packages/desktop-runner/commands.mjs
+index 76edb98..2b37d03 100644
+--- a/packages/desktop-runner/commands.mjs
++++ b/packages/desktop-runner/commands.mjs
+@@ -1,8 +1,32 @@
+ const short=(s,n=128)=>typeof s==='string'&&s.length>0&&s.length<=n&&!s.includes('\0');
+ const exact=(step,keys)=>Object.keys(step).every(k=>k==='op'||keys.includes(k));
+ export const commands=['key','type','focus','menu','copy','paste','replace'];
++// Physical window keys have their own dispatch path. They do not take an
++// AX ref and cannot be forwarded as arbitrary input strings or virtual codes.
++const isolated=new Set(['Tab','Enter','Escape','Backspace','Space','Left','Right','Up','Down','Home','End','F2',
++ 'Ctrl+A','Ctrl+S','Ctrl+N','Ctrl+O','Ctrl+Z','Ctrl+Y','Ctrl+D','Ctrl+Enter','Ctrl+Shift+S','Ctrl+Shift+Z']);
++const letter=key=>/^(?:Shift\+)?[A-Za-z]$/.test(key);
++export function validKeys(step){
++ if(!step||step.op!=='keys'||!exact(step,['keys'])||!Array.isArray(step.keys))return false;
++ const k=step.keys;
++ if(!k.length||k.length>24||Object.keys(k).length!==k.length)return false;
++ for(const token of k)
++   if(typeof token!=='string'||token.length>12||!/^[A-Za-z0-9+.\-]+$/.test(token))return false;
++ if(k.length===1)return isolated.has(k[0])||letter(k[0])||/^[0-9.\-]$/.test(k[0]);
++ // One chord or two shortcut letters may lead into one decimal entry.
++ // Only a final Enter may submit it. No command strings, clipboard or loops.
++ let start=0;
++ if(k[0]==='Ctrl+A')start=1;
++ else{
++  while(start<2&&start<k.length&&letter(k[start]))start++;
++  if(start===k.length)return true;
++ }
++ const number=k.slice(start,k.at(-1)==='Enter'?-1:undefined);
++ return number.every(t=>t.length===1)&&/^-?(?:[0-9]+(?:\.[0-9]+)?|\.[0-9]+)$/.test(number.join(''));
++}
+ export function validCommand(step){
+  if(!step||typeof step!=='object')return false;
++ if(step.op==='keys')return validKeys(step);
+  if(step.op==='menu')return exact(step,['value'])&&['save','saveAs','closeTestDocument','openTestDocument'].includes(step.value);
+  if(!short(step.ref))return false;
+  if(step.op==='replace')return exact(step,['ref','value','match'])&&short(step.match)&&short(step.value,128);
+diff --git a/packages/desktop-runner/desktop.mjs b/packages/desktop-runner/desktop.mjs
+index 4d09b60..a9931a4 100644
+--- a/packages/desktop-runner/desktop.mjs
++++ b/packages/desktop-runner/desktop.mjs
+@@ -3,7 +3,8 @@ import {randomUUID,createHash} from 'node:crypto';
+ import {setTimeout as delay} from 'node:timers/promises';
+ import {label,Memory,pulseValid,validState,when,safeRoutine,difference as diff} from './realtime.mjs';
+ import {WindowCapture} from './capture.mjs';
+-import {commands,validCommand} from './commands.mjs';
++import {sample,compare,observable,stableChange} from './visual-readback.mjs';
++import {commands,validCommand,validKeys} from './commands.mjs';
+ import {Journal} from './receipts.mjs';
+ 
+ const string=(v,n=128)=>typeof v==='string'&&v.length>0&&v.length<=n&&!v.includes('\0');
+@@ -49,7 +50,16 @@ function capabilities(state,control,args,extra){
+     display:noDisplay?'unavailable':state.display==='available'?'verified':'unknown'
+   };
+ }
++const readOnly=step=>['wait','check','waitChange'].includes(step.op);
++const physicalFocus=(id,prior,now)=>prior.canSwitch===true&&now.canSwitch===true&&
++  prior.focused===true&&now.focused===true&&now.display==='available'&&string(now.layout)&&sameFocus(prior,now)&&
++  now.activity?.foreground===id.split('/')[0]&&string(now.activity?.focus)&&
++  Number.isSafeInteger(now.activity?.lastInput)&&now.activity.lastInput===prior.activity?.lastInput;
+ function valid(step) {
++  if(step?.op==='activate')return exact(step,['op']);
++  if(step?.op==='keys')return validKeys(step);
++  if(step?.op==='waitChange')return exact(step,['op','timeoutMs'])&&
++    (step.timeoutMs===undefined||duration(step.timeoutMs,5000));
+   if(commands.includes(step?.op))return validCommand(step);
+   if(step?.op==='pulse')return exact(step,['op','key','durationMs','metric','direction'])&&pulseValid(step);
+   if(point(step?.op)){
+@@ -170,15 +180,22 @@ export class Desktop {
+       // Never send a second native input from the old focus snapshot.
+       // A single key can carry a read-only postcondition in the same window.
+       // Save still requires an independent persistence receipt.
++      const [first,after]=args.steps;
++      if(args.steps.some(s=>s.op==='waitChange')&&
++         (args.steps.length!==2||after.op!=='waitChange'||!observable(first)||args.region||args.remember||args.routine))
++        return refuse('bad_plan');
+       if(args.steps.some((step,i)=>{
++        if(step.op==='keys')return i!==0||args.steps.slice(1).some(s=>!readOnly(s))||
++          step.keys.some(k=>['Ctrl+S','Ctrl+Shift+S'].includes(k))&&args.steps.length!==1;
++        if(step.op==='activate')return args.steps.length!==1;
+         if(step.op==='focus')return args.steps.length!==1;
+         if(!commands.includes(step.op)||i===args.steps.length-1)return false;
+         return step.op!=='key'||step.key==='Ctrl+S'||i!==0||
+-          args.steps.slice(1).some(next=>!['wait','check'].includes(next.op));
++          args.steps.slice(1).some(next=>!readOnly(next));
+       }))return refuse('bad_plan');
+-      const reserved=args.steps.reduce((total,s)=>total+(s.op==='wait'?(s.timeoutMs??2000):s.op==='pulse'?s.durationMs:s.op==='drag'?dragMs(s):0),0);
++      const reserved=args.steps.reduce((total,s)=>total+(['wait','waitChange'].includes(s.op)?(s.timeoutMs??2000):s.op==='pulse'?s.durationMs:s.op==='drag'?dragMs(s):0),0);
+       if(reserved>(args.deadlineMs??8000)||args.steps.some((s,i)=>i>0&&point(s.op))||
+-         gesture(args.steps[0].op)&&args.steps.slice(1).some(s=>!['wait','check'].includes(s.op)))return refuse('bad_plan');
++         (gesture(first.op)||first.op==='click'&&this.driver.physicalClick===true)&&args.steps.slice(1).some(s=>!readOnly(s)))return refuse('bad_plan');
+       const pulses=args.steps.filter(s=>s.op==='pulse');
+       if(pulses.length&&(!this.driver.game||!this.driver.pulse||!this.driver.gameState||
+         pulses.reduce((n,s)=>n+s.durationMs,0)>(args.deadlineMs??8000)))return refuse('game_unavailable');
+@@ -192,7 +209,12 @@ export class Desktop {
+       const result=signal.aborted?{status:'stopped'}:performance.now()>=end?refuse('deadline'):await this.#run(args,signal,end);
+       if(result.status==='effect_unknown')this.#uncertain=true;
+       await record.save(result.status,result.verifiedThrough??0);
+-      if(result.status!=='effect_unknown'&&result.status!=='delivered')this.#writeUncertain=false;
++      // A single Tab is navigation, as with the legacy key path. Only
++      // release the write fence after native key-up and journal persistence.
++      // Its old view stays consumed. The new focus must be observed again.
++      const tabDelivered=result.status==='delivered'&&result.sentThrough===1&&args.steps.length===1&&
++        first.op==='keys'&&first.keys.length===1&&first.keys[0]==='Tab';
++      if(result.status!=='effect_unknown'&&(result.status!=='delivered'||result.readback==='region_changed'||tabDelivered))this.#writeUncertain=false;
+       if(!signal.aborted&&result.status==='verified'&&args.remember&&result.sentThrough>0&&!result.skipped?.length){
+         this.#memory.save(args.remember,args.steps);
+         result.remembered=args.remember;
+@@ -219,13 +241,18 @@ export class Desktop {
+       this.#frame=undefined;
+       this.#scope=scope;
+     }
+-    if(!this.#backgroundOnly)return state;
++    if(!this.#backgroundOnly){
++      if(state.canSwitch===true&&this.driver.activate&&state.display==='available'&&state.activity&&
++         this.#lease?.access==='control')return {...state,commands:[...new Set([...(state.commands??[]),'activate'])]};
++      return state;
++    }
+     const controls=state.controls.map(c=>this.driver.setParameter&&parameterAvailable(state,c)?c:{...c,actions:[]});
+     return {...state,commands:[],canSwitch:false,controls};
+   }
+-  async #capture(signal,region) {
++  async #capture(signal,region,observe) {
+     this.#frame=undefined;
+-    const image=await this.#captureSource.read(signal,false,region);
++    const raw=await this.#captureSource.read(signal,false,region);
++    const {regionDigest,...image}=raw??{};
+     signal.throwIfAborted();
+     if(!image||image.identity!==this.identity||!Buffer.isBuffer(image.data)||!image.data.length||image.data.length>262144)throw Error('capture_unavailable');
+     const scope=checkedScope(image,region);
+@@ -238,7 +265,19 @@ export class Desktop {
+       const {data,...metadata}=image;
+       this.#frame={id:randomUUID(),stamp:performance.now()-ageMs,image:metadata};
+     }
+-    return {image,frame:this.#frame?.id,visual:{...scope,bytes:image.data.length,focused:image.focused,clickable:!!this.#frame,source:image.source??'external',seq:image.seq,fallback:image.fallback??undefined,ageMs,changed:image.changed}};
++    const control=!this.#backgroundOnly&&this.#lease?.access==='control';
++    if(control&&observe)observe(raw);
++    const reason=!control?'not_authorized':!mapped?'untrusted_reader':
++      ['focus_required','no_detail','no_client_pixels','window_covered','window_occluded_partly','display_unavailable',
++        'untrusted_reader','window_unavailable'].includes(image.clickReason)?image.clickReason:
++        !this.#frame?'window_unavailable':undefined;
++    const bounds=image.captureBounds;
++    const meta={
++      ...(['window','point'].includes(image.hitTest)?{hitTest:image.hitTest}:{}),
++      ...(reason?{clickReason:reason}:{}),
++      ...(validRegion(bounds)?{captureBounds:bounds}:{})
++    };
++    return {image,frame:this.#frame?.id,visual:{...scope,...meta,bytes:image.data.length,focused:image.focused,clickable:!!this.#frame,source:image.source??'external',seq:image.seq,fallback:image.fallback??undefined,ageMs,changed:image.changed}};
+   }
+   async #inspect(args,signal) {
+     const offset=args?.offset??0;
+@@ -249,6 +288,7 @@ export class Desktop {
+     this.#view=undefined;this.#frame=undefined;
+     let state=await this.#scan(signal);
+     let extra=state.provider?{commands:state.commands,focused:state.focused,canSwitch:state.canSwitch,executor:state.provider,runtime:state.runtime,unavailable:state.unavailable}:{};
++    let patch;
+     const captureFailure=error=>{
+       const reason=sessionReason(error?.message);
+       if(reason&&reason!=='desktop_display_unavailable')throw error;
+@@ -274,7 +314,7 @@ export class Desktop {
+         extra.capture='ocr_unavailable';
+       }
+     }else if(args.image){
+-      try{Object.assign(extra,await this.#capture(signal,args.region));}
++      try{Object.assign(extra,await this.#capture(signal,args.region,raw=>{patch=sample(raw,state.layout);}));}
+       catch(error){
+         captureFailure(error);
+         // Preserve semantic access on an unsupported canvas, but never return
+@@ -303,6 +343,9 @@ export class Desktop {
+       }
+       this.#visualBase={view:this.#view.id,hash,scope,at:performance.now()};
+     }else this.#visualBase=undefined;
++    if(patch&&extra.image&&state.focused&&state.canSwitch){
++      this.#view.patch=patch;extra.visual.canWatch=true;
++    }
+     if(this.#lease?.access==='control')extra.routines=this.#memory.names();
+     this.#uncertain=false;
+     const available=capabilities(state,this.#lease?.access==='control',args,extra);
+@@ -315,6 +358,10 @@ export class Desktop {
+     if(this.#view?.id!==args.base||performance.now()-this.#view.issued>60_000)return refuse('stale_view');
+     this.#visualBase=undefined;
+     const previous=this.#view.state;
++    const watch=args.steps[1]?.op==='waitChange';
++    const basis=this.#view.patch;
++    if(watch&&(!basis||performance.now()-this.#view.issued>15000))return refuse('inspect_region_first');
++    if(['keys','activate'].includes(args.steps[0].op)&&performance.now()-this.#view.issued>15000)return refuse('stale_view');
+     // A ref always identifies a single subject of this observation. A caller
+     // waiting for a newly created control must use an explicit role and name.
+     const refs=new Map();
+@@ -327,7 +374,7 @@ export class Desktop {
+     // A background write is exactly one absolute numeric set by observed ref.
+     // Preflight the expanded batch so a later prohibited action cannot leave
+     // a partially executed plan. Conditions may only observe.
+-    const inputs=args.steps.filter(s=>!['wait','check'].includes(s.op));
++    const inputs=args.steps.filter(s=>!readOnly(s));
+     const parameter=inputs.length===1&&inputs[0].op==='set'&&parameterValue(inputs[0].value)&&
+       this.driver.setParameter&&parameterAvailable(previous,refs.get(inputs[0].ref))?inputs[0]:undefined;
+     if(this.#backgroundOnly&&inputs.length&&!parameter)return refuse('not_actionable');
+@@ -348,7 +395,7 @@ export class Desktop {
+     let dispatchAt;
+     const sent=()=>{timing.dispatchMs=(timing.dispatchMs??0)+Math.round(performance.now()-dispatchAt);dispatchAt=performance.now();};
+     const confirmed=()=>{if(dispatchAt!==undefined)timing.appResponseMs=(timing.appResponseMs??0)+Math.round(performance.now()-dispatchAt);dispatchAt=undefined;};
+-    const frame=this.#frame;
++    let frame=this.#frame,compared,feedback;
+     this.#frame=undefined;
+     this.#view=undefined;
+     const abort=AbortSignal.any([signal,AbortSignal.timeout(Math.max(0,Math.ceil(end-performance.now())))]);
+@@ -361,17 +408,93 @@ export class Desktop {
+         ?this.testDocument.allow(this.identity,args.base,args.steps,state)
+         :!args.steps.some(step=>step.op==='menu'&&step.value.endsWith('TestDocument'));
+       if(!allowed)return refuse('not_actionable');
++      if(watch){
++        const first=args.steps[0];
++        if(!physicalFocus(this.identity,previous,state))return refuse('control_lost');
++        if(point(first.op)&&(!frame||frame.id!==first.frame||performance.now()-frame.stamp>15000))return refuse('stale_frame');
++        // Recheck the exact patch from the user's most recent observation,
++        // including every raw pixel, before accepting a new native frame number.
++        await this.#capture(abort,basis.region,image=>{compared=sample(image,state.layout);});
++        if(compare(basis,compared))return refuse('stale_frame');
++        if(point(first.op)){
++          if(!this.#frame)return refuse('stale_frame');
++          frame={...this.#frame,id:first.frame,stamp:frame.stamp};
++        }
++        this.#frame=undefined;
++      }
+       for(const [index,step] of args.steps.entries()){
+         guard();
+-        if(step!==parameter&&!['wait','check'].includes(step.op)&&previous.activity&&
++        if(step!==parameter&&!readOnly(step)&&previous.activity&&
+           (state.activity?.lastInput!==previous.activity.lastInput||
+            state.activity?.foreground!==previous.activity.foreground))throw Error('control_lost');
+         if(step.op==='focus'&&state.focused===false&&!state.canSwitch)throw Error('control_lost');
+         if(step.find&&state.truncated)throw Error('ambiguous');
+-        if(pending&&!['wait','check'].includes(step.op))throw Error('verify_before_next_input');
++        if(pending&&!readOnly(step))throw Error('verify_before_next_input');
+         let subject;
+         if(step.when&&!when(state,step.when)){skipped.push(index+1);continue;}
+-        if(commands.includes(step.op)){
++        if(step.op==='activate'){
++          if(!previous.commands?.includes('activate')||!state.commands?.includes('activate')||
++             !this.driver.activate||!sameFocus(previous,state)||!string(state.layout)||
++             !Number.isSafeInteger(state.activity?.lastInput)||!string(state.activity.foreground))
++            throw Error('control_lost');
++          if(state.focused&&state.activity.foreground===this.identity.split('/')[0]){
++            skipped.push(1);verifiedThrough=1;effect='active';break;
++          }
++          guard();pending=state;dispatchAt=performance.now();
++          try{
++            const reply=await this.driver.activate(this.identity,state.activity,state.layout,abort);
++            if(reply?.identity!==this.identity||reply?.active!==true)throw Error('control_lost');
++          }catch(error){if(error.notSent===true)pending=undefined;throw error;}
++          sent();sentThrough=1;
++          const now=await this.#scan(abort);
++          if(!now.focused||now.activity?.foreground!==this.identity.split('/')[0])throw Error('control_lost');
++          state=now;pending=undefined;verifiedThrough=1;effect='active';confirmed();break;
++        }else if(step.op==='waitChange'){
++          if(!watch||!pending||sentThrough!==1||!compared)throw Error('no_readback');
++          const postLayout=state.layout;
++          const current=async()=>{
++            const now=this.driver.guard?await this.driver.guard(abort):await this.#scan(abort);
++            if(now.identity!==this.identity||now.layout!==postLayout||now.display!=='available'||
++               !state.activity?.focus||now.activity?.focus!==state.activity.focus||
++               now.activity?.foreground!==state.activity.foreground||now.activity?.lastInput!==state.activity.lastInput)
++              throw Error('control_lost');
++          };
++          if(postLayout!==previous.layout||!state.focused||state.activity?.foreground!==previous.activity.foreground)
++            throw Error('control_lost');
++          feedback=await stableChange(compared,async()=>{
++            await current();
++            let seen;
++            const result=await this.#capture(abort,basis.region,image=>{seen=sample(image,postLayout);});
++            this.#frame=undefined;
++            await current();
++            delete result.frame;result.visual.clickable=false;result.visual.clickReason='inspect_again';
++            return {sample:seen,result};
++          },step.timeoutMs??2000,abort);
++          guard();confirmed();status='delivered';effect='region_changed';break;
++        }else if(step.op==='keys'){
++          if(!previous.commands?.includes('keys')||!state.commands?.includes('keys')||!this.driver.keys)
++            throw Error('unsupported');
++          if(!physicalFocus(this.identity,previous,state))throw Error('control_lost');
++          guard();pending=state;dispatchAt=performance.now();
++          const release=Promise.withResolvers();
++          this.#pointerRelease=release.promise;
++          this.#writeUncertain=true;
++          try{
++            const reply=await this.driver.keys(step,abort,state.activity,state.layout);
++            release.resolve(reply?.released===true);
++            if(reply?.sent!==true||reply?.released!==true)throw Error('no_readback');
++          }catch(error){
++            const unsent=error?.notSent===true&&error.released!==false;
++            release.resolve(unsent||error?.released===true);
++            if(unsent){pending=undefined;this.#writeUncertain=false;}
++            throw error;
++          }
++          sent();sentThrough=index+1;
++          effect=step.keys[0]==='Ctrl+S'?'save_requested':
++            ['Ctrl+O','Ctrl+Shift+S'].includes(step.keys[0])?'dialog_requested':'keys_requested';
++          if(args.steps.length===1){status='delivered';break;}
++          state=await this.#scan(abort);guard();continue;
++        }else if(commands.includes(step.op)){
+           if(!this.driver.command||!state.commands?.includes(step.op))throw Error('unsupported');
+           if(step.ref&&!locate(state,step).length)throw Error('stale_ref');
+           guard();pending=state;dispatchAt=performance.now();
+@@ -409,7 +532,7 @@ export class Desktop {
+           if(!f||step.frame!==f.id||observationScope(previous)!==this.#scope||performance.now()-f.stamp>15000||index!==0||
+              step.x>=f.image.width||step.y>=f.image.height||
+              step.op==='drag'&&(step.toX>=f.image.width||step.toY>=f.image.height))throw Error('stale_frame');
+-          const physical=gesture(step.op);
++          const physical=gesture(step.op)||this.driver.physicalClick===true;
+           if(typeof this.driver[step.op]!=='function')throw Error('unsupported');
+           if(physical){
+             const image=f.image;
+@@ -504,7 +627,7 @@ export class Desktop {
+     }catch(error){
+       status=pending?'effect_unknown':signal.aborted?'stopped':verifiedThrough?'needs_decision':'refused';
+       const session=sessionReason(error.message);
+-      reason=session??(abort.aborted?'stopped_or_timed_out':/^(control_lost|unsupported|missing|ambiguous|not_actionable|no_readback|condition_not_met|unchanged_condition|verify_before_next_input|stale_ref|stale_frame|value_type|deadline|target_changed|stale_target|game_changed|game_unavailable)$/.test(error.message)?error.message:'driver_error');
++      reason=session??(abort.aborted?'stopped_or_timed_out':/^(input_changed|input_unavailable|key_deadline|key_held|foreground_denied|point_covered|point_outside|point_changed|path_covered|layout_changed|change_not_observed|release_unconfirmed|control_lost|unsupported|missing|ambiguous|not_actionable|no_readback|condition_not_met|unchanged_condition|verify_before_next_input|stale_ref|stale_frame|value_type|deadline|target_changed|stale_target|game_changed|game_unavailable)$/.test(error.message)?error.message:'driver_error');
+       if(session)this.stop();
+     }
+     const result={status,reason,...(effect?{effect}:{}),sentThrough,verifiedThrough,timing,changes:diff(previous.controls,state.controls)};
+@@ -514,7 +637,12 @@ export class Desktop {
+     }
+     if(skipped.length)result.skipped=skipped;
+     if(validState(game)&&!pending&&args.steps.some(s=>s.op==='pulse'))result.game=game;
+-    if(!effect&&!abort.aborted&&(status==='verified'||status==='delivered'&&!gesture(args.steps[0].op))){
++    if(feedback&&!abort.aborted&&status==='delivered'){
++      Object.assign(result,feedback,{readback:'region_changed',
++        next:'Only the watched region changed. Check the returned crop against the goal. Inspect again before any new action. Do not replay.'});
++      return result;
++    }
++    if(!effect&&!abort.aborted&&(status==='verified'||status==='delivered'&&!gesture(args.steps[0].op)&&!this.driver.physicalClick)){
+       this.#view={state,id:randomUUID(),issued:performance.now(),game};
+       result.nextView=this.#view.id;
+     }
+diff --git a/packages/desktop-runner/keyboard.ps1 b/packages/desktop-runner/keyboard.ps1
+new file mode 100644
+index 0000000..59445ae
+--- /dev/null
++++ b/packages/desktop-runner/keyboard.ps1
+@@ -0,0 +1,54 @@
++# Called only by the private, control-authorized window worker. No public
++# method accepts a handle, script, key code, input flags or timer values.
++function Confirm-DeliveredKeys($Req,$Sequence) {
++  # A new owned modal can disable its parent. Only a completely delivered
++  # Open / Save As chord may reach this post-check. The next observation
++  # must still establish an unambiguous owner before any dialog interaction.
++  if(!$Sequence.Sent -or !$Sequence.Released -or $Req.keys.Count -ne 1 -or
++     $Req.keys[0] -cnotin @('Ctrl+O','Ctrl+Shift+S')){
++    Confirm-Target
++    return
++  }
++  if((Get-WindowIdentity $target) -cne $identity -or [CoffeeWindow]::IsIconic($target) -or
++     ![Windows.Automation.Automation]::Compare($first,[Windows.Automation.AutomationElement]::FromHandle($target))){
++    throw 'Target replaced'
++  }
++}
++function Invoke-WindowKeys($Req) {
++  $sequence=$null
++  try {
++    if(!$Gestures -or $Req.identity -cne $identity -or $Req.foreground -cne [string]$target -or
++       !$Req.focus -or !$Req.layout -or $null -eq $Req.lastInput -or
++       $Req.keys -isnot [array] -or $Req.keys.Count -lt 1 -or $Req.keys.Count -gt 24){
++      return @{error='not_actionable';notSent=$true;released=$true}
++    }
++    foreach($key in $Req.keys){
++      if($key -isnot [string]){return @{error='bad_plan';notSent=$true;released=$true}}
++    }
++    # Defer compilation until the first opted-in keyboard operation.
++    if(!('CoffeeWindowKeys' -as [type])){
++      Add-Type -TypeDefinition ([IO.File]::ReadAllText("$PSScriptRoot\KeyboardSequence.cs"))
++    }
++    Confirm-Target
++    $sessionNumber=[Diagnostics.Process]::GetCurrentProcess().SessionId
++    $valid=[Func[bool]]{
++      return ([CoffeeWindow]::ActiveDesktop() -and [CoffeeWindow]::IsWindowVisible($target) -and
++        [CoffeeWindow]::IsWindowEnabled($target) -and ![CoffeeWindow]::IsIconic($target) -and
++        ![CoffeeSession]::Reason($sessionNumber) -and ![CoffeeSession]::Display() -and
++        [VisualGuard]::Layout($target) -ceq $Req.layout -and
++        [CoffeeAccessible]::FocusStamp($target) -ceq $Req.focus)
++    }
++    $sequence=[CoffeeWindowKeys]::new($target,[int]($identity.Split('/')[1]),[uint32]$Req.lastInput,$valid)
++    $sequence.Run([string[]]$Req.keys)
++    Confirm-DeliveredKeys $Req $sequence
++    return @{sent=$sequence.Sent;released=$sequence.Released}
++  }catch{
++    $reason=$_.Exception.Message
++    if($reason -notlike 'desktop_*'){$reason='control_lost'}
++    if($sequence -and $sequence.Failure -cin @('input_changed','input_unavailable','key_deadline','key_held','layout_changed')){
++      $reason=$sequence.Failure
++    }
++    $released=(!$sequence -or $sequence.Released)
++    return @{error=$reason;notSent=($released -and (!$sequence -or !$sequence.Sent));released=$released}
++  }
++}
+diff --git a/packages/desktop-runner/native-driver.mjs b/packages/desktop-runner/native-driver.mjs
+index 1b1fffa..446aca3 100644
+--- a/packages/desktop-runner/native-driver.mjs
++++ b/packages/desktop-runner/native-driver.mjs
+@@ -2,6 +2,7 @@ import {join} from 'node:path';
+ import {privatePipe} from './private-pipe.mjs';
+ import {prepareOmp} from './engines.mjs';
+ import {windowsDriver} from './windows.mjs';
++import {withWindowKeys} from './window-keys.mjs';
+ 
+ // AX actions alone do not tell us a scroll percentage, selected state,
+ // expansion state or boolean toggle result. Use a fresh UIA ref for those
+@@ -105,7 +106,8 @@ export function nativeDriver(root,row,clipboard,foreground){
+  }
+  const patterns=withWindowsPatterns(row.identity,scanNative,
+   (step,control,signal)=>issue({method:'act',op:step.op,ref:control.id,name:control.name,value:step.value},signal),base);
+- return {...base,close(){closed=true;const stopped=base.close();pipe?.close();return stopped;},scan:patterns.scan,setParameter:patterns.setParameter,
++ return {...base,close(){closed=true;const stopped=base.close();pipe?.close();return stopped;},
++  ...withWindowKeys(row,foreground,base,patterns.scan),setParameter:patterns.setParameter,
+   async command(step,signal,observed){
+    if(step.op==='focus'){
+     const guard=await base.guard(signal);
+diff --git a/packages/desktop-runner/native.ps1 b/packages/desktop-runner/native.ps1
+index a05b147..81db0f0 100644
+--- a/packages/desktop-runner/native.ps1
++++ b/packages/desktop-runner/native.ps1
+@@ -18,6 +18,7 @@ using System.Text;
+ using System.Runtime.InteropServices;
+ public class CoffeeWindow {
+   [DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow();
++  [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr window);
+   [StructLayout(LayoutKind.Sequential)]
+   private struct LastInput { public uint Size; public uint At; }
+   [DllImport("user32.dll")] private static extern bool GetLastInputInfo(ref LastInput info);
+diff --git a/packages/desktop-runner/package-lock.json b/packages/desktop-runner/package-lock.json
+index 6ed9f6a..e5cd6e1 100644
+--- a/packages/desktop-runner/package-lock.json
++++ b/packages/desktop-runner/package-lock.json
+@@ -1,12 +1,12 @@
+ {
+   "name": "pi-coffee-desktop-runner",
+-  "version": "0.5.9",
++  "version": "0.6.0",
+   "lockfileVersion": 3,
+   "requires": true,
+   "packages": {
+     "": {
+       "name": "pi-coffee-desktop-runner",
+-      "version": "0.5.9",
++      "version": "0.6.0",
+       "dependencies": {
+         "ws": "8.21.3"
+       },
+diff --git a/packages/desktop-runner/package.json b/packages/desktop-runner/package.json
+index 1553fbd..dbe9ac7 100644
+--- a/packages/desktop-runner/package.json
++++ b/packages/desktop-runner/package.json
+@@ -1,6 +1,6 @@
+ {
+   "name": "pi-coffee-desktop-runner",
+-  "version": "0.5.9",
++  "version": "0.6.0",
+   "description": "PI Coffee device-side desktop assistant for authorized Coffee sessions",
+   "type": "module",
+   "engines": { "node": ">=22.19.0" },
+diff --git a/packages/desktop-runner/provider-panel.mjs b/packages/desktop-runner/provider-panel.mjs
+index eff8ffd..e710b30 100644
+--- a/packages/desktop-runner/provider-panel.mjs
++++ b/packages/desktop-runner/provider-panel.mjs
+@@ -75,6 +75,9 @@ export async function runPanel(root,id,slot,{open,launch,cubase15,backgroundPoli
+       if(connection||closed)break;
+       stage('connecting');
+       windows=windowList(panel.pid);
++      // Overlap PowerShell startup with the authenticated SSH handshake.
++      // No window enumeration occurs until the granted inspect command.
++      if(config.wire)windows.warm();
+       const desktop=new OnDemand({arbiter,launch,cubase15,backgroundPolicy,dir:profile,list:windows.list,open,report});
+       connection=serve(config,desktop,'PI Coffee · automatic',report,dirname(root));
+     }
+diff --git a/packages/desktop-runner/test/pointer-area.test.mjs b/packages/desktop-runner/test/pointer-area.test.mjs
+new file mode 100644
+index 0000000..e7afe1d
+--- /dev/null
++++ b/packages/desktop-runner/test/pointer-area.test.mjs
+@@ -0,0 +1,131 @@
++import assert from 'node:assert/strict';
++import {test} from 'node:test';
++import {execFileSync} from 'node:child_process';
++import {EventEmitter} from 'node:events';
++import {PassThrough} from 'node:stream';
++import {createHash} from 'node:crypto';
++import {WindowCapture} from '../capture.mjs';
++import {powerShellExecutable,windowWorker} from '../windows.mjs';
++
++const identity='1/2/3/4',image={identity,dpi:144,seq:3},activity={lastInput:23,focus:'2/7/1',foreground:'1'};
++const layout='-200/100/400/400/144';
++function fixture(t,gestures=true,deny=false){
++ const child=Object.assign(new EventEmitter(),{stdin:new PassThrough(),stdout:new PassThrough(),exitCode:null});
++ const calls=[];
++ child.kill=()=>{
++  if(child.exitCode!==null)return;
++  child.exitCode=0;child.stdout.end();child.emit('close',0);
++ };
++ child.stdin.on('data',line=>{
++  const req=JSON.parse(line);
++  calls.push(req);
++  const result=req.method==='prepareGesture'?
++    (deny?{error:'point_covered',notSent:true}:{ready:true}):
++    {sent:true,released:true};
++  child.stdout.write(JSON.stringify({...result,identity})+'\n');
++ });
++ const driver=windowWorker(child,{gestures});
++ t.after(()=>driver.close());
++ return {driver,calls};
++}
++test('foreground single click uses the same checked prepare/commit and release path as drag',async t=>{
++ const {driver,calls}=fixture(t);
++ assert.equal(driver.physicalClick,true);
++ const result=await driver.click({op:'click',x:3,y:5},image,new AbortController().signal,activity,layout);
++ assert.deepEqual(calls,[
++   {method:'prepareGesture',op:'click',x:3,y:5,seq:3,dpi:144,layout,lastInput:23,focus:'2/7/1'},
++   {method:'performGesture',seq:3}]);
++ assert.equal(result.sent,true);
++ assert.equal(result.released,true);
++ assert.equal(driver.releaseUnconfirmed(),false);
++});
++test('a covered hit never commits or falls back to another kind of click',async t=>{
++ const {driver,calls}=fixture(t,true,true);
++ await assert.rejects(driver.click({op:'click',x:3,y:5},image,new AbortController().signal,activity,layout),
++   {message:'point_covered',notSent:true});
++ assert.deepEqual(calls.map(c=>c.method),['prepareGesture']);
++ assert.equal(driver.releaseUnconfirmed(),false);
++});
++test('a legacy worker without foreground consent exposes no physical gesture or key method',t=>{
++ const {driver}=fixture(t,false);
++ for(const name of ['physicalClick','doubleClick','drag','keys'])assert.equal(driver[name],undefined);
++});
++test('a capture adapter cannot forge clickable geometry or an original-region digest',async()=>{
++ const capture=new WindowCapture({scan:async()=>({identity})},identity);
++ capture.use({version:1,source:'wgc',capture:async()=>({identity,clickable:true,hitTest:'point',
++   regionDigest:'a'.repeat(64),captureBounds:{x:0,y:0,width:1024,height:768},clickReason:'focus_required'})});
++ const result=await capture.read(new AbortController().signal);
++ assert.deepEqual(result,{identity,source:'wgc',clickable:false,clickReason:'untrusted_reader'});
++});
++
++// Compile the production C# and exercise only rectangle algebra, in-memory
++// BGR data and a fake sequence. There is no live HWND, capture or input.
++test('Windows point map survives an unrelated overlay and rejects hidden endpoints and crossed paths',
++ {skip:process.platform!=='win32',timeout:30000},()=>{
++ const script=String.raw`
++ $ErrorActionPreference='Stop'
++ $visual=[IO.File]::ReadAllText((Resolve-Path .\VisualGuard.cs).Path)
++ $fixture=@'
++ public static class Regions {
++    static void Require(bool ok,string label){if(!ok)throw new Exception(label);}
++    public static string Check(){
++        var client=new Rectangle(-600,100,800,450);
++        // GetWindowRect includes a non-client border for maximized windows.
++        var rect=new Rectangle(-608,70,816,488);
++        var displays=new[]{new Rectangle(-800,0,800,550),new Rectangle(0,0,800,600)};
++        var chrome=new Rectangle(-50,0,410,100);
++        var taskbar=new Rectangle(-800,540,800,10);
++        var thin=new Rectangle(-24,200,1,32);
++        var free=new PointerArea(client,rect,displays,new[]{chrome,thin,taskbar});
++        Require(free.Available&&free.Reason=="window_occluded_partly","partial");
++        Require(free.Contains(-600,100)&&free.Contains(-25,207),"exposed");
++        Require(!free.Contains(-601,100)&&!free.Contains(-20,544),"outside");
++        Require(!free.Contains(-24,207)&&free.Contains(-23,207),"edge");
++        Require(!free.CoversSegment(-89,210,59,210),"crossed overlay");
++        Require(free.CoversSegment(-89,240,59,240),"clear across monitors");
++        var full=new PointerArea(client,client,displays,new[]{
++          new Rectangle(-600,100,400,450),new Rectangle(-200,100,400,450)});
++        Require(!full.Available&&full.Reason=="window_covered","union");
++        var crop=new Rectangle(-180,320,90,30);
++        var little=new PointerArea(client,crop,displays,new[]{chrome,taskbar,thin});
++        Require(little.Available&&little.Reason==null&&little.Contains(-180,320),"clear crop");
++        Require(!little.Contains(-180,319)&&!little.Contains(-90,333),"crop bound");
++        var hidden=new PointerArea(client,crop,displays,null);
++        Require(!hidden.Available&&hidden.Reason=="window_unavailable","failed enumeration");
++        var gap=new PointerArea(client,client,new[]{
++          new Rectangle(-800,0,800,550),new Rectangle(42,0,800,600)},new Rectangle[0]);
++        Require(!gap.CoversSegment(-10,140,60,140),"monitor gap");
++        var bits=new byte[4*4*2];
++        for(int i=0;i<bits.Length;i++)bits[i]=(byte)i;
++        var bounds=new Rectangle(-100,-12,4,2);
++        var middle=new Rectangle(-99,-12,2,2);
++        string digest=VisualGuard.Digest(bits,bounds,middle);
++        bits[0]++;bits[7]++;bits[11]++;bits[31]++;
++        Require(digest==VisualGuard.Digest(bits,bounds,middle),"ignore padding and alpha");
++        bits[20]++;
++        Require(digest!=VisualGuard.Digest(bits,bounds,middle),"pending region changed");
++        return digest;
++    }
++ }
++'@
++ Add-Type -ReferencedAssemblies System.Windows.Forms,System.Drawing -TypeDefinition ($visual+$fixture)
++ $sequence=[IO.File]::ReadAllText((Resolve-Path .\PointerGesture.cs).Path)
++ $fake=@'
++ public class FakeClick : PointerSequence {
++    public int downs,ups,moves;
++    protected override void Move(int x,int y,bool held){moves++;}
++    protected override void Down(){downs++;}
++    protected override void Up(){ups++;}
++    protected override void Wait(int ms,bool held){if(held)throw new OperationCanceledException();}
++ }
++'@
++ Add-Type -TypeDefinition ($sequence+$fake)
++ $click=[FakeClick]::new()
++ try{$click.Click(-10,70)}catch{}
++ if($click.downs -ne 1 -or $click.ups -ne 1 -or $click.moves -ne 1 -or !$click.Released){throw 'release'}
++ [Console]::WriteLine([Regions]::Check())`;
++ const result=execFileSync(powerShellExecutable(),['-NoProfile','-NonInteractive','-EncodedCommand',
++  Buffer.from(script,'utf16le').toString('base64')],{cwd:import.meta.dirname+'/..',encoding:'utf8',timeout:27000});
++ const raw=Buffer.from([4,5,6,8,9,10,20,21,22,24,25,26]);
++ assert.equal(result.trim(),createHash('sha256').update(raw).digest('hex'));
++});
+diff --git a/packages/desktop-runner/test/visual-readback.test.mjs b/packages/desktop-runner/test/visual-readback.test.mjs
+new file mode 100644
+index 0000000..f849fe6
+--- /dev/null
++++ b/packages/desktop-runner/test/visual-readback.test.mjs
+@@ -0,0 +1,126 @@
++import test from 'node:test';
++import assert from 'node:assert/strict';
++import {randomUUID,createHash} from 'node:crypto';
++import {mkdtemp,rm} from 'node:fs/promises';
++import {join} from 'node:path';
++import {tmpdir} from 'node:os';
++import {Desktop} from '../desktop.mjs';
++
++const area={x:50,y:70,width:160,height:80};
++const number={op:'keys',keys:['Ctrl+A','-','2','.','5','Enter']};
++const observe={op:'waitChange',timeoutMs:900};
++async function surface(t,flags={}){
++ const dir=await mkdtemp(join(tmpdir(),'app-readback-'));
++ const identity='23/17/553/4',state={identity,provider:'windows',canSwitch:true,focused:true,
++  layout:'-100/5/680/700/120',display:'available',activity:{foreground:'23',focus:'17/1/23',lastInput:4},
++  commands:['keys'],controls:[{id:'v',role:'text',name:'Level',value:'0',actions:[]} ]};
++ let n=0,events=0;
++ const report=()=>createHash('sha256').update(state.controls[0].value).digest('hex');
++ const emit=async()=>{events++;if(!flags.noChange)state.controls[0].value='-2.5';
++  if(flags.fail)throw Error('interrupted');
++  return {sent:true,released:true};
++ };
++ const driver={physicalClick:true,keys:emit,click:emit,scan:async()=>structuredClone(state),
++  async capture(signal,region){
++   signal.throwIfAborted();n++;
++   const digest=flags.flash&&n===3?'a'.repeat(64):report();
++   return {identity,focused:true,source:'print',seq:flags.stale&&n>2?2:n,region,
++    windowWidth:780,windowHeight:695,dpi:flags.scaled&&n>2?144:120,
++    width:160,height:80,clickable:true,regionDigest:digest,hitTest:'point',captureBounds:area,
++    mimeType:'image/jpeg',data:Buffer.from('synthetic')};
++  }};
++ const app=new Desktop({dir,driver,identity,maxAccess:'control',backgroundOnly:!!flags.background});
++ app.grant('g',flags.view?'view':'control');
++ t.after(async()=>{app.stop();await rm(dir,{recursive:true,force:true});});
++ const inspect=(region=area)=>app.call('g',randomUUID(),'inspect',{image:true,region});
++ const run=(v,steps,id=randomUUID())=>app.call('g',id,'run',{base:v.view,steps});
++ return {app,state,inspect,run,events:()=>events,count:()=>n,report};
++}
++for(const method of ['click','keys']){
++ test(method+' uses an exact preflight and two stable observations, never reports business success or repeats input',async t=>{
++  const f=await surface(t),v=await f.inspect();
++  assert.equal(v.visual.canWatch,true);assert.equal(v.visual.hitTest,'point');
++  assert.equal(JSON.stringify(v).includes(f.report()),false);
++  const action=method==='keys'?number:{op:'click',frame:v.frame,x:10,y:12};
++  const id=randomUUID(),steps=[action,observe];
++  const r=await f.run(v,steps,id);
++  assert.equal(r.status,'delivered');assert.equal(r.readback,'region_changed');
++  assert.equal(r.verifiedThrough,0);assert.equal(r.visual.clickable,false);assert.ok(r.image);
++  assert.equal(r.frame,undefined);assert.equal(r.nextView,undefined);
++  assert.equal(f.count(),4);assert.equal(JSON.stringify(r).includes(f.report()),false);
++  assert.equal((await f.run(v,steps,id)).replay,true);
++  assert.equal(f.events(),1);
++  assert.equal((await f.run(await f.inspect(),[number,{op:'check',ref:'v',value:'-2.5'}])).status,'effect_unknown');
++ });
++}
++test('a released Tab permits a new plan only after reobserving focus',async t=>{
++ const f=await surface(t);
++ const old=await f.inspect();
++ const tab=await f.run(old,[{op:'keys',keys:['Tab']}]);
++ assert.equal(tab.status,'delivered');assert.equal(tab.nextView,undefined);
++ assert.equal((await f.run(old,[number])).status,'refused');
++ assert.equal(f.events(),1);
++ f.state.activity.focus='17/2/23';f.state.controls[0].value='0';
++ const r=await f.run(await f.inspect(),[number,{op:'check',ref:'v',value:'-2.5'}]);
++ assert.equal(r.status,'verified');assert.equal(f.events(),2);
++});
++test('Tab with an unconfirmed key-up keeps the write fence',async t=>{
++ const f=await surface(t);
++ f.app.driver.keys=async()=>({sent:true,released:false});
++ assert.equal((await f.run(await f.inspect(),[{op:'keys',keys:['Tab']}])).status,'effect_unknown');
++ assert.equal((await f.run(await f.inspect(),[number])).reason,'receipt_unavailable');
++});
++test('checks the UI value after a keyboard sequence, not just its delivery',async t=>{
++ const f=await surface(t);
++ const r=await f.run(await f.inspect(),[number,{op:'check',ref:'v',value:'-2.5'}]);
++ assert.equal(r.status,'verified');assert.equal(r.verifiedThrough,2);
++});
++for(const options of [{noChange:true},{noChange:true,flash:true},{stale:true},{scaled:true},{fail:true}]){
++ test('refuses to advance on missing or unstable evidence '+JSON.stringify(options),async t=>{
++  const f=await surface(t,options),v=await f.inspect();
++  const r=await f.run(v,[number,{...observe,timeoutMs:380}]);
++  assert.equal(r.status,'effect_unknown');assert.equal(r.readback,undefined);
++  assert.equal((await f.run(await f.inspect(),[number])).status,'effect_unknown');
++  assert.equal(f.events(),1);
++ });
++}
++test('a different initial value, replaced focus, changed layout or prior user input is not sent',async t=>{
++ for(const update of [s=>s.controls[0].value='10',s=>s.activity.focus='17/2/23',s=>s.layout+='x',s=>s.activity.lastInput++]){
++  const f=await surface(t),v=await f.inspect();
++  update(f.state);
++  assert.equal((await f.run(v,[number,observe])).status,'refused');assert.equal(f.events(),0);
++ }
++});
++test('does not allow visual confirmation of saves, submissions or a second action',async t=>{
++ const f=await surface(t),v=await f.inspect();
++ for(const k of ['Ctrl+S','Ctrl+Shift+S','Enter','Ctrl+Enter','Ctrl+N','Ctrl+O']){
++  assert.equal((await f.run(v,[{op:'keys',keys:[k]},observe])).reason,'bad_plan');
++ }
++ assert.equal((await f.run(v,[number,observe,number])).reason,'bad_plan');
++ assert.equal((await f.run(await f.inspect({x:0,y:0,width:650,height:600}),[number,observe])).reason,'inspect_region_first');
++ assert.equal(f.events(),0);
++});
++test('view and background-only grants expose neither watch nor physical input',async t=>{
++ for(const opts of [{view:true},{background:true}]){
++  const f=await surface(t,opts),v=await f.inspect();
++  assert.equal(v.visual.canWatch,undefined);assert.equal(v.visual.clickReason,'not_authorized');
++  assert.equal((await f.run(v,[number])).status,'refused');assert.equal(f.events(),0);
++ }
++});
++
++test('activate is an isolated exact-window operation, independent of editable AX references',async t=>{
++ const f=await surface(t);
++ f.state.focused=false;f.state.activity.foreground='32';
++ let attempts=0;
++ f.app.driver.activate=async(identity,activity,layout)=>{
++  attempts++;assert.equal(activity.foreground,'32');assert.equal(layout,f.state.layout);
++  f.state.focused=true;f.state.activity.foreground='23';
++  return {identity,active:true};
++ };
++ const view=await f.inspect();
++ assert.ok(view.commands.includes('activate'));
++ assert.equal((await f.run(view,[{op:'activate'},number])).reason,'bad_plan');
++ const r=await f.run(view,[{op:'activate'}]);
++ assert.equal(r.status,'verified');assert.equal(r.nextView,undefined);assert.equal(r.effect,'active');
++ assert.equal(attempts,1);
++});
+diff --git a/packages/desktop-runner/test/window-keys.test.mjs b/packages/desktop-runner/test/window-keys.test.mjs
+new file mode 100644
+index 0000000..233b777
+--- /dev/null
++++ b/packages/desktop-runner/test/window-keys.test.mjs
+@@ -0,0 +1,277 @@
++import assert from 'node:assert/strict';
++import {test} from 'node:test';
++import {execFileSync} from 'node:child_process';
++import {EventEmitter} from 'node:events';
++import {PassThrough} from 'node:stream';
++import {validKeys,validCommand} from '../commands.mjs';
++import {withWindowKeys} from '../window-keys.mjs';
++import {powerShellExecutable,windowWorker} from '../windows.mjs';
++
++const op=keys=>({op:'keys',keys});
++const valid=[['a'],['Shift+M'],['x','Y'],['Shift+D','X','-','2','Enter'],['Ctrl+A','-','3','.','2','5','Enter'],
++ ['-','.','3'],['F2'],['Ctrl+S'],['Ctrl+Shift+S'],['Ctrl+Y'],['Ctrl+Enter'],['Tab'],['Left'],['Backspace'],
++ ['Escape'],['Enter'],['Space'],['0'],['.'],['-'],['2','.','7'],Array(24).fill('5')];
++const invalid=[[],null,'Ctrl+S',[12],[false],['Win+R'],['Alt+Tab'],['Ctrl+Alt+Delete'],['Ctrl+V'],['Ctrl+Shift+Escape'],
++ ['-2.5'],['a','b','c'],['X','Y','Z','Enter'],['Shift+X','Enter'],['Ctrl+S','1'],['Ctrl+A','Enter'],
++ ['Enter','Enter'],['1','2','Enter','4'],['1','.','.','2'],['1','-','2'],['+'],['A\n'],['5;'],['0\0'],
++ ['0','Ctrl+S'],['1','Ctrl+Enter'],['Ctrl'],['Ctrl+N','a'],Array(25).fill('5')];
++test('window input accepts fixed accelerators or one bounded numeric action',()=>{
++ for(const sequence of valid){
++  assert.equal(validKeys(op(sequence)),true,JSON.stringify(sequence));
++  assert.equal(validCommand(op(sequence)),true);
++ }
++});
++test('window input rejects arbitrary text, system combinations, stale refs and mixed actions',()=>{
++ for(const sequence of invalid)assert.equal(validKeys(op(sequence)),false,JSON.stringify(sequence));
++ for(const patch of [{ref:'editor'},{value:'123'},{layout:'anything'},{op:'key'},{when:{}},{repeat:2},{durationMs:0}]){
++  assert.equal(validKeys({...op(['1']),...patch}),false);
++ }
++ assert.equal(validKeys(op(new Array(2))),false);
++});
++
++const identity='128/77/456/3',row={identity,handle:'128'};
++const activity={foreground:'128',focus:'77/31/129',lastInput:567},layout='-950/33/326/670/144';
++const state={identity,activity,layout,display:'available',focused:true,canSwitch:true,controls:[]};
++const action=op(['Ctrl+A','-','3','.','5','Enter']);
++function setup(enabled=true){
++ const calls=[];
++ const adapter={keys:async(...args)=>{calls.push(args);return {sent:true,released:true};}};
++ const f={state:structuredClone(state),calls,ctrl:new AbortController()};
++ f.driver=withWindowKeys(row,enabled,adapter,async()=>structuredClone(f.state));
++ f.run=(observed=activity,position=layout)=>f.driver.keys(action,f.ctrl.signal,observed,position);
++ return f;
++}
++
++test('keys are available on a focused custom surface without declaring any semantic edit ref',async()=>{
++ const f=setup();
++ await assert.rejects(f.run(),{notSent:true});
++ const seen=await f.driver.scan(f.ctrl.signal);
++ assert.deepEqual(seen.commands,['keys']);
++ assert.deepEqual(await f.run(),{sent:true,released:true});
++ assert.deepEqual(f.calls,[[action,f.ctrl.signal,activity,layout,identity]]);
++ await assert.rejects(f.run(),{notSent:true});
++ assert.equal(f.calls.length,1);
++});
++test('no physical path on a grant without explicit foreground permission',async()=>{
++ for(const flag of [false,null,0]){
++  const f=setup(flag);
++  assert.equal(f.driver.keys,undefined);
++  assert.equal((await f.driver.scan(f.ctrl.signal)).commands,undefined);
++ }
++});
++test('hidden, replaced, unbound or incomplete focus snapshots cannot deliver keys',async()=>{
++ const f=setup();
++ for(const patch of [{blocked:true},{focused:false},{canSwitch:false},{display:'unavailable'},
++  {identity:'128/77/888/3'},{layout:null},{activity:{...activity,foreground:'129'}},{activity:{...activity,focus:'78/31/129'}},
++  {activity:{...activity,focus:undefined}},{activity:{...activity,lastInput:null}}]){
++  f.state={...state,...patch};
++  const seen=await f.driver.scan(f.ctrl.signal);
++  assert.equal(seen.commands,undefined);
++  await assert.rejects(f.run(),{notSent:true});
++ }
++ assert.equal(f.calls.length,0);
++});
++test('stale activity or an aborted request consumes the snapshot before dispatch',async()=>{
++ const f=setup();
++ for(const patch of [{lastInput:1320},{foreground:'777'},{focus:'77/31/444'}]){
++  await f.driver.scan(f.ctrl.signal);
++  await assert.rejects(f.run({...activity,...patch}),{notSent:true});
++  await assert.rejects(f.run(),{notSent:true});
++ }
++ await f.driver.scan(f.ctrl.signal);
++ await assert.rejects(f.run(activity,'new'),{notSent:true});
++ await f.driver.scan(f.ctrl.signal);
++ f.ctrl.abort();await assert.rejects(f.run(),{notSent:true,released:true});
++ assert.equal(f.calls.length,0);
++});
++
++for(const outcome of ['cancelled','refused','wrong-identity','missing-release','pipe-lost']){
++ test('closing keyboard input waits for the actual OS reply: '+outcome,{timeout:8000},async()=>{
++  const child=Object.assign(new EventEmitter(),{stdin:new PassThrough(),stdout:new PassThrough(),exitCode:null});
++  const command=Promise.withResolvers(),events=[];
++  child.kill=()=>{events.push('kill');};
++  child.stdin.on('data',line=>{
++   if(line.toString().trim()==='cancel'){events.push('cancel');return;}
++   const input=JSON.parse(line);
++   events.push(input.method);
++   command.resolve(input);
++  });
++  const ctrl=new AbortController();
++  const f=windowWorker(child,{gestures:true});
++  const request=f.keys(action,ctrl.signal,activity,layout,identity);
++  assert.deepEqual(await command.promise,{method:'keys',keys:action.keys,layout,identity,...activity});
++  ctrl.abort();
++  const closing=f.close();
++  assert.equal(f.releaseUnconfirmed(),true);
++  assert.deepEqual(events,['keys','cancel']);
++  if(outcome!=='pipe-lost')child.stdout.write(JSON.stringify({
++   identity:outcome==='wrong-identity'?'123/77/456/3':identity,
++   error:'control_lost',notSent:outcome==='refused',released:outcome==='missing-release'?undefined:true
++  })+'\n');
++  child.stdout.end();child.exitCode=0;child.emit('close',0);
++  await assert.rejects(request,error=>outcome==='refused'?error.notSent===true:!error.notSent);
++  assert.equal(await closing,['refused','cancelled'].includes(outcome));
++  assert.equal(f.close(),closing);
++  assert.deepEqual(events,['keys','cancel']);
++ });
++}
++
++// Compile the shipping C# on Windows. Only its platform-independent sequencing
++// is executed here: the recorder has no window, key handle or OS input calls.
++test('Windows keyboard sequencing rejects bad suffixes and unwinds partial chords on every stop',
++ {skip:process.platform!=='win32',timeout:25000},()=>{
++ const source=String.raw`
++ $ErrorActionPreference='Stop'
++ [void][scriptblock]::Create([IO.File]::ReadAllText((Resolve-Path .\keyboard.ps1).Path))
++ $keyboard=[IO.File]::ReadAllText((Resolve-Path .\KeyboardSequence.cs).Path)
++ $fake=@'
++ public sealed class RecordingKeys : WindowKeySequence {
++   public int guards,emissions;
++   public int failAfter=-1,take=-1;
++   public bool failRelease;
++   public string down="",up="";
++   protected override void Guard(){
++     if(guards++==failAfter)throw new OperationCanceledException();
++   }
++   protected override ushort[] NumberKey(char c){return new ushort[]{c};}
++   protected override int Emit(ushort[] chord){
++     emissions++;
++     foreach(var key in chord)down+=key+"/";
++     return take>=0?take:chord.Length*2;
++   }
++   protected override bool Release(ushort key){up+=key+"/";return !failRelease;}
++   protected override bool AllUp(ushort[] unused){return true;}
++   protected override void Pause(){}
++ }
++'@
++ Add-Type -TypeDefinition ($keyboard+$fake)
++ $cases=ConvertFrom-Json -InputObject $env:COFFEE_KEYS_CASES
++ foreach($seq in $cases.valid){
++   $x=[RecordingKeys]::new()
++   $x.Run([string[]]$seq)
++   if($x.emissions -ne $seq.Count -or !$x.Sent -or !$x.Released){throw 'valid token'}
++ }
++ foreach($seq in $cases.invalid){
++   $x=[RecordingKeys]::new()
++   try{$x.Run([string[]]$seq)}catch{}
++   if($x.Sent -or !$x.Released -or $x.emissions){throw 'invalid token'}
++ }
++ $x=[RecordingKeys]::new()
++ $x.failAfter=1
++ try{$x.Run([string[]]@('Ctrl+A','-','3','.','5','Enter'))}catch{}
++ if(!$x.Sent -or !$x.Released -or $x.emissions -ne 1 -or $x.down -cne '17/65/'){throw 'interrupted chord'}
++ foreach($n in 0..5){
++   $x=[RecordingKeys]::new()
++   $x.take=$n
++   $expected=@('','17/','16/17/','83/16/17/','16/17/','17/')[$n]
++   $failed=$false
++   try{$x.Run([string[]]@('Ctrl+Shift+S'))}catch{$failed=$true}
++   if(!$failed -or $x.emissions -ne 1 -or $x.Sent -ne ($n -gt 0) -or !$x.Released -or $x.up -cne $expected){throw 'unwind'}
++ }
++ $x=[RecordingKeys]::new()
++ $x.take=2
++ $x.failRelease=$true
++ try{$x.Run([string[]]@('Ctrl+S'))}catch{}
++ if(!$x.Sent -or $x.Released -or $x.up -cne '83/17/'){throw 'unconfirmed release'}
++ [Console]::WriteLine('OK')`;
++ const cases=JSON.stringify({valid,invalid:invalid.filter(q=>Array.isArray(q)&&q.every(t=>typeof t==='string'))});
++ const out=execFileSync(powerShellExecutable(),['-NoProfile','-NonInteractive','-EncodedCommand',
++  Buffer.from(source,'utf16le').toString('base64')],{cwd:import.meta.dirname+'/..',encoding:'utf8',timeout:22000,
++  env:{...process.env,COFFEE_KEYS_CASES:cases}});
++ assert.equal(out.trim(),'OK');
++});
++
++test('queued keys cancelled before the stream write are proven not sent',async()=>{
++ for(const reason of ['abort','stop']){
++  const child=Object.assign(new EventEmitter(),{stdin:new PassThrough(),stdout:new PassThrough(),exitCode:null});
++  const events=[];
++  child.kill=()=>{child.stdout.end();child.emit('close',0);};
++  child.stdin.on('data',data=>events.push(data));
++  const ctrl=new AbortController(),worker=windowWorker(child,{gestures:true});
++  const request=worker.keys(action,ctrl.signal,activity,layout,identity);
++  if(reason==='abort')ctrl.abort();
++  else worker.close();
++  await assert.rejects(request,{notSent:true,released:true});
++  assert.deepEqual(events,[]);
++  assert.equal(worker.releaseUnconfirmed(),false);
++  assert.equal(await worker.close(),true);
++ }
++});
++
++test('a hung physical worker cannot permanently stall close or report a successful stop',{timeout:8000},async()=>{
++ await Promise.all(['noReply','noExit'].map(async failure=>{
++  const child=Object.assign(new EventEmitter(),{stdin:new PassThrough(),stdout:new PassThrough(),exitCode:null});
++  const sent=Promise.withResolvers(),events=[];
++  child.kill=()=>{events.push('kill');};
++  child.stdin.on('data',data=>{
++   const text=data.toString().trim();
++   events.push(text==='cancel'?'cancel':JSON.parse(text).method);
++   sent.resolve();
++  });
++  const ctrl=new AbortController(),worker=windowWorker(child,{gestures:true});
++  const request=worker.keys(action,ctrl.signal,activity,layout,identity);
++  await sent.promise;
++  const closed=worker.close();
++  if(failure==='noExit'){
++   child.stdout.write(JSON.stringify({identity,sent:true,released:true})+'\n');
++   assert.equal((await request).released,true);
++  }else await assert.rejects(request,/release_unconfirmed/);
++  assert.equal(await closed,false);
++  assert.equal(worker.releaseUnconfirmed(),true);
++  assert.deepEqual(events,['keys','cancel']);
++  child.emit('close',0);
++  assert.equal(await worker.close(),false);
++  await assert.rejects(worker.keys(action,ctrl.signal,activity,layout,identity),/release_unconfirmed/);
++ }));
++});
++
++test('only a delivered and released dialog shortcut permits a disabled but identical parent',
++ {skip:process.platform!=='win32',timeout:18000},()=>{
++ // Execute the actual PowerShell post-check, replacing all native checks
++ // with an in-memory owner. No Windows handle is opened or queried.
++ const source=String.raw`
++ $ErrorActionPreference='Stop'
++ Add-Type -TypeDefinition @'
++ public static class KeyOwnerFixture {
++   public static bool IsIconic(int target){return target==30;}
++   public static int FromHandle(int target){return target;}
++   public static bool Compare(int original,int live){return original==live;}
++ }
++'@
++ $body=[IO.File]::ReadAllText((Resolve-Path .\keyboard.ps1).Path)
++ $body=$body.Replace('[Windows.Automation.AutomationElement]','[KeyOwnerFixture]').Replace('[Windows.Automation.Automation]','[KeyOwnerFixture]').Replace('[CoffeeWindow]','[KeyOwnerFixture]')
++ . ([scriptblock]::Create($body))
++ function Get-WindowIdentity($h){return $live}
++ function Confirm-Target {throw 'parent disabled'}
++ $target=$first=20
++ $identity=$live='20/100/50/1'
++ $result=@{sent=$true;released=$true}
++ foreach($name in 'Ctrl+O','Ctrl+Shift+S'){
++   $req=[pscustomobject]@{keys=@($name)}
++   Confirm-DeliveredKeys $req $result
++   foreach($invalid in 'sent','released','changed','other','mixed','save','hidden'){
++     $s=$result.Clone()
++     $r=[pscustomobject]@{keys=@($name)}
++     $target=$first=20
++     $live=$identity
++     switch($invalid){
++       'sent' {$s.sent=$false}
++       'released' {$s.released=$false}
++       'changed' {$live='20/100/51/1'}
++       'other' {$target=25}
++       'mixed' {$r.keys=@($name,'Enter')}
++       'save' {$r.keys=@('Ctrl+S')}
++       'hidden' {$target=$first=30}
++     }
++     $blocked=$false
++     try{Confirm-DeliveredKeys $r $s}catch{$blocked=$true}
++     if(!$blocked){throw "bad dialog acceptance: $invalid"}
++   }
++   $target=$first=20
++   $live=$identity
++ }
++ [Console]::WriteLine('OK')`;
++ const out=execFileSync(powerShellExecutable(),['-NoProfile','-NonInteractive','-EncodedCommand',
++  Buffer.from(source,'utf16le').toString('base64')],{cwd:import.meta.dirname+'/..',encoding:'utf8',timeout:15000});
++ assert.equal(out.trim(),'OK');
++});
+diff --git a/packages/desktop-runner/test/window-list-worker.test.mjs b/packages/desktop-runner/test/window-list-worker.test.mjs
+index be4e4d4..9a89d5c 100644
+--- a/packages/desktop-runner/test/window-list-worker.test.mjs
++++ b/packages/desktop-runner/test/window-list-worker.test.mjs
+@@ -115,3 +115,13 @@ function Get-Process {param([int]$Id) [pscustomobject]@{ProcessName='Example'}}`
+   assert.equal(starts,1);
+  }finally{reader.close();}
+ });
++
++test('warm loads the worker without enumerating windows or caching application state',async t=>{
++ const f=fake(t);f.warm();f.warm();
++ assert.deepEqual(f.count(),[1,0]);assert.equal(f.requests.length,0);
++ const pending=f.list();
++ const request=f.requests[0].trim().split(' ')[1];
++ f.child.stdout.write(JSON.stringify({request,rows:[row]})+'\n');
++ assert.deepEqual(await pending,[row]);
++ assert.deepEqual(f.count(),[1,0]);
++});
+diff --git a/packages/desktop-runner/visual-readback.mjs b/packages/desktop-runner/visual-readback.mjs
+new file mode 100644
+index 0000000..91fcc90
+--- /dev/null
++++ b/packages/desktop-runner/visual-readback.mjs
+@@ -0,0 +1,46 @@
++// A watched patch is a local observation, not a claim that the application
++// saved a file or accepted a value. Only raw pixels from the native worker
++// can bind an observation. No image digest leaves the device.
++import {setTimeout as delay} from 'node:timers/promises';
++
++const sameArea=(a,b)=>a&&b&&a.x===b.x&&a.y===b.y&&a.width===b.width&&a.height===b.height;
++const usable=(a)=>a&&a.width>=8&&a.height>=8&&a.width*a.height<=320000;
++const native=image=>image?.focused===true&&['print','wgc','dxgi'].includes(image.source)&&
++ Number.isSafeInteger(image.dpi)&&image.dpi>0&&Number.isSafeInteger(image.seq)&&image.seq>0&&
++ typeof image.regionDigest==='string'&&/^[0-9a-f]{64}$/.test(image.regionDigest);
++
++export function sample(image,layout){
++ if(!native(image)||!usable(image.region)||!layout)return;
++ const {windowWidth,windowHeight,region,dpi,source,width,height,identity,seq}=image;
++ return {region:{...region},scope:JSON.stringify([identity,layout,windowWidth,windowHeight,dpi,source,width,height]),
++  digest:image.regionDigest,seq};
++}
++export function compare(before,after){
++ if(!before||!after||before.scope!==after.scope||!sameArea(before.region,after.region)||after.seq<=before.seq)
++  throw Error('stale_frame');
++ return before.digest!==after.digest;
++}
++// Only one input may precede the observation. Never accept a change as a
++// substitute for a save, new/open file, or a standalone submit shortcut.
++export function observable(step){
++ if(['click','doubleClick','drag'].includes(step?.op))return true;
++ const keys=step?.op==='key'?[step.key]:step?.op==='keys'?step.keys:[];
++ return Array.isArray(keys)&&keys.length>0&&keys.every((k,i)=>
++   !['Ctrl+S','Ctrl+Shift+S','Ctrl+O','Ctrl+N','Ctrl+Enter'].includes(k)&&
++   (k!=='Enter'||i>0&&/^[0-9]$/.test(keys[i-1])));
++}
++export async function stableChange(before,read,timeout,signal){
++ const end=performance.now()+timeout;
++ let last=before;
++ while(performance.now()<end){
++  await delay(Math.min(100,Math.ceil(end-performance.now())),undefined,{signal});
++  if(performance.now()>=end)break;
++  const {sample:now,result}=await read();
++  signal.throwIfAborted();
++  if(performance.now()>end)break;
++  const different=compare(before,now);
++  if(different&&!compare(last,now))return result;
++  last=now;
++ }
++ throw Error('change_not_observed');
++}
+diff --git a/packages/desktop-runner/window-keys.mjs b/packages/desktop-runner/window-keys.mjs
+new file mode 100644
+index 0000000..4796916
+--- /dev/null
++++ b/packages/desktop-runner/window-keys.mjs
+@@ -0,0 +1,38 @@
++import {validKeys} from './commands.mjs';
++
++// A single native window may contain a custom-drawn editor with no AX text
++// node. Bind a short accelerator or number to the focused window and its
++// keyboard-focus stamp. Neither identity nor input time comes from the model.
++const refuse=reason=>Object.assign(Error(reason),{notSent:true,released:true});
++export function withWindowKeys(row,foreground,worker,scan){
++ if(foreground!==true||typeof worker.keys!=='function')return {scan};
++ const {handle,identity}=row;
++ const [root,pid]=identity.split('/');
++ let recent;
++ return {
++  async scan(signal){
++   recent=undefined;
++   const state=await scan(signal);
++   const {activity,layout}=state;
++   if(state.identity!==identity||state.blocked||state.display!=='available'||
++      !state.focused||state.canSwitch!==true||root!==handle||
++      activity?.foreground!==handle||!Number.isSafeInteger(activity.lastInput)||
++      typeof layout!=='string'||!layout||typeof activity.focus!=='string'||
++      !activity.focus.startsWith(pid+'/')||!/^\d+\/\d+\/[1-9]\d*$/.test(activity.focus))return state;
++   recent={layout,activity:{...activity},at:performance.now()};
++   return {...state,commands:[...(state.commands??[]),'keys']};
++  },
++  async keys(step,signal,activity,layout){
++   const seen=recent;
++   recent=undefined;
++   if(!validKeys(step))throw refuse('bad_plan');
++   if(signal.aborted)throw refuse('stopped');
++   if(!seen||performance.now()-seen.at>15000||seen.layout!==layout||
++      activity?.lastInput!==seen.activity.lastInput||activity?.focus!==seen.activity.focus||
++      activity?.foreground!==handle)throw refuse('control_lost');
++   // The private worker checks WTS, process creation, layout, focus, last
++   // input, and cancellation again at delivery. Never retry its request.
++   return worker.keys({op:'keys',keys:step.keys.slice()},signal,seen.activity,layout,identity);
++  }
++ };
++}
+diff --git a/packages/desktop-runner/window-list.mjs b/packages/desktop-runner/window-list.mjs
+index 4f05d44..fe2be89 100644
+--- a/packages/desktop-runner/window-list.mjs
++++ b/packages/desktop-runner/window-list.mjs
+@@ -44,7 +44,7 @@ export function windowList(panel,start=powershell,timeout=6000){
+    read.resolve(reply.rows);
+   }catch{close();}
+  }
+- async function list(){
++ function warm(){
+   if(closed||pending)throw Error(unavailable);
+   if(!child){
+    try{
+@@ -56,11 +56,14 @@ export function windowList(panel,start=powershell,timeout=6000){
+     }
+    }catch{close();throw Error(unavailable);}
+   }
++ }
++ async function list(){
++  warm();
+   return new Promise((resolve,reject)=>{
+    const request=randomUUID().replaceAll('-','');
+    pending={request,resolve,reject,chunks:[],bytes:0,timer:setTimeout(()=>close(),timeout)};
+    try{child.stdin.write('list '+request+'\n');}catch{close();}
+   });
+  }
+- return {list,close};
++ return {list,close,warm};
+ }
+diff --git a/packages/desktop-runner/windows.mjs b/packages/desktop-runner/windows.mjs
+index d954f0c..283e75f 100644
+--- a/packages/desktop-runner/windows.mjs
++++ b/packages/desktop-runner/windows.mjs
+@@ -38,20 +38,36 @@ export function windowsDriver(handle,onExit,{capture="auto",game=false,parameter
+ }
+ 
+ // One private worker, one serial stream of commands. A drained stream and
+-// a confirmed mouse release are separate conditions for a successful stop.
++// a confirmed physical release are separate conditions for a successful stop.
+ export function windowWorker(child,{game=false,parameters=false,gestures=false}={}){
+   const lines=createInterface({input:child.stdout,crlfDelay:Infinity})[Symbol.asyncIterator]();
+-  let activePointer=false,closing=false,releaseUnconfirmed=false,closed;
++  let activePhysical,closing=false,releaseUnconfirmed=false,closed;
+   let tail=Promise.resolve();
+   const exited=new Promise(resolve=>child.once('close',()=>resolve()));
+-  // Never terminate a process that may own a button. The pointer loop
+-  // checks its private input pipe on every move and always releases first.
++  // A key or mouse button may still be down. The native worker checks the
++  // private pipe for cancellation and must release its own inputs first.
+   const close=()=>{
+     if(closing)return closed;
+     closing=true;
+-    closed=activePointer?Promise.all([tail,exited]).then(()=>!releaseUnconfirmed):!releaseUnconfirmed;
+-    if(!child.stdin.destroyed)child.stdin.end(activePointer?'cancel\n':'');
+-    if(!activePointer)child.kill();
++    const inFlight=activePhysical;
++    closed=inFlight?new Promise(resolve=>{
++      // A stalled UIA call may never read cancellation. Bound both the
++      // command and the drain without terminating a possible input owner.
++      const linger=setTimeout(()=>{
++        releaseUnconfirmed=true;
++        inFlight.resolve(null);
++        child.stdin.destroy();
++        child.stdout.destroy();
++        child.unref?.();
++        resolve(false);
++      },1500);
++      void Promise.all([tail,exited]).then(()=>{
++        clearTimeout(linger);
++        resolve(!releaseUnconfirmed);
++      });
++    }):!releaseUnconfirmed;
++    if(!child.stdin.destroyed&&!child.stdin.writableEnded)child.stdin.end(inFlight?'cancel\n':'');
++    if(!inFlight&&!releaseUnconfirmed)child.kill();
+     return closed;
+   };
+   child.stdin.on('error',close);
+@@ -62,32 +78,41 @@ export function windowWorker(child,{game=false,parameters=false,gestures=false}=
+     return next;
+   }
+   async function exchange(command,signal,expectedIdentity){
+-    signal?.throwIfAborted();
+-    if(closing||child.killed||child.exitCode!==null)throw Error('Window worker stopped');
++    const physical=command.method==='performGesture'||command.method==='keys';
+     if(releaseUnconfirmed)throw Error('release_unconfirmed');
+-    activePointer=command.method==='performGesture';
++    // The queue can outlive its caller. Only the portion before stdin.write
++    // can prove a cancelled command never reached the native worker.
++    if(signal?.aborted||closing||child.killed||child.exitCode!==null||
++       child.stdin.destroyed||child.stdin.writableEnded){
++      if(physical)throw Object.assign(Error('control_lost'),{notSent:true,released:true});
++      signal?.throwIfAborted();
++      throw Error('Window worker stopped');
++    }
++    activePhysical=physical?Promise.withResolvers():undefined;
+     let answered=false;
+     signal?.addEventListener('abort',close,{once:true});
+     const timer=setTimeout(close,7000);
+     try{
+-      if(activePointer)releaseUnconfirmed=true;
++      if(activePhysical)releaseUnconfirmed=true;
+       child.stdin.write(JSON.stringify(command)+'\n');
+-      const {value}=await lines.next();
++      const reply=activePhysical?await Promise.race([lines.next(),activePhysical.promise]):await lines.next();
++      if(!reply)throw Error('release_unconfirmed');
++      const {value}=reply;
+       if(!value)throw Error('Window worker disconnected');
+       const data=JSON.parse(value);
+       answered=true;
+-      if(activePointer){
++      if(activePhysical){
+         const refused=data?.error&&data.notSent===true&&data.sent!==true&&data.released!==false;
+         if(!expectedIdentity||data?.identity!==expectedIdentity||!refused&&data.released!==true)
+           throw Error('release_unconfirmed');
+         releaseUnconfirmed=false;
+       }
+       if(data.error)throw Object.assign(Error(data.error),{notSent:data.notSent===true&&data.sent!==true,
+-        ...(activePointer&&data.released!==undefined?{released:data.released===true}:{})});
++        ...(activePhysical&&data.released!==undefined?{released:data.released===true}:{})});
+       return data;
+     }finally{
+-      if(activePointer&&!answered)close();
+-      activePointer=false;
++      if(activePhysical&&!answered)close();
++      activePhysical=undefined;
+       signal?.removeEventListener('abort',close);
+       clearTimeout(timer);
+     }
+@@ -131,8 +156,16 @@ export function windowWorker(child,{game=false,parameters=false,gestures=false}=
+       const {image,...meta}=await issue({method:'capture',region},signal);
+       return {...meta,data:Buffer.from(image,'base64'),mimeType:'image/jpeg'};
+     },
+-    click:({x,y},{seq},signal)=>issue({method:'click',x,y,seq},signal),
+-    ...(gestures?{doubleClick:pointer,drag:pointer,releaseUnconfirmed:()=>releaseUnconfirmed}:{}),
++    ...(gestures?{
++      activate:(identity,activity,layout,signal)=>issue({method:'activate',identity,foreground:activity.foreground,
++        lastInput:activity.lastInput,layout},signal),
++      physicalClick:true,click:pointer,doubleClick:pointer,drag:pointer,
++      keys:(step,signal,activity,layout,identity)=>issue({
++        method:'keys',keys:step.keys,lastInput:activity.lastInput,foreground:activity.foreground,
++        focus:activity.focus,layout,identity
++      },signal,identity),
++      releaseUnconfirmed:()=>releaseUnconfirmed
++    }:{click:({x,y},{seq},signal)=>issue({method:'click',x,y,seq},signal)}),
+     close
+   };
+ }
+diff --git a/packages/desktop-runner/windows.ps1 b/packages/desktop-runner/windows.ps1
+index 185498d..21894a4 100644
+--- a/packages/desktop-runner/windows.ps1
++++ b/packages/desktop-runner/windows.ps1
+@@ -6,7 +6,10 @@ $ProgressPreference='SilentlyContinue'
+ . "$PSScriptRoot\native.ps1"
+ $compiler=Get-CoffeeReferences @('System.Drawing','System.Windows.Forms')
+ Add-Type @compiler -TypeDefinition ([IO.File]::ReadAllText("$PSScriptRoot\VisualGuard.cs"))
+-if($Gestures){Add-Type -TypeDefinition ([IO.File]::ReadAllText("$PSScriptRoot\PointerGesture.cs"))}
++if($Gestures){
++  Add-Type -TypeDefinition ([IO.File]::ReadAllText("$PSScriptRoot\PointerGesture.cs"))
++  . "$PSScriptRoot\keyboard.ps1"
++}
+ Add-Type -AssemblyName UIAutomationClient,UIAutomationTypes,WindowsBase
+ # Some .NET Framework WinForms controls expose only a generic UIA Pane.
+ # Read the native child control's accessibility role, never guess by caption.
+@@ -345,14 +348,14 @@ function Invoke-Game($Req) {
+ $script:sample=0
+ $script:displayCooldown=$null
+ $script:graphics=$false
+-function Read-ClientImage($Source,$Bounds){
++function Read-ClientImage($Source,$Bounds,[int]$PrintFlags=2){
+   $r=$Bounds
+   if($Source -eq 'print'){
+     $bmp=New-Object Drawing.Bitmap($r.Width,$r.Height)
+     try{
+       $g=[Drawing.Graphics]::FromImage($bmp)
+       $dc=$g.GetHdc()
+-      try{if(![CoffeeWindow]::PrintWindow($target,$dc,2)){throw 'Capture unavailable'}}
++      try{if(![CoffeeWindow]::PrintWindow($target,$dc,$PrintFlags)){throw 'Capture unavailable'}}
+       finally{$g.ReleaseHdc($dc);$g.Dispose()}
+       return $bmp
+     } catch {$bmp.Dispose();throw}
+@@ -394,7 +397,8 @@ function Get-Image($Point,[switch]$Text,$Region){
+     try{
+       Confirm-Target
+       $sw=[Diagnostics.Stopwatch]::StartNew()
+-      try{$bmp=Read-ClientImage $source $rect}
++      $printFlags=if($Point){$script:printFlags}else{2}
++      try{$bmp=Read-ClientImage $source $rect $printFlags}
+       catch{
+         # A failed ownership/protection check is terminal. Only a timeout
+         # may switch to a new capture of the already authorised window.
+@@ -413,14 +417,42 @@ function Get-Image($Point,[switch]$Text,$Region){
+       }
+       if($bmp.Width -ne $area.Width -or $bmp.Height -ne $area.Height){throw 'Geometry mismatch'}
+       $vision=New-Object VisualGuard($target,$bmp,$area.X,$area.Y,$source)
++      # Some window renderers ignore PW_RENDERFULLCONTENT. Try regular
++      # PrintWindow for a new observation only; never grab the surrounding
++      # screen, and revalidate using precisely the original capture flags.
++      if(!$Point -and $CaptureMode -eq 'auto' -and $source -eq 'print' -and (!$vision.visible -or !$vision.detail)){
++        Confirm-Target
++        $plain=$null
++        try{
++          $plain=Read-ClientImage 'print' $rect 0
++          $probe=New-Object VisualGuard($target,$plain,$area.X,$area.Y,'print')
++          if($probe.visible -and $probe.detail){
++            $bmp.Dispose()
++            $bmp=$plain
++            $plain=$null
++            $vision=$probe
++            $printFlags=0
++            $fallback='print_compat'
++          }
++        }catch{
++          if($_.Exception.Message -like 'desktop_*'){throw}
++        }finally{if($plain){$plain.Dispose()}}
++      }
+       if(!$vision.visible){throw 'blank_frame'}
+       $again=New-Object CoffeeWindow+Bounds
+       if(![CoffeeWindow]::GetWindowRect($target,[ref]$again) -or $again.left -ne $rect.X -or $again.top -ne $rect.Y -or $again.right -ne $rect.Right -or $again.bottom -ne $rect.Bottom){throw 'Window changed'}
+       Confirm-Target
+       if($Point){
+-        if(!$script:windowBounds.Equals($rect) -or !$vision.Allows($old,$Point.px,$Point.py)){throw 'Target changed'}
+-        if($Point.ContainsKey('qx') -and !$vision.Allows($old,$Point.qx,$Point.qy)){throw 'Destination changed'}
++        if(!$script:windowBounds.Equals($rect)){throw 'layout_changed'}
++        $blocked=$vision.CheckPoint($old,$Point.px,$Point.py)
++        if($blocked){throw $blocked}
++        if($Point.ContainsKey('qx')){
++          $blocked=$vision.CheckPoint($old,$Point.qx,$Point.qy)
++          if($blocked){throw $blocked}
++          if(!$vision.ClearPath($old,$Point.px,$Point.py,$Point.qx,$Point.qy)){throw 'path_covered'}
++        }
+         if($CaptureMode -eq 'dxgi' -and ![VisualGuard]::ScreenOwner($target,$rect)){throw 'Display changed'}
++        $Point.validateMove=$vision.ValidateMove
+         return $true
+       }
+       if($Text){
+@@ -454,13 +486,20 @@ function Get-Image($Point,[switch]$Text,$Region){
+             $script:windowBounds=$rect
+             $script:frameAge=$sw
+             $script:frameDpi=$vision.DeviceDpi
++            $script:printFlags=$printFlags
+             $script:lastSource=$source
++            $vision.BindOutput($output,[bool]$Gestures)
+             $changed=$vision.Remember()
+-            return @{image=[Convert]::ToBase64String($stream.ToArray());width=$small.Width;height=$small.Height;
++            $result=@{image=[Convert]::ToBase64String($stream.ToArray());width=$small.Width;height=$small.Height;
+               windowWidth=$w;windowHeight=$h;dpi=$vision.DeviceDpi;region=$Region;
+               seq=$script:sample;source=$source;fallback=$fallback;ageMs=$sw.ElapsedMilliseconds;changed=@($changed);
++              captureBounds=@{x=($output.X-$rect.X);y=($output.Y-$rect.Y);width=$output.Width;height=$output.Height}
+               focused=([CoffeeWindow]::GetForegroundWindow() -eq $target)
+-              clickable=($vision.detail -and [VisualGuard]::Uncovered($target,$area))}
++              clickable=$vision.Clickable;hitTest='window'}
++            if($vision.PointScoped){$result.hitTest='point'}
++            if($vision.ClickReason){$result.clickReason=$vision.ClickReason}
++            if($Region){$result.regionDigest=$vision.RegionDigest($output)}
++            return $result
+           }
+         }finally{$stream.Dispose();$small.Dispose()}
+         $scale*=0.7
+@@ -483,7 +522,7 @@ function Get-PhysicalPoint($X,$Y){
+ }
+ function Invoke-Point($Req){
+   try{
+-    if($Req.seq -ne $script:sample -or ![VisualGuard]::Uncovered($target,$script:displayBounds)){throw 'Stale'}
++    if($Gestures -or $Req.seq -ne $script:sample -or ![VisualGuard]::Uncovered($target,$script:displayBounds)){throw 'Stale'}
+     $point=Get-PhysicalPoint $Req.x $Req.y
+     $ok=Get-Image $point
+     if(!$ok){throw 'No evidence'}
+@@ -494,9 +533,8 @@ function Invoke-Point($Req){
+ }
+ function Prepare-Gesture($Req){
+   try{
+-    if(!$Gestures -or $Req.op -cnotin @('drag','doubleClick') -or $Req.seq -ne $script:sample -or
+-       $Req.dpi -ne $script:frameDpi -or $Req.layout -cne [VisualGuard]::Layout($target) -or
+-       ![VisualGuard]::Uncovered($target,$script:displayBounds)){throw 'Stale'}
++    if(!$Gestures -or $Req.op -cnotin @('click','drag','doubleClick') -or $Req.seq -ne $script:sample){throw 'Stale'}
++    if($Req.dpi -ne $script:frameDpi -or $Req.layout -cne [VisualGuard]::Layout($target)){throw 'layout_changed'}
+     $point=Get-PhysicalPoint $Req.x $Req.y
+     if($Req.op -ceq 'drag'){
+       if($Req.durationMs -lt 100 -or $Req.durationMs -gt 2000){throw 'Duration'}
+@@ -510,6 +548,9 @@ function Prepare-Gesture($Req){
+     @{ready=$true}
+   }catch{
+     if($_.Exception.Message -like 'desktop_*'){throw}
++    if($_.Exception.Message -cin @('point_covered','point_outside','point_changed','path_covered','layout_changed','control_lost')){
++      return @{error=$_.Exception.Message;notSent=$true}
++    }
+     @{error='stale_target';notSent=$true}
+   }
+ }
+@@ -534,10 +575,12 @@ function Invoke-Gesture($Req){
+         [VisualGuard]::Layout($target) -ceq $plan.request.layout -and
+         ![CoffeeSession]::Reason($sessionNumber) -and ![CoffeeSession]::Display())
+     }
+-    $pointer=[CoffeePointer]::new($target,[int]($identity.Split('/')[1]),[uint32]$before.lastInput,$valid)
+     $point=$plan.point
++    $pointer=[CoffeePointer]::new($target,[int]($identity.Split('/')[1]),[uint32]$before.lastInput,$valid,$point.validateMove)
+     if($plan.request.op -ceq 'drag'){
+       $pointer.Drag($point.px,$point.py,$point.qx,$point.qy,$plan.request.durationMs)
++    }elseif($plan.request.op -ceq 'click'){
++      $pointer.Click($point.px,$point.py)
+     }else{
+       $pointer.DoubleClick($point.px,$point.py,[CoffeePointer]::GetDoubleClickTime())
+     }
+@@ -552,6 +595,8 @@ function Invoke-Gesture($Req){
+   }
+ }
+ while($null -ne ($line=[Console]::ReadLine())){
++  $req=$null
++  $dispatchStarted=$false
+   try {
+     if($line -ceq 'cancel'){break}
+     $req=ConvertFrom-Json -InputObject $line
+@@ -559,7 +604,29 @@ while($null -ne ($line=[Console]::ReadLine())){
+     # Keep the input desktop and WTS checks on all paths, including semantic reads.
+     $readOnlyScan=$req.method -eq 'scan' -or ($req.method -eq 'guard' -and $req.readControls -eq $true)
+     Confirm-Target -ReadControls:$readOnlyScan
++    $dispatchStarted=$true
+     $row=switch($req.method){
++      'activate' {
++        # Window activation is separate from AX text focus. Do not guess
++        # another handle, dispatch keys, or retry a denied foreground switch.
++        $stamp=Get-Activity
++        if(!$Gestures -or $req.identity -cne $identity -or !$stamp -or
++           $req.foreground -cne $stamp.foreground -or $req.lastInput -ne $stamp.lastInput -or
++           [VisualGuard]::Layout($target) -cne $req.layout){
++          @{error='control_lost';notSent=$true}
++        }else{
++          $initial=[CoffeeWindow]::GetForegroundWindow()
++          $sent=($initial -eq $target) -or [CoffeeWindow]::SetForegroundWindow($target)
++          for($i=0;$sent -and $i -lt 15 -and [CoffeeWindow]::GetForegroundWindow() -ne $target;$i++){
++            Start-Sleep -Milliseconds 20
++          }
++          Confirm-Target
++          $front=[CoffeeWindow]::GetForegroundWindow()
++          if($front -eq $target){@{active=$true}}
++          elseif(!$sent -and $front -eq $initial){@{error='foreground_denied';notSent=$true}}
++          else{@{error='control_lost'}}
++        }
++      }
+       'guard' {
+         $guard=@{sequence=[CoffeeWindow]::GetClipboardSequenceNumber()}
+         $guard.activity=Get-Activity
+@@ -581,6 +648,7 @@ while($null -ne ($line=[Console]::ReadLine())){
+       'reset' { [VisualGuard]::Reset(); $script:displayCooldown=$null; @{} }
+       'act' { Invoke-Control $req }
+       'parameter' { Invoke-Parameter $req }
++      'keys' { if(!$Gestures){throw 'not_actionable'}; Invoke-WindowKeys $req }
+       'click' { Invoke-Point $req }
+       'prepareGesture' { Prepare-Gesture $req }
+       'performGesture' { Invoke-Gesture $req }
+@@ -596,6 +664,13 @@ while($null -ne ($line=[Console]::ReadLine())){
+   } catch {
+     $message=$_.Exception.Message
+     if($message -notin @('blank_frame','desktop_session_disconnected','desktop_session_locked','desktop_session_unknown','desktop_display_unavailable','desktop_input_unavailable')){$message='Window operation unavailable'}
+-    [Console]::WriteLine((ConvertTo-Json -InputObject @{error=$message} -Compress))
++    $failure=@{error=$message}
++    if(!$dispatchStarted -and $req.method -cin @('keys','performGesture')){
++      $script:prepared=$null
++      $failure.identity=$identity
++      $failure.notSent=$true
++      $failure.released=$true
++    }
++    [Console]::WriteLine((ConvertTo-Json -InputObject $failure -Compress))
+   }
+ }

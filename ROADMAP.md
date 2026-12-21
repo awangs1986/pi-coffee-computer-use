@@ -1,6 +1,8 @@
 # Windows 桌面助手交付清单
 
-2026-12-21 · R9 未发布 · [产品工作流](WORKFLOW.md) · [版本与来源](SOURCES.md) · [现场证据](STATUS.md) · [原票](progress/ISSUES.md)
+2026-12-21 · R10 第一批未发布 · [产品工作流](WORKFLOW.md) · [版本与来源](SOURCES.md) · [现场证据](STATUS.md) · [原票](progress/ISSUES.md)
+
+[R10 接入包](tools/r10/README.md)已在 153 独立验证。按 [V2 任务书](tools/r10/V2-TASK.md)优先接通真实 Work，包括普通对话不追加设备指导、复用许可、局部图与一次操作的实际结果。Computer Use 侧继续把显示接续和文件核验接入常规任务。
 
 [R9 进展](progress/153/r9/README.md)覆盖 P4 的游戏开发冒烟测试。已用同一助手完成五种窗口化样本的取图、区域定位、单击和结果回读。保留真实环境限制，原话见 [goal.md](goal.md)。
 

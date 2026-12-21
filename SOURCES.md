@@ -10,6 +10,10 @@
 
 [完整提交、基线及树标识](provenance/sources.json) · [Server 文件](provenance/server.tsv) · [设备文件](provenance/device.tsv) · [Pi 文件](provenance/handoff.tsv)。Server 两端主线一致。Pi 的 Gitea 主线比 GitHub 主线多 166 个提交。设备候选沿用 Gitea 祖先，手动交接分支沿用 GitHub 祖先并单独对齐原 Server 固定的插件源码。这里交接工作成果，保留原仓所有权、依赖和发布流程。
 
+## R10 第一批
+
+独立的 [Provider 0.8.0 源码与构建方法](tools/r10/README.md)以本仓 R9 提交 ce8b67a 还原的 Server dist 为输入。保留 [V2 38348df 接口快照](tools/r10/contract/desktop-provider.ts)。包内 Windows 助手仍为 0.7.0。[153 交付包验证和摘要](progress/153/r10/README.md)与[V2 开发任务书](tools/r10/V2-TASK.md)分列。未修改两边原仓或运行服务。
+
 ## R9 增量
 
 当前候选为 Windows 0.7.0。在已还原的 R8 两棵树上应用 [R9 补丁](tools/r9/README.md)。[29 个变更文件](tools/r9/files.json)已在 [153 验证](progress/153/r9/README.md)。主包携带 Windows 构建的 CoffeeGraphics.dll，HCU 保持 0.5.6。测试样本、第三方软件渲染库均不进入产品。

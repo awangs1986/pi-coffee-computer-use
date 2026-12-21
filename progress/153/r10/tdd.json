@@ -1,0 +1,392 @@
+{
+  "os": "Windows",
+  "target": 153,
+  "node": "v22.23.5",
+  "cycles": [
+    {
+      "number": 1,
+      "red": {
+        "pass": 0,
+        "fail": 1,
+        "failed": "V2 can list the three window tools including region selection without resolving a remote device",
+        "logSha256": "11bbf03463d87c21f8484ae6de67998e8e986c42c63387a317c39f12e1539c9b"
+      },
+      "green": {
+        "pass": 1,
+        "fail": 0,
+        "logSha256": "02189f4ae388e49b73a531e73a3370f38cdfd5df8de3ec5e823a63af84734bf4"
+      }
+    },
+    {
+      "number": 2,
+      "red": {
+        "pass": 1,
+        "fail": 1,
+        "failed": "readiness of the bound Windows target is local and does not claim control",
+        "logSha256": "701e350e720c9a93875db8d50c912ed3cd01fa7fc8002699fd987bb46d67396f"
+      },
+      "green": {
+        "pass": 2,
+        "fail": 0,
+        "logSha256": "70324eae0f72f51ab9889d50a1f825bba204441cc4c8c5f66cbe981c7fe1cfc7"
+      }
+    },
+    {
+      "number": 3,
+      "red": {
+        "pass": 2,
+        "fail": 1,
+        "failed": "changing a binding field cannot redirect the selected Windows session",
+        "logSha256": "4b067cecada02d7b6289272392f50df61ea57bf82ff9a16881a6bcf880e68519"
+      },
+      "green": {
+        "pass": 3,
+        "fail": 0,
+        "logSha256": "c81c49a0ef4d348619fa4a86b81a59b30d1fd052d9536a0652c715b76cc0da63"
+      }
+    },
+    {
+      "number": 4,
+      "red": {
+        "pass": 3,
+        "fail": 1,
+        "failed": "the session rechecks current authority and Windows configuration on the next invocation",
+        "logSha256": "99e8dc224ae98fa80155e98f2a2be280d8bd974e688c2eb36514bcb100a3fc3b"
+      },
+      "green": {
+        "pass": 4,
+        "fail": 0,
+        "logSha256": "93eabac69177fb30f39e6bf1c01e25fb9794f4bc16a14da236d7b0df64941d8f"
+      }
+    },
+    {
+      "number": 5,
+      "red": {
+        "pass": 4,
+        "fail": 1,
+        "failed": "view cannot request control, background cannot send keys or launch, and model parameters cannot supply a binding",
+        "logSha256": "12bb3fe664ce719c7bf7166448713b775fc1949517c3600f0d2f39563e31a039"
+      },
+      "green": {
+        "pass": 5,
+        "fail": 0,
+        "logSha256": "d5ad16f454f73f2fa12c347dde8c3f040b0dbfe5b6db522cb54e80f8f8062773"
+      }
+    },
+    {
+      "number": 6,
+      "red": {
+        "pass": 5,
+        "fail": 1,
+        "failed": "a selected R9 SSH channel publishes local status, then a single stop receipt on repeated close",
+        "logSha256": "5c7f792967e4b37b26e5b519d12016fe5cb8bc995f699eaabbb30171fd960ebe"
+      },
+      "green": {
+        "pass": 6,
+        "fail": 0,
+        "logSha256": "61993c0e80da4f4b6bbc54eb1910b48dbe703168d70f972cb58e216e877b30a8"
+      }
+    },
+    {
+      "number": 7,
+      "red": {
+        "pass": 6,
+        "fail": 1,
+        "failed": "a replacement turn waits for the previous stop; an old close cannot stop the replacement",
+        "logSha256": "073a6318cb564efdfe22e47ff6f96727f002c793ef396f108040f3ee0a509467"
+      },
+      "green": {
+        "pass": 7,
+        "fail": 0,
+        "logSha256": "f790f9e09de62a24f4f4b11e59d324bbd3a953ef75c270cf25c0960f5c52fbbf"
+      }
+    },
+    {
+      "number": 8,
+      "red": {
+        "pass": 7,
+        "fail": 1,
+        "failed": "an aborted binding releases control on its own, even if no later request arrives",
+        "logSha256": "02ae0794e675de05afa2708921a646ded6972572907039d1dc26d9f84c39c872"
+      },
+      "green": {
+        "pass": 8,
+        "fail": 0,
+        "logSha256": "43e31366826c8234129d7b9c30da42ba236d60dc0c754e3f0b4a5d0b66340b98"
+      }
+    },
+    {
+      "number": 9,
+      "red": {
+        "pass": 8,
+        "fail": 1,
+        "failed": "a missing window and a premature control upgrade preserve R9 admission reasons without connecting",
+        "logSha256": "b2f9b35e56c68a067de8c1522978a7c454a4d24636d0ee05512acab976a2d841"
+      },
+      "green": {
+        "pass": 9,
+        "fail": 0,
+        "logSha256": "6d356d8fd90e644d586c457f4259c7d41242c95f5fe3a0a0cbd0659701539268"
+      }
+    },
+    {
+      "number": 10,
+      "red": {
+        "pass": 9,
+        "fail": 1,
+        "failed": "an unobserved write gets the bound bridge admission result and can never dispatch",
+        "logSha256": "0efbf6b5b7c37dc76a5c31f1f8c526112fac90eb9b69dab4481577a3f401dadf"
+      },
+      "green": {
+        "pass": 10,
+        "fail": 0,
+        "logSha256": "c2058a14e9656a96ab3242b0a0c6c8a24eca1d9cb08ddc96b4060b3ca7f1f017"
+      }
+    },
+    {
+      "number": 11,
+      "red": {
+        "pass": 10,
+        "fail": 1,
+        "failed": "repeat delivery of one logical write reads a durable receipt even after reopening, conflicting parameters never run",
+        "logSha256": "2115fe52433c6f07c0d7f4447655b213f66eed16d3a3236904cab7827cdcecda"
+      },
+      "green": {
+        "pass": 11,
+        "fail": 0,
+        "logSha256": "daf45fd2eaec88e91e138cbbbf90572f8b6c5c3ec6e05127816ca0da8f79638f"
+      }
+    },
+    {
+      "number": 12,
+      "red": {
+        "pass": 11,
+        "fail": 1,
+        "failed": "a task-scoped authorization cannot be widened by changing the Host decision object mid-turn",
+        "logSha256": "3672a33060e910f6656c68752ac13e08ea7b0dc0be7d55934787631ba8b32f9d"
+      },
+      "green": {
+        "pass": 12,
+        "fail": 0,
+        "logSha256": "feeede612110196977876261991acd01a7102445a8b80e2a351b54592973a2dd"
+      }
+    },
+    {
+      "number": 13,
+      "red": {
+        "pass": 12,
+        "fail": 1,
+        "failed": "a saved background restriction survives a later continue without persisting temporary grants",
+        "logSha256": "5d29f81c9ddbe46ca4328276bc2c09c35c6588b55f4d81189aae54cf20f5830b"
+      },
+      "green": {
+        "pass": 13,
+        "fail": 0,
+        "logSha256": "f4518cdd066df072e470ff252c4ca1678883b3dbe46db42cb2355459a44e8045"
+      }
+    },
+    {
+      "number": 14,
+      "red": {
+        "pass": 13,
+        "fail": 1,
+        "failed": "the authorized display operator is only consulted for first observation and a refused seat never falls through",
+        "logSha256": "0e6766b9872fb7e335e8b16939dbce88aa6e7a401ae7b6b74d37405e717262ce"
+      },
+      "green": {
+        "pass": 14,
+        "fail": 0,
+        "logSha256": "957c6e547e825f1d9d5750ae8386975171dd37503aaa66490270093d8dcbf4f4"
+      }
+    },
+    {
+      "number": 15,
+      "red": {
+        "pass": 14,
+        "fail": 1,
+        "failed": "cancel while waking waits for the late seat and returns it once without sending input",
+        "logSha256": "92c39adea33db827242cc0a5036d487b5aae44e56a7b3449a0bd8cd3cd04a8c4"
+      },
+      "green": {
+        "pass": 15,
+        "fail": 0,
+        "logSha256": "eb0bed08fdf2ac0415a4e590ee8893d82aba5a1b8bbb6c0c53b24c8686dce18d"
+      }
+    },
+    {
+      "number": 16,
+      "red": {
+        "pass": 15,
+        "fail": 1,
+        "failed": "the V2 reply distinguishes a delivered save command from independently verified persistence",
+        "logSha256": "d5a559aba729495d49d678c6469814db69402b49e209759de6fdb9f998023c57"
+      },
+      "green": {
+        "pass": 16,
+        "fail": 0,
+        "logSha256": "a880cf3dc23fe3d3856135194cdd1627a67b8d73af8435cde6466a22ecca420e"
+      }
+    },
+    {
+      "number": 17,
+      "red": {
+        "pass": 16,
+        "fail": 1,
+        "failed": "a watched click needs a matching receipt to report the region changed",
+        "logSha256": "cfeaacc73353d73999ea07e513885a941444ac0315d5a407b822a31372fc8dba"
+      },
+      "green": {
+        "pass": 17,
+        "fail": 0,
+        "logSha256": "53b4545327d24347eb460acfc06db6a3bc98fc384a71c263de9ba38bc5dbf8fb"
+      }
+    },
+    {
+      "number": 18,
+      "red": {
+        "pass": 17,
+        "fail": 1,
+        "failed": "shutdown closes each turn and cannot be undone by another open",
+        "logSha256": "8e08fe1f3a508640c75d092ea6979e84deb91e28c0c3d0cc88c89fbd51983716"
+      },
+      "green": {
+        "pass": 18,
+        "fail": 0,
+        "logSha256": "ec3ad7614bfebe8c757cb1e362fdb74432e0dda2a6fbcde4660a4ef54d03bbba"
+      }
+    },
+    {
+      "number": 19,
+      "red": {
+        "pass": 18,
+        "fail": 1,
+        "failed": "a queued Host open validates and captures the original task, turn and target",
+        "logSha256": "458fda50e2996fff0b305f9f56eec4ce32ca65c8cb9ec11ecd9f962123c71d12"
+      },
+      "green": {
+        "pass": 19,
+        "fail": 0,
+        "logSha256": "4503c28bee3780a7c22a434ce4662d2202f50ccaddf88ae96f5d1cd8e8e0aed6"
+      }
+    },
+    {
+      "number": 20,
+      "red": {
+        "pass": 19,
+        "fail": 1,
+        "failed": "an invocation cannot mutate from a forbidden write to another action while the binding is checked",
+        "logSha256": "b788eca5883f48b0fa36999d6a846544b9cffe3bd92db3557d9227ffeb68a8b3"
+      },
+      "green": {
+        "pass": 20,
+        "fail": 0,
+        "logSha256": "af9b9f8d78ee3b175646c3c93b1d3ed541f3d0887555995f3d537e616b8c7fae"
+      }
+    },
+    {
+      "number": 21,
+      "red": {
+        "pass": 20,
+        "fail": 1,
+        "failed": "Host receipt lookup survives a restart without a second write or the original arguments",
+        "logSha256": "aa8495349c599676b3768e1dd9b1e63356c81a7908ef7c501bf883ad02087aae"
+      },
+      "green": {
+        "pass": 21,
+        "fail": 0,
+        "logSha256": "23dd567df2492520536bb41705f158abe19b09b4d3ff4dccb20ea8cca8aec012"
+      }
+    },
+    {
+      "number": 22,
+      "red": {
+        "pass": 21,
+        "fail": 1,
+        "failed": "a new device status cannot silently escape the V2 status vocabulary",
+        "logSha256": "1134dd1e8b1cdffe309f68db738b100c0af113f71b6113d4db53f6cce8b040af"
+      },
+      "green": {
+        "pass": 22,
+        "fail": 0,
+        "logSha256": "2fa49dc3f33eea9b5a6bf8c86cac4eb35ad108e6862be7ff0b552a32e271f189"
+      }
+    },
+    {
+      "number": 23,
+      "red": {
+        "pass": 22,
+        "fail": 1,
+        "failed": "an invalid control flag cannot bypass the authorized first observation",
+        "logSha256": "71fc8eeecdcf4f0e48eb9a1b0fa4953593771043c6e1da201d3b6f6e2ecf1fb9"
+      },
+      "green": {
+        "pass": 23,
+        "fail": 0,
+        "logSha256": "4b134ee4bfa75e0c796a2c1563e86070745031bf2203cb47cd55f170fba838da"
+      }
+    },
+    {
+      "number": 24,
+      "red": {
+        "pass": 23,
+        "fail": 1,
+        "failed": "once a binding loses its grant it is retired, even if the device is authorized again",
+        "logSha256": "08007ed364125fdf1a0fe9c423e057555f43ac5ee16986b94a12bee85b84d527"
+      },
+      "green": {
+        "pass": 24,
+        "fail": 0,
+        "logSha256": "6df51ac6d515f83d294379ff50980318ca6c11a35afd450fbef4d09d0d114a5f"
+      }
+    },
+    {
+      "number": 25,
+      "red": {
+        "pass": 24,
+        "fail": 1,
+        "failed": "detected revocation withdraws the old turn before Host cleanup",
+        "logSha256": "e132be6440eb02988ca80df5b96c44279dc3eae437e20a4d6dd195bc238bfdab"
+      },
+      "green": {
+        "pass": 25,
+        "fail": 0,
+        "logSha256": "1c76c8bf8100b4e35563661d1858d8d9da10eed8b498ba865b74ac2502d253ea"
+      }
+    },
+    {
+      "number": 26,
+      "red": {
+        "pass": 25,
+        "fail": 1,
+        "failed": "a Host policy with prototype getters keeps its read-only mode",
+        "logSha256": "23e1f356f4208901753fcddbc2fdf2b9a785a6ab0fc88bad5b3440d10a5868e7"
+      },
+      "green": {
+        "pass": 26,
+        "fail": 0,
+        "logSha256": "8d1c3d8d5b588a0b11c496da1b32b7e0db7f1f1090d0f25a15460824ac1b28a1"
+      }
+    }
+  ],
+  "intermediate": [
+    {
+      "pass": 15,
+      "fail": 1,
+      "failed": "the V2 reply distinguishes a delivered save command from independently verified persistence",
+      "logSha256": "934112f6cbc03beff707e72f67be8f4c1bd5e218f04589d128b329b56c69892a"
+    },
+    {
+      "pass": 20,
+      "fail": 1,
+      "failed": "Host receipt lookup survives a restart without a second write or the original arguments",
+      "logSha256": "831716f353d44e95f5910dd86749b6b76c32d6d18ccda6da4fc66e3322dba85b"
+    }
+  ],
+  "installed": {
+    "pass": 26,
+    "fail": 0,
+    "logSha256": "b7139416d6af2a3d323fa27d8a4ba50b2dc050c7ff6e0bdc38558057c4f9a3bd"
+  },
+  "inventory": "007bfd5c3a8400fbe9c72421062794bed8781197e2bc5bbe2713289948acbc5b",
+  "package": "441c76a905b88d7c9dfe646effc4fcbb1676c446400dc69c3ae6333aa0a5b14a"
+}

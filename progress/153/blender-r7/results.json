@@ -1,0 +1,2132 @@
+{
+  "A-setup-run": {
+    "group": "A-setup",
+    "model": "gpt-6.3-astra",
+    "effort": "medium",
+    "tier": "default",
+    "cli": "0.179.0-alpha.5.1",
+    "tools": {
+      "cua_repl": [
+        "turn_ended",
+        "js_reset",
+        "js"
+      ]
+    },
+    "elapsedSeconds": 46.09,
+    "finish": "turn ended",
+    "calls": 7,
+    "replies": 7,
+    "toolFailures": 4,
+    "images": 0,
+    "firstImageSeconds": null,
+    "usageAtLastEvent": {
+      "totalTokens": 163100,
+      "inputTokens": 162572,
+      "cachedInputTokens": 135678,
+      "cacheWriteInputTokens": 0,
+      "outputTokens": 528,
+      "reasoningOutputTokens": 0
+    },
+    "route": null,
+    "stopConfirmed": null,
+    "revoked": null,
+    "timeline": [
+      {
+        "event": "call",
+        "server": "cua_repl",
+        "tool": "js",
+        "cua": [
+          ".getApp"
+        ],
+        "atSeconds": 6.303
+      },
+      {
+        "event": "reply",
+        "server": "cua_repl",
+        "tool": "js",
+        "status": "failed",
+        "durationMs": 7270,
+        "images": 0,
+        "atSeconds": 13.548
+      },
+      {
+        "event": "call",
+        "server": "cua_repl",
+        "tool": "js",
+        "atSeconds": 17.988
+      },
+      {
+        "event": "reply",
+        "server": "cua_repl",
+        "tool": "js",
+        "status": "failed",
+        "durationMs": 36,
+        "images": 0,
+        "atSeconds": 18.025
+      },
+      {
+        "event": "call",
+        "server": "cua_repl",
+        "tool": "js",
+        "atSeconds": 22.838
+      },
+      {
+        "event": "reply",
+        "server": "cua_repl",
+        "tool": "js",
+        "status": "failed",
+        "durationMs": 25,
+        "images": 0,
+        "atSeconds": 22.864
+      },
+      {
+        "event": "call",
+        "server": "cua_repl",
+        "tool": "js",
+        "cua": [
+          ".getState"
+        ],
+        "atSeconds": 27.466
+      },
+      {
+        "event": "reply",
+        "server": "cua_repl",
+        "tool": "js",
+        "status": "completed",
+        "durationMs": 36,
+        "images": 0,
+        "atSeconds": 27.502
+      },
+      {
+        "event": "call",
+        "server": "cua_repl",
+        "tool": "js_reset",
+        "atSeconds": 30.834
+      },
+      {
+        "event": "reply",
+        "server": "cua_repl",
+        "tool": "js_reset",
+        "status": "completed",
+        "durationMs": 64,
+        "images": 0,
+        "atSeconds": 30.899
+      },
+      {
+        "event": "call",
+        "server": "cua_repl",
+        "tool": "js",
+        "cua": [
+          ".getState"
+        ],
+        "atSeconds": 35.057
+      },
+      {
+        "event": "reply",
+        "server": "cua_repl",
+        "tool": "js",
+        "status": "completed",
+        "durationMs": 1296,
+        "images": 0,
+        "atSeconds": 36.355
+      },
+      {
+        "event": "call",
+        "server": "cua_repl",
+        "tool": "js",
+        "atSeconds": 41.247
+      },
+      {
+        "event": "reply",
+        "server": "cua_repl",
+        "tool": "js",
+        "status": "failed",
+        "durationMs": 25,
+        "images": 0,
+        "atSeconds": 41.272
+      },
+      {
+        "event": "completed",
+        "status": "completed",
+        "atSeconds": 46.086
+      },
+      {
+        "event": "finish",
+        "reason": "turn ended",
+        "atSeconds": 46.088
+      }
+    ]
+  },
+  "A-original-run": {
+    "group": "A-original",
+    "model": "gpt-6.3-astra",
+    "effort": "medium",
+    "tier": "default",
+    "cli": "0.179.0-alpha.5.1",
+    "tools": {
+      "cua_repl": [
+        "js",
+        "js_reset",
+        "turn_ended"
+      ]
+    },
+    "elapsedSeconds": 720.02,
+    "finish": "deadline",
+    "calls": 16,
+    "replies": 16,
+    "toolFailures": 5,
+    "images": 8,
+    "firstImageSeconds": 29.898,
+    "usageAtLastEvent": {
+      "totalTokens": 453177,
+      "inputTokens": 452126,
+      "cachedInputTokens": 414142,
+      "cacheWriteInputTokens": 0,
+      "outputTokens": 1051,
+      "reasoningOutputTokens": 0
+    },
+    "route": null,
+    "stopConfirmed": null,
+    "revoked": null,
+    "timeline": [
+      {
+        "event": "call",
+        "server": "cua_repl",
+        "tool": "js",
+        "cua": [
+          ".getApp"
+        ],
+        "atSeconds": 8.676
+      },
+      {
+        "event": "reply",
+        "server": "cua_repl",
+        "tool": "js",
+        "status": "failed",
+        "durationMs": 3763,
+        "images": 0,
+        "atSeconds": 12.457,
+        "classification": "windowId_required"
+      },
+      {
+        "event": "call",
+        "server": "cua_repl",
+        "tool": "js",
+        "atSeconds": 16.981
+      },
+      {
+        "event": "reply",
+        "server": "cua_repl",
+        "tool": "js",
+        "status": "completed",
+        "durationMs": 968,
+        "images": 0,
+        "atSeconds": 17.955
+      },
+      {
+        "event": "call",
+        "server": "cua_repl",
+        "tool": "js",
+        "cua": [
+          ".getApp"
+        ],
+        "atSeconds": 23.767
+      },
+      {
+        "event": "reply",
+        "server": "cua_repl",
+        "tool": "js",
+        "status": "completed",
+        "durationMs": 1543,
+        "images": 0,
+        "atSeconds": 25.311
+      },
+      {
+        "event": "call",
+        "server": "cua_repl",
+        "tool": "js",
+        "atSeconds": 29.623
+      },
+      {
+        "event": "reply",
+        "server": "cua_repl",
+        "tool": "js",
+        "status": "completed",
+        "durationMs": 252,
+        "images": 1,
+        "atSeconds": 29.898
+      },
+      {
+        "event": "call",
+        "server": "cua_repl",
+        "tool": "js",
+        "cua": [
+          ".click"
+        ],
+        "atSeconds": 35.69
+      },
+      {
+        "event": "reply",
+        "server": "cua_repl",
+        "tool": "js",
+        "status": "completed",
+        "durationMs": 3746,
+        "images": 1,
+        "atSeconds": 39.454
+      },
+      {
+        "event": "call",
+        "server": "cua_repl",
+        "tool": "js",
+        "cua": [
+          ".click"
+        ],
+        "atSeconds": 46.104
+      },
+      {
+        "event": "reply",
+        "server": "cua_repl",
+        "tool": "js",
+        "status": "completed",
+        "durationMs": 2426,
+        "images": 1,
+        "atSeconds": 48.547
+      },
+      {
+        "event": "call",
+        "server": "cua_repl",
+        "tool": "js",
+        "cua": [
+          ".click"
+        ],
+        "atSeconds": 55.746
+      },
+      {
+        "event": "reply",
+        "server": "cua_repl",
+        "tool": "js",
+        "status": "failed",
+        "durationMs": 3465,
+        "atSeconds": 59.218,
+        "classification": "input_required"
+      },
+      {
+        "event": "call",
+        "server": "cua_repl",
+        "tool": "js",
+        "atSeconds": 63.362
+      },
+      {
+        "event": "reply",
+        "server": "cua_repl",
+        "tool": "js",
+        "status": "failed",
+        "durationMs": 297157,
+        "images": 0,
+        "atSeconds": 360.525,
+        "classification": "missing_variable"
+      },
+      {
+        "event": "call",
+        "server": "cua_repl",
+        "tool": "js",
+        "atSeconds": 366.787
+      },
+      {
+        "event": "reply",
+        "server": "cua_repl",
+        "tool": "js",
+        "status": "completed",
+        "durationMs": 339,
+        "images": 0,
+        "atSeconds": 367.126
+      },
+      {
+        "event": "call",
+        "server": "cua_repl",
+        "tool": "js",
+        "cua": [
+          ".getApp"
+        ],
+        "atSeconds": 371.402
+      },
+      {
+        "event": "reply",
+        "server": "cua_repl",
+        "tool": "js",
+        "status": "completed",
+        "durationMs": 2689,
+        "images": 1,
+        "atSeconds": 374.107
+      },
+      {
+        "event": "call",
+        "server": "cua_repl",
+        "tool": "js",
+        "cua": [
+          ".click"
+        ],
+        "atSeconds": 379.433
+      },
+      {
+        "event": "reply",
+        "server": "cua_repl",
+        "tool": "js",
+        "status": "completed",
+        "durationMs": 3286,
+        "images": 1,
+        "atSeconds": 382.73
+      },
+      {
+        "event": "call",
+        "server": "cua_repl",
+        "tool": "js",
+        "cua": [
+          ".click"
+        ],
+        "atSeconds": 388.605
+      },
+      {
+        "event": "reply",
+        "server": "cua_repl",
+        "tool": "js",
+        "status": "failed",
+        "durationMs": 3466,
+        "atSeconds": 392.071,
+        "classification": "input_required"
+      },
+      {
+        "event": "call",
+        "server": "cua_repl",
+        "tool": "js",
+        "atSeconds": 396.078
+      },
+      {
+        "event": "reply",
+        "server": "cua_repl",
+        "tool": "js",
+        "status": "failed",
+        "durationMs": 297117,
+        "images": 0,
+        "atSeconds": 693.197,
+        "classification": "missing_variable"
+      },
+      {
+        "event": "call",
+        "server": "cua_repl",
+        "tool": "js",
+        "cua": [
+          ".getApp"
+        ],
+        "atSeconds": 697.465
+      },
+      {
+        "event": "reply",
+        "server": "cua_repl",
+        "tool": "js",
+        "status": "completed",
+        "durationMs": 2979,
+        "images": 1,
+        "atSeconds": 700.461
+      },
+      {
+        "event": "call",
+        "server": "cua_repl",
+        "tool": "js",
+        "cua": [
+          ".click"
+        ],
+        "atSeconds": 705.756
+      },
+      {
+        "event": "reply",
+        "server": "cua_repl",
+        "tool": "js",
+        "status": "completed",
+        "durationMs": 3697,
+        "images": 1,
+        "atSeconds": 709.465
+      },
+      {
+        "event": "call",
+        "server": "cua_repl",
+        "tool": "js",
+        "atSeconds": 715.313
+      },
+      {
+        "event": "reply",
+        "server": "cua_repl",
+        "tool": "js",
+        "status": "completed",
+        "durationMs": 125,
+        "images": 1,
+        "atSeconds": 715.451
+      },
+      {
+        "event": "finish",
+        "reason": "deadline",
+        "atSeconds": 720.017
+      },
+      {
+        "event": "completed",
+        "status": "interrupted",
+        "atSeconds": 720.801
+      }
+    ]
+  },
+  "A-run": {
+    "group": "A",
+    "model": "gpt-6.3-astra",
+    "effort": "medium",
+    "tier": "default",
+    "cli": "0.179.0-alpha.5.1",
+    "tools": {
+      "cua_repl": [
+        "turn_ended",
+        "js_reset",
+        "js"
+      ]
+    },
+    "elapsedSeconds": 720.01,
+    "finish": "deadline",
+    "calls": 15,
+    "replies": 15,
+    "toolFailures": 5,
+    "images": 7,
+    "firstImageSeconds": 30.309,
+    "usageAtLastEvent": {
+      "totalTokens": 412395,
+      "inputTokens": 411425,
+      "cachedInputTokens": 379098,
+      "cacheWriteInputTokens": 0,
+      "outputTokens": 970,
+      "reasoningOutputTokens": 11
+    },
+    "route": null,
+    "stopConfirmed": null,
+    "revoked": null,
+    "timeline": [
+      {
+        "event": "call",
+        "server": "cua_repl",
+        "tool": "js",
+        "cua": [
+          ".getApp"
+        ],
+        "atSeconds": 8.553
+      },
+      {
+        "event": "reply",
+        "server": "cua_repl",
+        "tool": "js",
+        "status": "failed",
+        "durationMs": 5565,
+        "images": 0,
+        "atSeconds": 14.1,
+        "classification": "windowId_required"
+      },
+      {
+        "event": "call",
+        "server": "cua_repl",
+        "tool": "js",
+        "cua": [
+          ".listWindows"
+        ],
+        "atSeconds": 18.508
+      },
+      {
+        "event": "reply",
+        "server": "cua_repl",
+        "tool": "js",
+        "status": "completed",
+        "durationMs": 1332,
+        "images": 0,
+        "atSeconds": 19.841
+      },
+      {
+        "event": "call",
+        "server": "cua_repl",
+        "tool": "js",
+        "cua": [
+          ".getApp"
+        ],
+        "atSeconds": 24.077
+      },
+      {
+        "event": "reply",
+        "server": "cua_repl",
+        "tool": "js",
+        "status": "completed",
+        "durationMs": 1474,
+        "images": 0,
+        "atSeconds": 25.552
+      },
+      {
+        "event": "call",
+        "server": "cua_repl",
+        "tool": "js",
+        "atSeconds": 29.996
+      },
+      {
+        "event": "reply",
+        "server": "cua_repl",
+        "tool": "js",
+        "status": "completed",
+        "durationMs": 300,
+        "images": 1,
+        "atSeconds": 30.309
+      },
+      {
+        "event": "call",
+        "server": "cua_repl",
+        "tool": "js",
+        "cua": [
+          ".click"
+        ],
+        "atSeconds": 34.884
+      },
+      {
+        "event": "reply",
+        "server": "cua_repl",
+        "tool": "js",
+        "status": "completed",
+        "durationMs": 4646,
+        "images": 1,
+        "atSeconds": 39.544
+      },
+      {
+        "event": "call",
+        "server": "cua_repl",
+        "tool": "js",
+        "cua": [
+          ".click"
+        ],
+        "atSeconds": 45.424
+      },
+      {
+        "event": "reply",
+        "server": "cua_repl",
+        "tool": "js",
+        "status": "completed",
+        "durationMs": 6353,
+        "images": 1,
+        "atSeconds": 51.796
+      },
+      {
+        "event": "call",
+        "server": "cua_repl",
+        "tool": "js",
+        "cua": [
+          ".click"
+        ],
+        "atSeconds": 58.22
+      },
+      {
+        "event": "reply",
+        "server": "cua_repl",
+        "tool": "js",
+        "status": "failed",
+        "durationMs": 3666,
+        "atSeconds": 61.887,
+        "classification": "input_required"
+      },
+      {
+        "event": "call",
+        "server": "cua_repl",
+        "tool": "js",
+        "atSeconds": 67.337
+      },
+      {
+        "event": "reply",
+        "server": "cua_repl",
+        "tool": "js",
+        "status": "failed",
+        "durationMs": 295908,
+        "images": 0,
+        "atSeconds": 363.256,
+        "classification": "missing_variable"
+      },
+      {
+        "event": "call",
+        "server": "cua_repl",
+        "tool": "js",
+        "cua": [
+          ".getApp"
+        ],
+        "atSeconds": 368.761
+      },
+      {
+        "event": "reply",
+        "server": "cua_repl",
+        "tool": "js",
+        "status": "completed",
+        "durationMs": 3178,
+        "images": 1,
+        "atSeconds": 371.962
+      },
+      {
+        "event": "call",
+        "server": "cua_repl",
+        "tool": "js",
+        "cua": [
+          ".click"
+        ],
+        "atSeconds": 378.547
+      },
+      {
+        "event": "reply",
+        "server": "cua_repl",
+        "tool": "js",
+        "status": "completed",
+        "durationMs": 3342,
+        "images": 1,
+        "atSeconds": 381.905
+      },
+      {
+        "event": "call",
+        "server": "cua_repl",
+        "tool": "js",
+        "cua": [
+          ".click"
+        ],
+        "atSeconds": 387.522
+      },
+      {
+        "event": "reply",
+        "server": "cua_repl",
+        "tool": "js",
+        "status": "failed",
+        "durationMs": 3508,
+        "atSeconds": 391.032,
+        "classification": "input_required"
+      },
+      {
+        "event": "call",
+        "server": "cua_repl",
+        "tool": "js",
+        "atSeconds": 395.589
+      },
+      {
+        "event": "reply",
+        "server": "cua_repl",
+        "tool": "js",
+        "status": "failed",
+        "durationMs": 300010,
+        "atSeconds": 695.596,
+        "classification": "timeout"
+      },
+      {
+        "event": "call",
+        "server": "cua_repl",
+        "tool": "js",
+        "cua": [
+          ".getApp"
+        ],
+        "atSeconds": 700.771
+      },
+      {
+        "event": "reply",
+        "server": "cua_repl",
+        "tool": "js",
+        "status": "completed",
+        "durationMs": 6611,
+        "images": 1,
+        "atSeconds": 707.398
+      },
+      {
+        "event": "call",
+        "server": "cua_repl",
+        "tool": "js",
+        "atSeconds": 711.92
+      },
+      {
+        "event": "reply",
+        "server": "cua_repl",
+        "tool": "js",
+        "status": "completed",
+        "durationMs": 3315,
+        "images": 0,
+        "atSeconds": 715.236
+      },
+      {
+        "event": "call",
+        "server": "cua_repl",
+        "tool": "js",
+        "atSeconds": 718.823
+      },
+      {
+        "event": "reply",
+        "server": "cua_repl",
+        "tool": "js",
+        "status": "completed",
+        "durationMs": 144,
+        "images": 1,
+        "atSeconds": 718.99
+      },
+      {
+        "event": "finish",
+        "reason": "deadline",
+        "atSeconds": 720.012
+      },
+      {
+        "event": "completed",
+        "status": "interrupted",
+        "atSeconds": 721.343
+      }
+    ]
+  },
+  "B-default-run": {
+    "group": "B-default",
+    "model": "gpt-6.3-astra",
+    "effort": "medium",
+    "tier": "default",
+    "cli": "0.179.0-alpha.5.1",
+    "tools": {
+      "coffee_desktop": [
+        "run",
+        "inspect",
+        "status"
+      ]
+    },
+    "elapsedSeconds": 21.2,
+    "finish": "turn ended",
+    "calls": 3,
+    "replies": 3,
+    "toolFailures": 3,
+    "images": 0,
+    "firstImageSeconds": null,
+    "usageAtLastEvent": {
+      "totalTokens": 61663,
+      "inputTokens": 61397,
+      "cachedInputTokens": 50821,
+      "cacheWriteInputTokens": 0,
+      "outputTokens": 266,
+      "reasoningOutputTokens": 14
+    },
+    "route": {
+      "purpose": "testing",
+      "transport": "ssh",
+      "provider": "desktop-runner",
+      "phase": "selection",
+      "access": "none",
+      "deviceManaged": true
+    },
+    "stopConfirmed": true,
+    "revoked": true,
+    "timeline": [
+      {
+        "event": "call",
+        "server": "coffee_desktop",
+        "tool": "inspect",
+        "atSeconds": 7.535
+      },
+      {
+        "event": "reply",
+        "server": "coffee_desktop",
+        "tool": "inspect",
+        "status": "failed",
+        "durationMs": 0,
+        "atSeconds": 7.537,
+        "classification": "approval_required"
+      },
+      {
+        "event": "call",
+        "server": "coffee_desktop",
+        "tool": "status",
+        "atSeconds": 13.855
+      },
+      {
+        "event": "reply",
+        "server": "coffee_desktop",
+        "tool": "status",
+        "status": "failed",
+        "durationMs": 0,
+        "atSeconds": 13.856,
+        "classification": "approval_required"
+      },
+      {
+        "event": "call",
+        "server": "coffee_desktop",
+        "tool": "inspect",
+        "control": true,
+        "atSeconds": 17.283
+      },
+      {
+        "event": "reply",
+        "server": "coffee_desktop",
+        "tool": "inspect",
+        "status": "failed",
+        "durationMs": 0,
+        "atSeconds": 17.283,
+        "classification": "approval_required"
+      },
+      {
+        "event": "completed",
+        "status": "completed",
+        "atSeconds": 21.198
+      },
+      {
+        "event": "finish",
+        "reason": "turn ended",
+        "atSeconds": 21.198
+      },
+      {
+        "event": "last",
+        "route": {
+          "purpose": "testing",
+          "transport": "ssh",
+          "provider": "desktop-runner",
+          "phase": "selection",
+          "access": "none",
+          "deviceManaged": true
+        },
+        "atSeconds": 21.2
+      },
+      {
+        "event": "withdraw",
+        "confirmed": true,
+        "atSeconds": 21.203
+      },
+      {
+        "event": "revoked",
+        "confirmed": true,
+        "atSeconds": 21.214
+      }
+    ]
+  },
+  "B-run": {
+    "group": "B",
+    "model": "gpt-6.3-astra",
+    "effort": "medium",
+    "tier": "default",
+    "cli": "0.179.0-alpha.5.1",
+    "tools": {
+      "coffee_desktop": [
+        "status",
+        "run",
+        "inspect"
+      ]
+    },
+    "elapsedSeconds": 127.86,
+    "finish": "turn ended",
+    "calls": 13,
+    "replies": 13,
+    "toolFailures": 3,
+    "images": 7,
+    "firstImageSeconds": 51.278,
+    "usageAtLastEvent": {
+      "totalTokens": 235174,
+      "inputTokens": 234082,
+      "cachedInputTokens": 213008,
+      "cacheWriteInputTokens": 0,
+      "outputTokens": 1092,
+      "reasoningOutputTokens": 64
+    },
+    "route": {
+      "purpose": "testing",
+      "transport": "ssh",
+      "provider": "desktop-runner",
+      "phase": "selection",
+      "access": "none",
+      "deviceManaged": true
+    },
+    "stopConfirmed": true,
+    "revoked": true,
+    "timeline": [
+      {
+        "event": "call",
+        "server": "coffee_desktop",
+        "tool": "inspect",
+        "atSeconds": 8.829
+      },
+      {
+        "event": "reply",
+        "server": "coffee_desktop",
+        "tool": "inspect",
+        "status": "failed",
+        "durationMs": 26921,
+        "images": 0,
+        "desktop": "refused",
+        "access": "view",
+        "reason": "ambiguous_window",
+        "frame": false,
+        "timing": {
+          "admissionMs": 25087,
+          "elapsedMs": 26833,
+          "stage": "observe"
+        },
+        "route": {
+          "purpose": "testing",
+          "transport": "ssh",
+          "provider": "desktop-runner",
+          "phase": "inspect",
+          "reason": "ambiguous_window",
+          "assistantVersion": "0.5.9",
+          "access": "view",
+          "deviceManaged": true
+        },
+        "atSeconds": 35.751
+      },
+      {
+        "event": "call",
+        "server": "coffee_desktop",
+        "tool": "inspect",
+        "control": true,
+        "atSeconds": 40.254
+      },
+      {
+        "event": "reply",
+        "server": "coffee_desktop",
+        "tool": "inspect",
+        "status": "failed",
+        "durationMs": 17,
+        "images": 0,
+        "desktop": "refused",
+        "reason": "inspect_first",
+        "dispatch": "not_sent",
+        "frame": false,
+        "timing": {
+          "elapsedMs": 6,
+          "stage": "request_control"
+        },
+        "route": {
+          "purpose": "testing",
+          "transport": "ssh",
+          "provider": "desktop-runner",
+          "phase": "authorization",
+          "reason": "inspect_first",
+          "assistantVersion": "0.5.9",
+          "access": "view",
+          "deviceManaged": true
+        },
+        "atSeconds": 40.271
+      },
+      {
+        "event": "call",
+        "server": "coffee_desktop",
+        "tool": "inspect",
+        "control": false,
+        "atSeconds": 44.434
+      },
+      {
+        "event": "reply",
+        "server": "coffee_desktop",
+        "tool": "inspect",
+        "status": "completed",
+        "durationMs": 6840,
+        "images": 1,
+        "desktop": "observed",
+        "access": "view",
+        "controls": 7,
+        "frame": false,
+        "timing": {
+          "deviceMs": 6625,
+          "observationMs": 357,
+          "roundTripMs": 6784,
+          "transportAndUploadMs": 159,
+          "inferenceMs": null,
+          "feedbackMs": null,
+          "admissionMs": 21,
+          "elapsedMs": 6817,
+          "stage": "observe"
+        },
+        "route": {
+          "purpose": "testing",
+          "transport": "ssh",
+          "provider": "desktop-runner",
+          "phase": "inspect",
+          "assistantVersion": "0.5.9",
+          "access": "view",
+          "deviceManaged": true
+        },
+        "atSeconds": 51.278
+      },
+      {
+        "event": "call",
+        "server": "coffee_desktop",
+        "tool": "inspect",
+        "control": true,
+        "atSeconds": 55.719
+      },
+      {
+        "event": "reply",
+        "server": "coffee_desktop",
+        "tool": "inspect",
+        "status": "completed",
+        "durationMs": 5597,
+        "images": 1,
+        "desktop": "observed",
+        "access": "control",
+        "controls": 7,
+        "frame": false,
+        "timing": {
+          "deviceMs": 5318,
+          "observationMs": 299,
+          "roundTripMs": 5459,
+          "transportAndUploadMs": 141,
+          "inferenceMs": null,
+          "feedbackMs": null,
+          "admissionMs": 103,
+          "elapsedMs": 5585,
+          "stage": "request_control"
+        },
+        "route": {
+          "purpose": "testing",
+          "transport": "ssh",
+          "provider": "desktop-runner",
+          "phase": "inspect",
+          "assistantVersion": "0.5.9",
+          "access": "control",
+          "deviceManaged": true
+        },
+        "atSeconds": 61.318
+      },
+      {
+        "event": "call",
+        "server": "coffee_desktop",
+        "tool": "run",
+        "ops": [
+          "focus"
+        ],
+        "atSeconds": 66.73
+      },
+      {
+        "event": "reply",
+        "server": "coffee_desktop",
+        "tool": "run",
+        "status": "completed",
+        "durationMs": 4342,
+        "images": 0,
+        "desktop": "delivered",
+        "access": "control",
+        "dispatch": "sent",
+        "frame": false,
+        "timing": {
+          "dispatchMs": 2268,
+          "appResponseMs": null,
+          "observationMs": null,
+          "deviceMs": 4272,
+          "roundTripMs": 4276,
+          "transportAndUploadMs": 4,
+          "inferenceMs": null,
+          "feedbackMs": null
+        },
+        "route": {
+          "purpose": "testing",
+          "transport": "ssh",
+          "provider": "desktop-runner",
+          "phase": "inspect",
+          "assistantVersion": "0.5.9",
+          "access": "control",
+          "deviceManaged": true
+        },
+        "atSeconds": 71.074
+      },
+      {
+        "event": "call",
+        "server": "coffee_desktop",
+        "tool": "inspect",
+        "control": true,
+        "atSeconds": 76.336
+      },
+      {
+        "event": "reply",
+        "server": "coffee_desktop",
+        "tool": "inspect",
+        "status": "completed",
+        "durationMs": 2366,
+        "images": 1,
+        "desktop": "observed",
+        "access": "control",
+        "controls": 7,
+        "frame": false,
+        "timing": {
+          "deviceMs": 2201,
+          "observationMs": 172,
+          "roundTripMs": 2313,
+          "transportAndUploadMs": 112,
+          "inferenceMs": null,
+          "feedbackMs": null,
+          "admissionMs": 25,
+          "elapsedMs": 2354,
+          "stage": "request_control"
+        },
+        "route": {
+          "purpose": "testing",
+          "transport": "ssh",
+          "provider": "desktop-runner",
+          "phase": "inspect",
+          "assistantVersion": "0.5.9",
+          "access": "control",
+          "deviceManaged": true
+        },
+        "atSeconds": 78.703
+      },
+      {
+        "event": "call",
+        "server": "coffee_desktop",
+        "tool": "inspect",
+        "control": true,
+        "atSeconds": 81.892
+      },
+      {
+        "event": "reply",
+        "server": "coffee_desktop",
+        "tool": "inspect",
+        "status": "completed",
+        "durationMs": 2411,
+        "images": 1,
+        "desktop": "observed",
+        "access": "control",
+        "controls": 7,
+        "frame": false,
+        "timing": {
+          "deviceMs": 2237,
+          "observationMs": 192,
+          "roundTripMs": 2350,
+          "transportAndUploadMs": 113,
+          "inferenceMs": null,
+          "feedbackMs": null,
+          "admissionMs": 25,
+          "elapsedMs": 2392,
+          "stage": "request_control"
+        },
+        "route": {
+          "purpose": "testing",
+          "transport": "ssh",
+          "provider": "desktop-runner",
+          "phase": "inspect",
+          "assistantVersion": "0.5.9",
+          "access": "control",
+          "deviceManaged": true
+        },
+        "atSeconds": 84.307
+      },
+      {
+        "event": "call",
+        "server": "coffee_desktop",
+        "tool": "run",
+        "ops": [
+          "key"
+        ],
+        "atSeconds": 90.169
+      },
+      {
+        "event": "reply",
+        "server": "coffee_desktop",
+        "tool": "run",
+        "status": "completed",
+        "durationMs": 3340,
+        "images": 1,
+        "desktop": "delivered",
+        "access": "control",
+        "dispatch": "sent",
+        "frame": false,
+        "timing": {
+          "dispatchMs": 1079,
+          "appResponseMs": null,
+          "observationMs": null,
+          "deviceMs": 3269,
+          "roundTripMs": 3273,
+          "transportAndUploadMs": 4,
+          "inferenceMs": null,
+          "feedbackMs": null
+        },
+        "route": {
+          "purpose": "testing",
+          "transport": "ssh",
+          "provider": "desktop-runner",
+          "phase": "inspect",
+          "assistantVersion": "0.5.9",
+          "access": "control",
+          "deviceManaged": true
+        },
+        "atSeconds": 93.51
+      },
+      {
+        "event": "call",
+        "server": "coffee_desktop",
+        "tool": "inspect",
+        "control": true,
+        "atSeconds": 97.543
+      },
+      {
+        "event": "reply",
+        "server": "coffee_desktop",
+        "tool": "inspect",
+        "status": "completed",
+        "durationMs": 2288,
+        "images": 1,
+        "desktop": "observed",
+        "access": "control",
+        "controls": 7,
+        "frame": false,
+        "timing": {
+          "deviceMs": 2103,
+          "observationMs": 141,
+          "roundTripMs": 2227,
+          "transportAndUploadMs": 124,
+          "inferenceMs": null,
+          "feedbackMs": null,
+          "admissionMs": 30,
+          "elapsedMs": 2275,
+          "stage": "request_control"
+        },
+        "route": {
+          "purpose": "testing",
+          "transport": "ssh",
+          "provider": "desktop-runner",
+          "phase": "inspect",
+          "assistantVersion": "0.5.9",
+          "access": "control",
+          "deviceManaged": true
+        },
+        "atSeconds": 99.833
+      },
+      {
+        "event": "call",
+        "server": "coffee_desktop",
+        "tool": "status",
+        "atSeconds": 107.152
+      },
+      {
+        "event": "reply",
+        "server": "coffee_desktop",
+        "tool": "status",
+        "status": "completed",
+        "durationMs": 31,
+        "images": 0,
+        "access": "control",
+        "frame": false,
+        "route": {
+          "purpose": "testing",
+          "transport": "ssh",
+          "provider": "desktop-runner",
+          "phase": "inspect",
+          "assistantVersion": "0.5.9",
+          "access": "control",
+          "deviceManaged": true
+        },
+        "atSeconds": 107.184
+      },
+      {
+        "event": "call",
+        "server": "coffee_desktop",
+        "tool": "run",
+        "ops": [
+          "key"
+        ],
+        "atSeconds": 114.9
+      },
+      {
+        "event": "reply",
+        "server": "coffee_desktop",
+        "tool": "run",
+        "status": "failed",
+        "durationMs": 30,
+        "images": 0,
+        "desktop": "effect_unknown",
+        "reason": "pending_receipt",
+        "dispatch": "unknown",
+        "frame": false,
+        "route": {
+          "purpose": "testing",
+          "transport": "ssh",
+          "provider": "desktop-runner",
+          "phase": "inspect",
+          "assistantVersion": "0.5.9",
+          "access": "control",
+          "deviceManaged": true
+        },
+        "atSeconds": 114.931
+      },
+      {
+        "event": "call",
+        "server": "coffee_desktop",
+        "tool": "inspect",
+        "control": true,
+        "atSeconds": 119.261
+      },
+      {
+        "event": "reply",
+        "server": "coffee_desktop",
+        "tool": "inspect",
+        "status": "completed",
+        "durationMs": 2404,
+        "images": 1,
+        "desktop": "observed",
+        "access": "control",
+        "controls": 7,
+        "frame": false,
+        "timing": {
+          "deviceMs": 2202,
+          "observationMs": 188,
+          "roundTripMs": 2341,
+          "transportAndUploadMs": 139,
+          "inferenceMs": null,
+          "feedbackMs": null,
+          "admissionMs": 25,
+          "elapsedMs": 2388,
+          "stage": "request_control"
+        },
+        "route": {
+          "purpose": "testing",
+          "transport": "ssh",
+          "provider": "desktop-runner",
+          "phase": "inspect",
+          "assistantVersion": "0.5.9",
+          "access": "control",
+          "deviceManaged": true
+        },
+        "atSeconds": 121.668
+      },
+      {
+        "event": "call",
+        "server": "coffee_desktop",
+        "tool": "status",
+        "atSeconds": 121.677
+      },
+      {
+        "event": "reply",
+        "server": "coffee_desktop",
+        "tool": "status",
+        "status": "completed",
+        "durationMs": 43,
+        "images": 0,
+        "access": "control",
+        "frame": false,
+        "route": {
+          "purpose": "testing",
+          "transport": "ssh",
+          "provider": "desktop-runner",
+          "phase": "inspect",
+          "assistantVersion": "0.5.9",
+          "access": "control",
+          "deviceManaged": true
+        },
+        "atSeconds": 121.722
+      },
+      {
+        "event": "completed",
+        "status": "completed",
+        "atSeconds": 127.862
+      },
+      {
+        "event": "finish",
+        "reason": "turn ended",
+        "atSeconds": 127.863
+      },
+      {
+        "event": "last",
+        "route": {
+          "purpose": "testing",
+          "transport": "ssh",
+          "provider": "desktop-runner",
+          "phase": "inspect",
+          "assistantVersion": "0.5.9",
+          "access": "control",
+          "deviceManaged": true
+        },
+        "atSeconds": 127.864
+      },
+      {
+        "event": "withdraw",
+        "confirmed": true,
+        "last": "effect_unknown",
+        "atSeconds": 127.883
+      },
+      {
+        "event": "revoked",
+        "confirmed": true,
+        "atSeconds": 127.889
+      }
+    ]
+  },
+  "seed": {
+    "arm": "seed",
+    "digest": "310cd5f20ed943147d700757ca9ccf17a39472821007c2ff4086dd67849be380",
+    "changed": false,
+    "canReopen": true,
+    "geometry": {
+      "ok": true,
+      "score": 14,
+      "maxScore": 95,
+      "parts": {
+        "left": {
+          "score": 0,
+          "shape": 0,
+          "dimensionsXYZ": [
+            0,
+            0,
+            0
+          ],
+          "centerXYZ": [
+            0,
+            0,
+            0
+          ],
+          "rotation": 0,
+          "observed": null
+        },
+        "right": {
+          "score": 0,
+          "shape": 0,
+          "dimensionsXYZ": [
+            0,
+            0,
+            0
+          ],
+          "centerXYZ": [
+            0,
+            0,
+            0
+          ],
+          "rotation": 0,
+          "observed": null
+        },
+        "top": {
+          "score": 14,
+          "shape": 4,
+          "dimensionsXYZ": [
+            0,
+            0,
+            0
+          ],
+          "centerXYZ": [
+            4,
+            4,
+            0
+          ],
+          "rotation": 2,
+          "observed": {
+            "objectIndex": 0,
+            "centerM": [
+              0,
+              0,
+              0
+            ],
+            "dimensionsM": [
+              2,
+              2,
+              2
+            ],
+            "rotationDeg": 0,
+            "solidBox": true
+          }
+        }
+      },
+      "composition": {
+        "score": 0,
+        "meshObjects": 1,
+        "hiddenMeshes": 0,
+        "unusableMeshes": 0,
+        "otherObjects": 0,
+        "instances": 0
+      }
+    }
+  },
+  "A-original": {
+    "arm": "A",
+    "digest": "310cd5f20ed943147d700757ca9ccf17a39472821007c2ff4086dd67849be380",
+    "changed": false,
+    "canReopen": true,
+    "geometry": {
+      "ok": true,
+      "score": 14,
+      "maxScore": 95,
+      "parts": {
+        "left": {
+          "score": 0,
+          "shape": 0,
+          "dimensionsXYZ": [
+            0,
+            0,
+            0
+          ],
+          "centerXYZ": [
+            0,
+            0,
+            0
+          ],
+          "rotation": 0,
+          "observed": null
+        },
+        "right": {
+          "score": 0,
+          "shape": 0,
+          "dimensionsXYZ": [
+            0,
+            0,
+            0
+          ],
+          "centerXYZ": [
+            0,
+            0,
+            0
+          ],
+          "rotation": 0,
+          "observed": null
+        },
+        "top": {
+          "score": 14,
+          "shape": 4,
+          "dimensionsXYZ": [
+            0,
+            0,
+            0
+          ],
+          "centerXYZ": [
+            4,
+            4,
+            0
+          ],
+          "rotation": 2,
+          "observed": {
+            "objectIndex": 0,
+            "centerM": [
+              0,
+              0,
+              0
+            ],
+            "dimensionsM": [
+              2,
+              2,
+              2
+            ],
+            "rotationDeg": 0,
+            "solidBox": true
+          }
+        }
+      },
+      "composition": {
+        "score": 0,
+        "meshObjects": 1,
+        "hiddenMeshes": 0,
+        "unusableMeshes": 0,
+        "otherObjects": 0,
+        "instances": 0
+      }
+    },
+    "modelChanged": false,
+    "score": 0
+  },
+  "A-autosave": {
+    "arm": "A",
+    "digest": "bc3fa01baf72bcb9de8db6daf24e59a0cd914885f3cc6dd1447d55b6362a9d3d",
+    "changed": true,
+    "canReopen": true,
+    "geometry": {
+      "ok": true,
+      "score": 0,
+      "maxScore": 95,
+      "parts": {
+        "left": {
+          "score": 0,
+          "shape": 0,
+          "dimensionsXYZ": [
+            0,
+            0,
+            0
+          ],
+          "centerXYZ": [
+            0,
+            0,
+            0
+          ],
+          "rotation": 0,
+          "observed": null
+        },
+        "right": {
+          "score": 0,
+          "shape": 0,
+          "dimensionsXYZ": [
+            0,
+            0,
+            0
+          ],
+          "centerXYZ": [
+            0,
+            0,
+            0
+          ],
+          "rotation": 0,
+          "observed": null
+        },
+        "top": {
+          "score": 0,
+          "shape": 0,
+          "dimensionsXYZ": [
+            0,
+            0,
+            0
+          ],
+          "centerXYZ": [
+            0,
+            0,
+            0
+          ],
+          "rotation": 0,
+          "observed": null
+        }
+      },
+      "composition": {
+        "score": 0,
+        "meshObjects": 0,
+        "hiddenMeshes": 0,
+        "unusableMeshes": 0,
+        "otherObjects": 0,
+        "instances": 0
+      }
+    },
+    "modelChanged": true,
+    "intermediateOnly": true
+  },
+  "N-checked": {
+    "arm": "N",
+    "digest": "f63f08e16f4388658f6c1f648ed0139ec33e7d5ab37e9151301b02a10876c6db",
+    "changed": true,
+    "canReopen": true,
+    "geometry": {
+      "ok": true,
+      "score": 30,
+      "maxScore": 95,
+      "parts": {
+        "left": {
+          "score": 0,
+          "shape": 0,
+          "dimensionsXYZ": [
+            0,
+            0,
+            0
+          ],
+          "centerXYZ": [
+            0,
+            0,
+            0
+          ],
+          "rotation": 0,
+          "observed": null
+        },
+        "right": {
+          "score": 30,
+          "shape": 4,
+          "dimensionsXYZ": [
+            4,
+            4,
+            4
+          ],
+          "centerXYZ": [
+            4,
+            4,
+            4
+          ],
+          "rotation": 2,
+          "observed": {
+            "objectIndex": 0,
+            "centerM": [
+              2,
+              0,
+              2
+            ],
+            "dimensionsM": [
+              1,
+              1,
+              4
+            ],
+            "rotationDeg": 0,
+            "solidBox": true
+          }
+        },
+        "top": {
+          "score": 0,
+          "shape": 0,
+          "dimensionsXYZ": [
+            0,
+            0,
+            0
+          ],
+          "centerXYZ": [
+            0,
+            0,
+            0
+          ],
+          "rotation": 0,
+          "observed": null
+        }
+      },
+      "composition": {
+        "score": 0,
+        "meshObjects": 1,
+        "hiddenMeshes": 0,
+        "unusableMeshes": 0,
+        "otherObjects": 0,
+        "instances": 0
+      }
+    },
+    "modelChanged": true,
+    "score": 35
+  },
+  "N-autosave": {
+    "arm": "N",
+    "digest": "7f7eafc27ee8ff73d71ac17fff0d1faeb5b750da23ab6b62d2bf14b236647786",
+    "changed": true,
+    "canReopen": true,
+    "geometry": {
+      "ok": true,
+      "score": 18,
+      "maxScore": 95,
+      "parts": {
+        "left": {
+          "score": 18,
+          "shape": 4,
+          "dimensionsXYZ": [
+            0,
+            4,
+            4
+          ],
+          "centerXYZ": [
+            0,
+            4,
+            0
+          ],
+          "rotation": 2,
+          "observed": {
+            "objectIndex": 0,
+            "centerM": [
+              0,
+              0,
+              0
+            ],
+            "dimensionsM": [
+              3,
+              1,
+              4
+            ],
+            "rotationDeg": 0,
+            "solidBox": true
+          }
+        },
+        "right": {
+          "score": 0,
+          "shape": 0,
+          "dimensionsXYZ": [
+            0,
+            0,
+            0
+          ],
+          "centerXYZ": [
+            0,
+            0,
+            0
+          ],
+          "rotation": 0,
+          "observed": null
+        },
+        "top": {
+          "score": 0,
+          "shape": 0,
+          "dimensionsXYZ": [
+            0,
+            0,
+            0
+          ],
+          "centerXYZ": [
+            0,
+            0,
+            0
+          ],
+          "rotation": 0,
+          "observed": null
+        }
+      },
+      "composition": {
+        "score": 0,
+        "meshObjects": 1,
+        "hiddenMeshes": 0,
+        "unusableMeshes": 0,
+        "otherObjects": 0,
+        "instances": 0
+      }
+    },
+    "modelChanged": true,
+    "intermediateOnly": true
+  },
+  "N-late-autosave": {
+    "arm": "N",
+    "digest": "7948c56f2ed1011eaf02a235e139f85af03f95f3f4c9b416b48284e0e5358d29",
+    "changed": true,
+    "canReopen": true,
+    "geometry": {
+      "ok": true,
+      "score": 30,
+      "maxScore": 95,
+      "parts": {
+        "left": {
+          "score": 0,
+          "shape": 0,
+          "dimensionsXYZ": [
+            0,
+            0,
+            0
+          ],
+          "centerXYZ": [
+            0,
+            0,
+            0
+          ],
+          "rotation": 0,
+          "observed": null
+        },
+        "right": {
+          "score": 30,
+          "shape": 4,
+          "dimensionsXYZ": [
+            4,
+            4,
+            4
+          ],
+          "centerXYZ": [
+            4,
+            4,
+            4
+          ],
+          "rotation": 2,
+          "observed": {
+            "objectIndex": 0,
+            "centerM": [
+              2,
+              0,
+              2
+            ],
+            "dimensionsM": [
+              1,
+              1,
+              4
+            ],
+            "rotationDeg": 0,
+            "solidBox": true
+          }
+        },
+        "top": {
+          "score": 0,
+          "shape": 0,
+          "dimensionsXYZ": [
+            0,
+            0,
+            0
+          ],
+          "centerXYZ": [
+            0,
+            0,
+            0
+          ],
+          "rotation": 0,
+          "observed": null
+        }
+      },
+      "composition": {
+        "score": 0,
+        "meshObjects": 1,
+        "hiddenMeshes": 0,
+        "unusableMeshes": 0,
+        "otherObjects": 0,
+        "instances": 0
+      }
+    },
+    "modelChanged": true,
+    "intermediateOnly": true
+  },
+  "B": {
+    "arm": "B",
+    "digest": "310cd5f20ed943147d700757ca9ccf17a39472821007c2ff4086dd67849be380",
+    "changed": false,
+    "canReopen": true,
+    "geometry": {
+      "ok": true,
+      "score": 14,
+      "maxScore": 95,
+      "parts": {
+        "left": {
+          "score": 0,
+          "shape": 0,
+          "dimensionsXYZ": [
+            0,
+            0,
+            0
+          ],
+          "centerXYZ": [
+            0,
+            0,
+            0
+          ],
+          "rotation": 0,
+          "observed": null
+        },
+        "right": {
+          "score": 0,
+          "shape": 0,
+          "dimensionsXYZ": [
+            0,
+            0,
+            0
+          ],
+          "centerXYZ": [
+            0,
+            0,
+            0
+          ],
+          "rotation": 0,
+          "observed": null
+        },
+        "top": {
+          "score": 14,
+          "shape": 4,
+          "dimensionsXYZ": [
+            0,
+            0,
+            0
+          ],
+          "centerXYZ": [
+            4,
+            4,
+            0
+          ],
+          "rotation": 2,
+          "observed": {
+            "objectIndex": 0,
+            "centerM": [
+              0,
+              0,
+              0
+            ],
+            "dimensionsM": [
+              2,
+              2,
+              2
+            ],
+            "rotationDeg": 0,
+            "solidBox": true
+          }
+        }
+      },
+      "composition": {
+        "score": 0,
+        "meshObjects": 1,
+        "hiddenMeshes": 0,
+        "unusableMeshes": 0,
+        "otherObjects": 0,
+        "instances": 0
+      }
+    },
+    "modelChanged": false,
+    "score": 0
+  },
+  "B-autosave": {
+    "arm": "B",
+    "digest": "9c4a342ecf99aff0b37415652c9995655d70b9ad46498d2b3baa333769d514df",
+    "changed": true,
+    "canReopen": true,
+    "geometry": {
+      "ok": true,
+      "score": 14,
+      "maxScore": 95,
+      "parts": {
+        "left": {
+          "score": 0,
+          "shape": 0,
+          "dimensionsXYZ": [
+            0,
+            0,
+            0
+          ],
+          "centerXYZ": [
+            0,
+            0,
+            0
+          ],
+          "rotation": 0,
+          "observed": null
+        },
+        "right": {
+          "score": 0,
+          "shape": 0,
+          "dimensionsXYZ": [
+            0,
+            0,
+            0
+          ],
+          "centerXYZ": [
+            0,
+            0,
+            0
+          ],
+          "rotation": 0,
+          "observed": null
+        },
+        "top": {
+          "score": 14,
+          "shape": 4,
+          "dimensionsXYZ": [
+            0,
+            0,
+            0
+          ],
+          "centerXYZ": [
+            4,
+            4,
+            0
+          ],
+          "rotation": 2,
+          "observed": {
+            "objectIndex": 0,
+            "centerM": [
+              0,
+              0,
+              0
+            ],
+            "dimensionsM": [
+              2,
+              2,
+              2
+            ],
+            "rotationDeg": 0,
+            "solidBox": true
+          }
+        }
+      },
+      "composition": {
+        "score": 0,
+        "meshObjects": 1,
+        "hiddenMeshes": 0,
+        "unusableMeshes": 0,
+        "otherObjects": 0,
+        "instances": 0
+      }
+    },
+    "modelChanged": false,
+    "intermediateOnly": true
+  },
+  "trial": {
+    "type": "single task diagnosis, no general win rate",
+    "date": "2026-12-21",
+    "model": "gpt-6.3-astra",
+    "effort": "medium",
+    "tier": "standard",
+    "machine": "Windows 153",
+    "initialSha256": "310cd5f20ed943147d700757ca9ccf17a39472821007c2ff4086dd67849be380",
+    "aFile": "Gate-N.blend",
+    "bFile": "Gate-B.blend",
+    "build": "R7 0.5.9",
+    "bWorkerSha256": "7fee21641c4ac8535d66f3baa6ce1219f8679e6e15135a2b28a268b04a4bff13",
+    "BScopedDesktopTools": [
+      "inspect",
+      "status",
+      "run"
+    ],
+    "APluginApprovalOverrideRequested": true,
+    "APluginApprovalOverrideConfirmed": false,
+    "profilesSeparate": true,
+    "realModelTurns": 5,
+    "limitSec": 720
+  }
+}

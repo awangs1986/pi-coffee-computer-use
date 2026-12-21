@@ -1,6 +1,8 @@
 # Windows 桌面助手交付清单
 
-2026-12-21 · R6 未发布 · [产品工作流](WORKFLOW.md) · [版本与来源](SOURCES.md) · [现场证据](STATUS.md) · [原票](progress/ISSUES.md)
+2026-12-21 · R7 未发布 · [产品工作流](WORKFLOW.md) · [版本与来源](SOURCES.md) · [现场证据](STATUS.md) · [原票](progress/ISSUES.md)
+
+[R7 进展](tools/r7/README.md)覆盖 P0 的授权与停止核对、P2 的前台操作和结果回读。跨任务授权已用模拟原生客户端联调。真实 Cubase 项目仍开放，详见 [151 实机](progress/151/r7/README.md)。目前优先核清旧控制并完成一次真实应用可逆操作，再验证独立工程保存和重开。
 
 [R6 进展](tools/r6/README.md)更新 P0.2、P1.1 和 P2。设备一次授权和离页续期已有程序验证。151 的真实控制升级未完成，首个待处理问题是原连接停止回执。
 

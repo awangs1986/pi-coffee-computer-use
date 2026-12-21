@@ -1,0 +1,187 @@
+{
+  "release": "R7",
+  "date": "2026-12-21",
+  "target": "Windows 153",
+  "node": "v22.23.5",
+  "assistantVersion": "0.5.9",
+  "bundleSHA256": "7fee21641c4ac8535d66f3baa6ce1219f8679e6e15135a2b28a268b04a4bff13",
+  "build": {
+    "buildExitCode": 0,
+    "lintExitCode": 0,
+    "buildSHA256": "235ffae772dac1b0790c85934ba8ea0944166a04d5465239021b4421add85b72",
+    "lintSHA256": "7a537185cb72078bb370674ce5c487e6cc031f8a6d2906ecad5dae4e1cca62dc"
+  },
+  "assistant": {
+    "command": "npm.cmd run check",
+    "total": 200,
+    "passed": 200,
+    "failed": 0,
+    "skipped": 0,
+    "logSHA256": "0a98808b21530040d1f1cd3d8e7c44af45a422a38dfe00aa09e83dc72319b5e1"
+  },
+  "server": {
+    "command": "Vitest --maxWorkers=3",
+    "exitCode": 1,
+    "total": 381,
+    "passed": 379,
+    "failed": 2,
+    "skipped": 0,
+    "reportSHA256": "f2fcc268f05c270ae5c33595d80cb2d7f0d070a92e8b1ea50527d86d1ee8c72f",
+    "suites": [
+      {
+        "file": "codex-device-desktop.test.ts",
+        "passed": 3,
+        "failed": 0
+      },
+      {
+        "file": "codex-registry-approval.test.ts",
+        "passed": 10,
+        "failed": 0
+      },
+      {
+        "file": "codex-window-observation.test.ts",
+        "passed": 2,
+        "failed": 0
+      },
+      {
+        "file": "desktop-assistant-build.test.ts",
+        "passed": 10,
+        "failed": 0
+      },
+      {
+        "file": "desktop-assistant-preparation.test.ts",
+        "passed": 5,
+        "failed": 0
+      },
+      {
+        "file": "desktop-bundle-receipts.test.ts",
+        "passed": 2,
+        "failed": 0
+      },
+      {
+        "file": "desktop-client-continuity.test.ts",
+        "passed": 2,
+        "failed": 0
+      },
+      {
+        "file": "desktop-client-pi.test.ts",
+        "passed": 1,
+        "failed": 0
+      },
+      {
+        "file": "desktop-delivery.test.ts",
+        "passed": 8,
+        "failed": 0
+      },
+      {
+        "file": "desktop-device-turns.test.ts",
+        "passed": 16,
+        "failed": 0
+      },
+      {
+        "file": "desktop-discovery.test.ts",
+        "passed": 22,
+        "failed": 0
+      },
+      {
+        "file": "desktop-exit-evidence.test.ts",
+        "passed": 42,
+        "failed": 0
+      },
+      {
+        "file": "desktop-packaged-parameter.test.ts",
+        "passed": 2,
+        "failed": 0
+      },
+      {
+        "file": "desktop-receipt-fence.test.ts",
+        "passed": 18,
+        "failed": 0
+      },
+      {
+        "file": "desktop-runner-http.test.ts",
+        "passed": 2,
+        "failed": 0
+      },
+      {
+        "file": "desktop-runner-ui.test.ts",
+        "passed": 18,
+        "failed": 0
+      },
+      {
+        "file": "desktop-ssh-windows.test.ts",
+        "passed": 2,
+        "failed": 0
+      },
+      {
+        "file": "desktop-ssh.test.ts",
+        "passed": 141,
+        "failed": 0
+      },
+      {
+        "file": "desktop-stop-proof.test.ts",
+        "passed": 24,
+        "failed": 0
+      },
+      {
+        "file": "desktop-web-codex.test.ts",
+        "passed": 2,
+        "failed": 0
+      },
+      {
+        "file": "desktop-window-scope.test.ts",
+        "passed": 22,
+        "failed": 0
+      },
+      {
+        "file": "runner-desktop-permission.test.ts",
+        "passed": 10,
+        "failed": 0
+      },
+      {
+        "file": "runner-guidance.test.ts",
+        "passed": 0,
+        "failed": 1
+      },
+      {
+        "file": "runners-http.test.ts",
+        "passed": 8,
+        "failed": 1
+      },
+      {
+        "file": "runners-ui.test.ts",
+        "passed": 4,
+        "failed": 0
+      },
+      {
+        "file": "tool-registry-rollout.test.ts",
+        "passed": 3,
+        "failed": 0
+      }
+    ],
+    "failures": [
+      {
+        "title": "delivers account test-server changes only to Work, never Chat or SSHME discovery",
+        "reason": "Error: Kernel lease authority directory is unsafe"
+      },
+      {
+        "title": "scopes runner CRUD, redacts secrets, preserves passwords on edit and conditionally adds one pointer",
+        "reason": "AssertionError: expected 438 to be 384 // Object.is equality"
+      }
+    ]
+  },
+  "comparison": {
+    "prior": "R6",
+    "evidence": "../r6/results.json",
+    "sameFailures": true,
+    "retestedBaselineThisRound": false
+  },
+  "restore": {
+    "server": 27,
+    "device": 23,
+    "reverseCheck": true,
+    "matchedTestedFiles": true
+  },
+  "realModelTurns": 0,
+  "realGuiInputs": 0
+}

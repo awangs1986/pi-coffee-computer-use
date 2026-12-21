@@ -1,0 +1,25 @@
+{
+  "release": "R7",
+  "date": "2026-12-21",
+  "host": "Windows 151",
+  "application": "Cubase Pro 15",
+  "scope": "read-only diagnostic metadata",
+  "desktopEntry": "offline",
+  "cubaseResponding": true,
+  "legacy": {
+    "release": "R6",
+    "originalSlotPresent": true,
+    "activeAssistantProcesses": 0,
+    "stopRecords": 0,
+    "actionReceipts": 0,
+    "stopConfirmed": false,
+    "writerMarkersPreserved": true
+  },
+  "r7": {
+    "realGuiInputs": 0,
+    "realModelTurns": 0,
+    "realAppAcceptance": "blocked",
+    "projectSaved": false,
+    "reopened": false
+  }
+}

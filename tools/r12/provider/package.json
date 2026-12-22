@@ -1,0 +1,9 @@
+{
+  "name": "@pi-coffee/desktop-provider",
+  "version": "0.10.0",
+  "type": "module",
+  "engines": { "node": ">=22.19" },
+  "exports": { ".": { "types": "./index.d.mts", "import": "./index.mjs" } },
+  "dependencies": { "ws": "8.21.3" },
+  "bundledDependencies": ["ws"]
+}

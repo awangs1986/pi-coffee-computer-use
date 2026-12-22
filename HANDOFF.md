@@ -1,12 +1,12 @@
 # Desktop Runner 交接
 
-2026-12-22 · R11 接入包 0.9.0，Windows 助手 0.8.0，未发布
+2026-12-22 · R12 接入包 0.10.0，Windows 助手 0.9.0，未发布
 
 **先把用户要的结果说清。** 用户通过网页让服务器上的 Agent 做本地应用里的事。用户配置一次 SSH 并授予必要权限，由产品维护桌面助手。每次准备或复用连接都要核对实际运行版本，不匹配时自动更新到最新兼容版。见[版本规则](docs/spec/computer-use-core.md#assistant-version)。判断成功看目标软件和文件里的真实结果。记事本是验证这条能力的最小样本，153 是专用测试机。
 
 ## 从哪一步继续
 
-**先读[产品验收原话](goal.md)、[R11 接入说明](tools/r11/README.md)和[153 验证](progress/153/r11/README.md)。** 按[V2 增量任务书](tools/r11/V2-TASK.md)联调真实 Work 的工具发现、授权、收尾提醒和错误报告。研发方在隔离提供方上完成的 GUI 任务与实际网页验收分开。
+**先读[产品验收原话](goal.md)、[R12 接入说明](tools/r12/README.md)和[153 验证](progress/153/r12/README.md)。** 下一步按[V2 上线核对单](tools/r12/V2-TASK.md)接入真实测试 Work。已完成的实机试次由验证方分步操作并准备文件。正式验收只给模型业务目标，分别核实用户在网页使用 Codex 和 Pi 的效果、无人值守及异常收尾。不要重复 R11 定时退出样本。
 
 [R9 交付说明](tools/r9/README.md)和[153 验证](progress/153/r9/README.md)。R9 完成开发期图形冒烟测试。五个窗口化样本通过回图、局部定位和单击。DX11 由 123 的真实 Codex 自主完成。别把这些结果扩大为所有游戏、全屏或生产网页都已通过。
 
@@ -21,7 +21,7 @@
 [R4 真实诊断](progress/153/diagnosis-20261220/REPORT.md)记录了原生确认处的阻塞。模型真实搜索第六次才命中，发起 desktop.inspect 时提示确认，未到设备。另一路已读对两窗和 D3D11 局部新帧，申请控制返回 view_only。实机写入、续期和文件重开仍待验证。
 
 1. 先读[153 测试交接卡](TESTING-153.md)、[唯一产品工作流](WORKFLOW.md)和[当前状态](STATUS.md)。用户已明确的体验以工作流为准。原设计与现在的对应关系见[修订索引](docs/README.md)。
-2. 对照[源码与还原](SOURCES.md)、[能力证据](progress/CAPABILITIES.md)和[本轮现场](progress/153/field-20261220.md)。Server a20f055、助手 fdaa936 是原始候选，按 SOURCES 依次还原至 R9。本次已确认 153 可达和主包内容。默认入口接收者仍为 94a3a6c，目标 151。不能用它验证 153。
+2. 对照[源码与还原](SOURCES.md)、[能力证据](progress/CAPABILITIES.md)和[本版实测](progress/153/r12/README.md)。R12 从 R9 固定构建产物及本仓增量还原。V2 同事仓库固定到 42d0e85。默认入口若仍选 151，另用仅绑定 153 的隔离入口。
 3. **在有有效登录且无未决写入的已授权环境验证真实网页、Codex 选窗和可逆操作。151 单列，必须先核清 R6 未决控制。** 按[六项记录](progress/153/DIAGNOSTICS.csv)只复验改变过的环节。只有结论会改变下一项开发时才加测。按 [P0–P6 交付清单](ROADMAP.md)核对交付结果。缺人工关窗现场时继续可独立完成的实现和单项测试。正式关窗按[详细安排](docs/development/windows-153-scope.md)先验 17，再验 18 和 19。
 4. 原 [01–16 工单](progress/ISSUES.md)继续复用。17–19 为验收编号。旧版[范围表](sources/server/docs/development/windows-153-scope.md)只用于查原票和前置关系。历史 SSH、临时 RDP、窗口读取、模型与回归结果各有适用范围，不能拼为同一场成功。
 

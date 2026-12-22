@@ -1,6 +1,8 @@
 # PI Coffee Computer Use
 
-**[R11 交付候选](tools/r11/README.md)** 提供方 0.9.0，Windows 助手 0.8.0。[153 验证](progress/153/r11/README.md)和[V2 接入增量](tools/r11/V2-TASK.md)分列。153 只做远程助手真实任务验收，已卸载该机本地 Codex，后续不再执行 A/B。
+**[R12 Windows 候选](tools/r12/README.md)** 提供方 0.10.0，助手 0.9.0。真实记事本保存、跨轮重开核验、写字板读回和主动关窗已在 153 分步完成。安装包 142 项、V2 Windows 专项 81 项通过。[153 报告](progress/153/r12/README.md) · [V2 合入与上线核对单](tools/r12/V2-TASK.md)。网页自主交付仍待验收，未发布。
+
+**[R11 历史基线](tools/r11/README.md)** 提供方 0.9.0，Windows 助手 0.8.0。[153 验证](progress/153/r11/README.md)。153 本地 Codex 已卸载，后续不再执行 A/B。
 
 在 PI Coffee 网页里，用户把本地软件里的工作交给服务器上的 Agent。桌面助手负责在用户电脑上感知、操作和核验。**验收看用户拿到的成果能否达到本地 Codex 的水平。**
 
@@ -26,7 +28,7 @@
 | 用户怎样使用，什么结果算完成 | [唯一产品工作流](WORKFLOW.md) · [设计修订索引](docs/README.md) |
 | 已经做到了什么，哪些还没接通 | [状态](STATUS.md) · [能力证据表](progress/CAPABILITIES.md) · [R4 真实模型诊断](progress/153/diagnosis-20261220/REPORT.md) |
 | 到什么程度才算完成 | [P0–P6 交付清单、缺口和验收标准](ROADMAP.md) |
-| 下一步先做什么 | [开发诊断清单](progress/153/DIAGNOSTICS.md) · [诊断记录表](progress/153/DIAGNOSTICS.csv) · [17–19 正式验收安排](docs/development/windows-153-scope.md) |
+| 下一步先做什么 | [V2 真实 Work 验收](tools/r12/V2-TASK.md) · [17–19 正式验收安排](docs/development/windows-153-scope.md) |
 | 如何查看和还原候选 | [源码来源](SOURCES.md) · [Server](sources/server/) · [Windows 助手](sources/device/packages/desktop-runner/) · [Pi 插件](sources/handoff/packages/context-handoff/) |
 | 如何追溯以前的结论 | [Windows 回归](progress/153/README.md) · [历史档案](archive/README.md) · [文件校验](SHA256SUMS) |
 

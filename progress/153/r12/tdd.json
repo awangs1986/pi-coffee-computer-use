@@ -1,0 +1,856 @@
+{
+  "target": 153,
+  "os": "win32",
+  "node": "v22.23.5",
+  "provider": "0.10.0",
+  "assistant": "0.9.0",
+  "installed": {
+    "run": "offlineRC",
+    "pass": 142,
+    "failed": 0,
+    "skipped": 0,
+    "logSha256": "10520ef8d2f8e7654d062fc8a098bf90bd0c8ce76f29c71b940528053cf31502"
+  },
+  "packageSha256": "b794998938469018f0113117f8bf62d65e10912254df7d6eec4663935bfc29ec",
+  "assistantSha256": "d7c99913a5663a77f5ee942979d0d0e84592e0dc5f373864dd1a256ea3fa9cd2",
+  "assistantManifestSha256": "ff0fc793449038dcd2640479906a945fa30c4f641f2f8662dac924711d1501d6",
+  "inventorySha256": "f6c1c8a959d594643e6e2e72b4e7a0bf332e08854a0f0b4189e0ca3e72c3d089",
+  "v2": {
+    "commit": "42d0e85de84191234bd33a0530cdf170b34185a6",
+    "patchSha256": "01677d05c2631775ee025b733f66d6073e9a56699c1cdd27e24f86557879ff1c",
+    "vendorSha256": "b794998938469018f0113117f8bf62d65e10912254df7d6eec4663935bfc29ec",
+    "initialWithoutGit": {
+      "pass": 79,
+      "failed": 2,
+      "total": 81,
+      "logSha256": "25f23e602d7c86c7fbbe0894678a44725f036bd78266a9110a2b111cb5604aba"
+    },
+    "affectedFilesWithGit": {
+      "pass": 22,
+      "failed": 0,
+      "total": 22,
+      "logSha256": "7bcd96666713df9baa19ae3d04ea934e2167928eb01bb6081fb2db55f51682ca"
+    },
+    "cleanInstallLogSha256": "25c67694b8c36b5a30c1040b75737966b7fac8caef566a6bf1c7da132a002fd6",
+    "windows": {
+      "pass": 81,
+      "failed": 0,
+      "total": 81,
+      "logSha256": "777cc5692ae4802094ee44526b2aebbca6e01b0cf749eff5d0731e98a950a591"
+    }
+  },
+  "documents": [
+    {
+      "sample": "R12Source",
+      "bytes": 22,
+      "sha256": "e46606ff27e8d256ff227e3220500184a41e98b8a97b336f71cb0c0cd1d775db"
+    },
+    {
+      "sample": "R12River",
+      "bytes": 22,
+      "sha256": "e46606ff27e8d256ff227e3220500184a41e98b8a97b336f71cb0c0cd1d775db"
+    },
+    {
+      "sample": "R12Paper",
+      "bytes": 22,
+      "sha256": "e46606ff27e8d256ff227e3220500184a41e98b8a97b336f71cb0c0cd1d775db"
+    }
+  ],
+  "cases": [
+    "offer live semantic controls before switching foreground, without echoing content or native refs",
+    "view mode and missing or expired authorization never imply permission to act",
+    "allow exactly the advertised activation step when no background write is available",
+    "a clickable watched region allows a foreground click with a readback only within foreground permission",
+    "an uncertain or stopped write takes precedence over fresh controls and visual fallback",
+    "two matching windows require read-only inspection by distinct returned IDs; incomplete lists remain blocked",
+    "a modal requires its own observed controls and never inherits a generic pointer suggestion",
+    "foreground fallback requires an explicit non-dispatch, never overrides background or a read-only ceiling",
+    "respect the R9 numeric background policy and avoid premature fallback on incomplete control pages",
+    "a focused editable window offering both key routes gets the supported window-level shortcut route",
+    "only a same-operation and explicitly unsent refusal enables a foreground hint",
+    "an existing active desktop is borrowed without RDP and released once",
+    "lock, disconnect and vacant login need distinct Host permissions",
+    "authorized reconnect holds a matching locked or disconnected session, verifies the protected return",
+    "authorization must be current on entry, and owner, shell and client changes retire the lease",
+    "new login needs separate permission and a fresh matched shell",
+    "WTS handoff may still be pending at first observation and return",
+    "an active RDP client must not be displaced by recovery on a changed seat",
+    "FreeRDP rejects incomplete device registration before consulting credentials",
+    "an outstanding connection cannot be silently borrowed by another task",
+    "a lost child refuses the next action and its unconfirmed release blocks reuse",
+    "a damaged cached package is rejected before WTS or FreeRDP can execute",
+    "a target changed during preparation is not mislabeled as an invalid package",
+    "a trusted save target is independently reopened and the expected bytes are checked",
+    "a matching old file cannot settle a new write, wrong bytes do not count either",
+    "remote shares, alternate data streams and invalid expected hashes never start file inspection",
+    "only a matching independently reopened file can complete the pending R9 save record",
+    "the original Host receipt can record an independently checked reopen without changing device delivery",
+    "a two-line Windows text save is verified from trusted content without sending it to the probe",
+    "a fresh disk read accepts UTF-16 with an explicit endian BOM, never a guess or partial text",
+    "a path alone distinguishes a changed file from verified content and never confirms a pending save",
+    "a short Windows sharing violation retries the read alone and leaves a persistent lock unconfirmed",
+    "invalid or failed probes never publish transport output, stale paths or untrusted bytes",
+    "post-save verification waits for a delayed file replacement without ever issuing another action",
+    "an independent matching document can settle a same-ID pending Save As, never an unknown dispatch",
+    "repeated system errors are grouped by code and stage, never by Agent guesses or event text",
+    "a fresh Host sees only numerical trends for its own account and selected device",
+    "32 most recently sampled tasks survive concurrent updates from multiple sessions",
+    "a malformed sample cannot persist labels, free text or a bogus pressure reading",
+    "a redundant empty close check does not erase the verified exit or invent a zero-memory task",
+    "a focused control shortcut uses the observed released-key channel exactly once",
+    "physical shortcuts bound to a control expire with their window observation",
+    "a failed control rescan is distinguishable from a dispatch failure and never exposes driver output",
+    "a UIA root window close action remains discoverable when AX supplies the rest of the controls",
+    "a positively confirmed native window close is verified without rescanning the destroyed handle",
+    "close needs an observed UIA root ref and explicit foreground-capable grant, not a label",
+    "close expires with the physical view even if the control identity was reused",
+    "an originally unfocused edit cannot become a shortcut destination via an unobserved focus change",
+    "a rejected close, hidden parent, or reallocated HWND cannot confirm closure",
+    "missing keyboard release and focus changes never cause a second dispatch through AX",
+    "the bundled Windows PowerShell worker parses on Windows PowerShell 5.1 without starting it",
+    "filtered controls must not authorize guessing a root close reference",
+    "the live on-demand contract delivers only the selected system close to the Windows worker",
+    "when AX omits an empty editor value the independently readable native edit receives multiline text",
+    "direct launch returns only the confirmed live child identity, not its path or current screen",
+    "an earlier worker, an exited launcher and a broker callback are never treated as owned new processes",
+    "next batch sees only registered launches after a Host restart and a new turn",
+    "a complete check confirms exit even when a different process has reused the PID",
+    "Windows probe reads just the requested process identity and memory, not executable paths or titles",
+    "a failed, partial, outdated or wrong-login probe is inconclusive and preserves the original registration",
+    "reminders ignore working-set noise, verify-only probes and duplicate calls but escalate once for a low-memory signal",
+    "a user request, unsaved work, shared app or pending operation prevents a release suggestion, across turns",
+    "concurrent launch receipts survive, child attribution requires a live parent record and duplicate registration is idempotent",
+    "invalid or ambiguous identity never becomes a task-owned release candidate",
+    "a live temporary verifier is reported before the batch, then a fresh OS probe proves its normal exit",
+    "a verified disk witness resolves only the exact sent pending save and preserves the device result",
+    "a close is recorded only for the exact application window after a verified save",
+    "same text in another app is insufficient: require closure, trusted path, fresh control value and disk evidence",
+    "V2 can list the three window tools including region selection without resolving a remote device",
+    "readiness of the bound Windows target is local and does not claim control",
+    "changing a binding field cannot redirect the selected Windows session",
+    "the session rechecks current authority and Windows configuration on the next invocation",
+    "view cannot request control, background cannot send keys or launch, and model parameters cannot supply a binding",
+    "a selected R9 SSH channel publishes local status, then a single stop receipt on repeated close",
+    "a replacement turn waits for the previous stop; an old close cannot stop the replacement",
+    "an aborted binding releases control on its own, even if no later request arrives",
+    "a missing window and a premature control upgrade preserve R9 admission reasons without connecting",
+    "an unobserved write gets the bound bridge admission result and can never dispatch",
+    "repeat delivery of one logical write reads a durable receipt even after reopening, conflicting parameters never run",
+    "a task-scoped authorization cannot be widened by changing the Host decision object mid-turn",
+    "a saved background restriction survives a later continue without persisting temporary grants",
+    "the authorized display operator is only consulted for first observation and a refused seat never falls through",
+    "cancel while waking waits for the late seat and returns it once without sending input",
+    "the V2 reply distinguishes a delivered save command from independently verified persistence",
+    "a watched click needs a matching receipt to report the region changed",
+    "shutdown closes each turn and cannot be undone by another open",
+    "a queued Host open validates and captures the original task, turn and target",
+    "an invocation cannot mutate from a forbidden write to another action while the binding is checked",
+    "Host receipt lookup survives a restart without a second write or the original arguments",
+    "a new device status cannot silently escape the V2 status vocabulary",
+    "an invalid control flag cannot bypass the authorized first observation",
+    "once a binding loses its grant it is retired, even if the device is authorized again",
+    "detected revocation withdraws the old turn before Host cleanup",
+    "a Host policy with prototype getters keeps its read-only mode",
+    "failed calls automatically carry an event ID for offline agent reports even when the session ends",
+    "an authorization failure before connecting can be diagnosed without the desktop",
+    "preparing a new batch checks tracked legacy jobs, without stopping unrelated programs",
+    "a changed Windows login is refused before dispatch and triggers withdrawal",
+    "a Host file witness is scoped to the original save and refuses an unsafe target before dispatch",
+    "Work can report a preflight failure using a Host-bound local tool without opening a session",
+    "Work gets exactly one cleanup reminder for the same task and respects a Host keep decision",
+    "operator cannot expose an unconfirmed display return as an ordinary successful stop",
+    "an incomplete or missing observation cannot lead to a foreground action suggestion",
+    "a successful launch is tracked using a trusted identity, not a name or model PID",
+    "registered resources reach the Agent through the lifecycle hook and are not repeated on every turn",
+    "a resumed Work turn returns the last receipt and permits only a fresh inspection of the same device",
+    "a Host completion claim cannot promote a missing, refused or unrelated save",
+    "the first desktop action delivers one inline reminder with no Host callback, while local status stays offline",
+    "a normal close reports newly launched leftovers once before withdrawal, explicit stop skips sampling",
+    "V2 private authority recognizes only the original Host object, including on stop",
+    "a Windows display operator can be built from the V2 authorized directory and ignores a different target",
+    "Host-side document recovery refuses to attest without an independently verified window closure",
+    "the trusted Host sees grouped failures and same-device memory samples without raw controls",
+    "an older receipt cannot resume over a later operation, even across new turns",
+    "a lost stop receipt returns the owned display exactly once without reporting a confirmed stop",
+    "a failed stop receipt returns the owned display exactly once without reporting a confirmed stop",
+    "a selection in a scaled inset maps to physical window pixels without adding the desktop origin or multiplying DPI twice",
+    "odd image sizes round the near and far edges outward without expanding past the cropped frame",
+    "an invalid source or an out-of-frame selection cannot silently become a whole-window request",
+    "a stale source frame cannot crop on a different window, monitor, scale, layout or sequence",
+    "a failed lookup is traceable after restart even without a device or operation id",
+    "an agent can append its hypothesis to a retained failure without duplicating it or editing the device facts",
+    "successful calls stay out of diagnostics unless the agent reports a business failure for that task",
+    "parallel redelivery and concurrent notes preserve one immutable failure and its follow-up operation",
+    "the diagnostic export excludes controls, paths, command lines, credentials and oversized content",
+    "filter by task, event, original operation or code and separate expected denials, stops and failures",
+    "an authorization refusal is retained verbatim without credentials",
+    "each task has bounded report history, and successful traffic does not evict failures",
+    "V2 loads the async R12 provider while preserving its task allowlist and three desktop methods",
+    "only the original authorized binding can prepare a display and its return is recorded independently",
+    "V2 HTTP registry exposes task-bound REPOR to Codex and Pi, including an offline failure",
+    "a rejected runner command without a desktop grant remains reportable and cannot forge account context",
+    "a trusted process reminder is carried by an actual model tool response without polling on discovery",
+    "only an independently settled save-dialog reply clears pending on the V2 turn",
+    "the optional Host finish hook receives a deduplicated reminder while the turn still owns the desktop",
+    "V2 withdraws the private turn capability exactly once, including before the first observe",
+    "V2 overlay type checks against the shipped Provider API and V2 base types",
+    "a preflight denial keeps the original event, reports not_sent and never exposes private error text",
+    "the unnamed Host can open a desktop and cannot collide with an account using the reserved spelling",
+    "a normal completion samples once, explicit stop skips it, a delayed close cannot retire a replacement",
+    "a private display registration needs exact account and device, explicit permission and a single cached operator",
+    "the Host can bind expected text, verify the original operation across turns and register launches without adding model tools"
+  ],
+  "steps": [
+    {
+      "run": "files_green1",
+      "pass": 6,
+      "failed": 0,
+      "skipped": 0,
+      "logSha256": "d9fcd237f60aa602c35ce6a7e0e3e68dbe774e920de520e6ac6a3cfea0856a26"
+    },
+    {
+      "run": "files_green2",
+      "pass": 7,
+      "failed": 0,
+      "skipped": 0,
+      "logSha256": "12ff770ec14a5b376c56a99a2c414cf1d09b6ff30ffc45d8766fcf2c52252f57"
+    },
+    {
+      "run": "files_green3",
+      "pass": 8,
+      "failed": 0,
+      "skipped": 0,
+      "logSha256": "4d49264ad94bf46cc71f29508a7a1cfc63cda2a134f2a27824f3eb8e58837076"
+    },
+    {
+      "run": "files_green4",
+      "pass": 9,
+      "failed": 0,
+      "skipped": 0,
+      "logSha256": "66ca5975f1fbabbcba43b0929015dfefa05f58a7afd4871b209fdfa91347d5e3"
+    },
+    {
+      "run": "files_green5",
+      "pass": 10,
+      "failed": 0,
+      "skipped": 0,
+      "logSha256": "79c6e82e1d7732c5aafe4d82078f49e4d502e516e3de469d88fe9274733cd700"
+    },
+    {
+      "run": "files_green6",
+      "pass": 11,
+      "failed": 0,
+      "skipped": 0,
+      "logSha256": "8888831a9fdf58e7700bba089a27d08789a93e32328e850cb373c9c34927d815"
+    },
+    {
+      "run": "files_green7",
+      "pass": 12,
+      "failed": 0,
+      "skipped": 0,
+      "logSha256": "2d0bae2314839db7c31278adf35be74f098ecc8d1ee949a25a37bc7bde1f46b5"
+    },
+    {
+      "run": "files_red1",
+      "pass": 5,
+      "failed": 1,
+      "skipped": 0,
+      "logSha256": "a750425f8b4927d9b6affa778304a29d354c948c28d6d73459ffee0de2bd9734"
+    },
+    {
+      "run": "files_red2",
+      "pass": 6,
+      "failed": 1,
+      "skipped": 0,
+      "logSha256": "a8f8c76a7a6f300d705c0a2baf4b2909dde90da472b886fe8a113a0d03337d7c"
+    },
+    {
+      "run": "files_red3",
+      "pass": 7,
+      "failed": 1,
+      "skipped": 0,
+      "logSha256": "587787398129abf7883e53b63c15eeeeb224da0a6029bd16eb4df468fb6edb29"
+    },
+    {
+      "run": "files_red4",
+      "pass": 8,
+      "failed": 1,
+      "skipped": 0,
+      "logSha256": "50e6e0b7db38f0065a3ed8cba95ee4ce92056ab04d4ab8c0de0f771b9c256030"
+    },
+    {
+      "run": "files_red5",
+      "pass": 9,
+      "failed": 1,
+      "skipped": 0,
+      "logSha256": "cef99f0e171ab851ca16b36f747d94f0071df3834ce9cc181c505e8e798b9ab8"
+    },
+    {
+      "run": "files_red6",
+      "pass": 10,
+      "failed": 1,
+      "skipped": 0,
+      "logSha256": "354660d921782f131747c3c478c44c82e9719728c4a53e3cb8bf06d5999c555e"
+    },
+    {
+      "run": "files_red7",
+      "pass": 11,
+      "failed": 1,
+      "skipped": 0,
+      "logSha256": "6863d92709456feaf428788e076b2ff3b72b67cb41944d69f7727feae0ae3c4e"
+    },
+    {
+      "run": "insights_green1",
+      "pass": 1,
+      "failed": 0,
+      "skipped": 0,
+      "logSha256": "4596a590902c61b028c361e8aef1a808908e2e66815bc8d20c9f21ffad02e75a"
+    },
+    {
+      "run": "insights_green2",
+      "pass": 2,
+      "failed": 0,
+      "skipped": 0,
+      "logSha256": "b5d525b6faf8ad7da448f84b2af3fce61b110ee7cdc51fbd28adf28c12b613c5"
+    },
+    {
+      "run": "insights_green3",
+      "pass": 3,
+      "failed": 0,
+      "skipped": 0,
+      "logSha256": "3dbffe21d0203009875f4bc305a2a0128547f9974595ecb9c29873d0d84773c2"
+    },
+    {
+      "run": "insights_green4",
+      "pass": 4,
+      "failed": 0,
+      "skipped": 0,
+      "logSha256": "130272234e9a6cdb6884c6242b48efaac0d0d42a879ea08419616e82638965ce"
+    },
+    {
+      "run": "insights_green5",
+      "pass": 5,
+      "failed": 0,
+      "skipped": 0,
+      "logSha256": "ff447c1f9709d39c0a45039f882abd3328054f5644caf0707d87b73ebf0aa7ed"
+    },
+    {
+      "run": "insights_red1",
+      "pass": 0,
+      "failed": 1,
+      "skipped": 0,
+      "logSha256": "5bde9eb0cd56029f4e76bfcbbb76d0c404a7dc9908e689d443f38119a3fdc045"
+    },
+    {
+      "run": "insights_red2",
+      "pass": 1,
+      "failed": 1,
+      "skipped": 0,
+      "logSha256": "4da6b9ccab9ab122d93b4dfad6d0996aff8e5653e31a8e3fad545ae9de6df2a3"
+    },
+    {
+      "run": "insights_red3",
+      "pass": 2,
+      "failed": 1,
+      "skipped": 0,
+      "logSha256": "6736fba4fe9cf3b60064eea1a4c667b4a338a596329314f112caf6f86f9c11c0"
+    },
+    {
+      "run": "insights_red4",
+      "pass": 3,
+      "failed": 1,
+      "skipped": 0,
+      "logSha256": "48e3a49d1ef0218ef701ed4d2334cf0776da0704bc5c18ecf656ac3130e2432b"
+    },
+    {
+      "run": "insights_red5",
+      "pass": 4,
+      "failed": 1,
+      "skipped": 0,
+      "logSha256": "430f700f03062e64cd9db6e61d5e8901517f3f5c656a05818dd4a20253fe235f"
+    },
+    {
+      "run": "interaction_blankgreen",
+      "pass": 14,
+      "failed": 0,
+      "skipped": 0,
+      "logSha256": "36aa3e3898a83d0470e70d487dbd3d01fa1a540fa212de0a5b95c0ec75bf59b6"
+    },
+    {
+      "run": "interaction_blankred",
+      "pass": 13,
+      "failed": 1,
+      "skipped": 0,
+      "logSha256": "b88527b71e2a9eb01225441bfbb39a03cd2d7e96d8053efc94089395ef2c0441"
+    },
+    {
+      "run": "interaction_green1",
+      "pass": 1,
+      "failed": 0,
+      "skipped": 0,
+      "logSha256": "f04d51d19ea760fd9a70fbb2506fa769faef87a77b130373b883fffaa0371e76"
+    },
+    {
+      "run": "interaction_green2",
+      "pass": 2,
+      "failed": 0,
+      "skipped": 0,
+      "logSha256": "40bdef01d018606ce5ae8ddb9426a49f3f88a9d61c723bab56fa97ef87a150ab"
+    },
+    {
+      "run": "interaction_green3",
+      "pass": 3,
+      "failed": 0,
+      "skipped": 0,
+      "logSha256": "87a17508cf5c000edd484f1bb8a3e6017f00c0bf6080fd72a7ede4fdb953f6b0"
+    },
+    {
+      "run": "interaction_green4",
+      "pass": 4,
+      "failed": 0,
+      "skipped": 0,
+      "logSha256": "966a9d559536068e9c58c05fad86bdc711f8bc446aa41aaa45ab1535265add1a"
+    },
+    {
+      "run": "interaction_green5",
+      "pass": 5,
+      "failed": 0,
+      "skipped": 0,
+      "logSha256": "4bfe7b7af838411a0be918b18922b0de78fae8b5ca328c068c32b9eae802be29"
+    },
+    {
+      "run": "interaction_green6",
+      "pass": 6,
+      "failed": 0,
+      "skipped": 0,
+      "logSha256": "c5b1a2da8da2cde4e6d6520540d9cfc7ee02609efd3c14bf4a9ea20bea20d57c"
+    },
+    {
+      "run": "interaction_green7",
+      "pass": 7,
+      "failed": 0,
+      "skipped": 0,
+      "logSha256": "df5fabde5e684af9215c4d51abae6cb6b5fde0369dbebb2b60bb569387a96154"
+    },
+    {
+      "run": "interaction_green8",
+      "pass": 8,
+      "failed": 0,
+      "skipped": 0,
+      "logSha256": "a43e7f7248ab243f13fb40d9fe0281d21916c7e05a67b5dad26efdb71329f2e6"
+    },
+    {
+      "run": "interaction_green10",
+      "pass": 12,
+      "failed": 0,
+      "skipped": 0,
+      "logSha256": "479792c44c6199c801d7991758d9dc590cb3d82aea908c6d18cc5a17360a6755"
+    },
+    {
+      "run": "interaction_red1",
+      "pass": 0,
+      "failed": 1,
+      "skipped": 0,
+      "logSha256": "5394445cb950f27eb7bbedf1ac73266815f3dbb76dc4c9283a3e4f39cbe62bc4"
+    },
+    {
+      "run": "interaction_red2",
+      "pass": 1,
+      "failed": 1,
+      "skipped": 0,
+      "logSha256": "6a1c6634648a8eaf44eae4ba58fbae9a388fc55e82f0bc7f88f1fba982a6679f"
+    },
+    {
+      "run": "interaction_red3",
+      "pass": 2,
+      "failed": 1,
+      "skipped": 0,
+      "logSha256": "fe954d8d06b84c62bf8410d555ce192ce2c08af0d99c3c46252557487e54927a"
+    },
+    {
+      "run": "interaction_red4",
+      "pass": 3,
+      "failed": 1,
+      "skipped": 0,
+      "logSha256": "b3754f8cd453ba6632c888bb229cffbea6d26e8fb955feadb3039e869aa46e63"
+    },
+    {
+      "run": "interaction_red5",
+      "pass": 4,
+      "failed": 1,
+      "skipped": 0,
+      "logSha256": "4c663a7458939dbd105d880b20e2fb9b3be6122dff921786be2e8f70ebc3b69c"
+    },
+    {
+      "run": "interaction_red6",
+      "pass": 5,
+      "failed": 1,
+      "skipped": 0,
+      "logSha256": "9310894abdd56fb97a60e7b29e9fa24b7a0d328100497423c73040c038adae3c"
+    },
+    {
+      "run": "interaction_red7",
+      "pass": 6,
+      "failed": 1,
+      "skipped": 0,
+      "logSha256": "b7a38a2c04ee91ba1cd8fe573dba53a92f781e64f0b77ff29a1b97f764fb288e"
+    },
+    {
+      "run": "interaction_red8",
+      "pass": 7,
+      "failed": 1,
+      "skipped": 0,
+      "logSha256": "6e53159b4cda482ec9152ff352f32653c6562e573f43472700d5ea248a5b73b4"
+    },
+    {
+      "run": "interaction_red10",
+      "pass": 11,
+      "failed": 1,
+      "skipped": 0,
+      "logSha256": "7a9f70b3e2c162c0ba39d5a7b9ab1445382ecb91b77c35dc84b33479c51dd944"
+    },
+    {
+      "run": "proof_changegreen",
+      "pass": 1,
+      "failed": 0,
+      "skipped": 0,
+      "logSha256": "50e36bf974b075a343e104593d7cab0fdd7fa59fc3d0e12312861b522e9dafc4"
+    },
+    {
+      "run": "proof_changered",
+      "pass": 0,
+      "failed": 1,
+      "skipped": 0,
+      "logSha256": "b9c6dac7e241cd58d24fd8b103991c16192865b26bb9eb64b2f24e91df8c41a8"
+    },
+    {
+      "run": "proof_closegreen",
+      "pass": 2,
+      "failed": 0,
+      "skipped": 0,
+      "logSha256": "decccd73b37c76002bfd044f0e4e4106beec8fd5f0fb27a8d898e5606001077c"
+    },
+    {
+      "run": "proof_closered",
+      "pass": 1,
+      "failed": 1,
+      "skipped": 0,
+      "logSha256": "730c398f3d7bde11df5a42044e9a7c1803070c54dd7b069dfdff1c1eb3fa1851"
+    },
+    {
+      "run": "proof_reopengreen",
+      "pass": 3,
+      "failed": 0,
+      "skipped": 0,
+      "logSha256": "1bc6b5a330a84a749e43809178ff853f2aa682de8c2695371faa811f30826975"
+    },
+    {
+      "run": "proof_reopenred",
+      "pass": 2,
+      "failed": 1,
+      "skipped": 0,
+      "logSha256": "1fd2693baaa305a4ba0967fdd634c3de61a159b27a932c770b51e7926003ce0c"
+    },
+    {
+      "run": "provider_checkedgreen",
+      "pass": 44,
+      "failed": 0,
+      "skipped": 0,
+      "logSha256": "c3f3f81e56f78336a9982c6956cd490782b221a694d8785a09c320e805cc2bd1"
+    },
+    {
+      "run": "provider_checkedred",
+      "pass": 43,
+      "failed": 1,
+      "skipped": 0,
+      "logSha256": "64e6b3d14e359caacf400bd18e4c4f56f5b1a1bf67a1a3a5c18340699c3af924"
+    },
+    {
+      "run": "provider_identitygreen",
+      "pass": 42,
+      "failed": 0,
+      "skipped": 0,
+      "logSha256": "e7c74c65ff43c2a85b57a05f85c63b099a7844b7867a3d2e8637ce196cfd2212"
+    },
+    {
+      "run": "provider_identityred",
+      "pass": 41,
+      "failed": 1,
+      "skipped": 0,
+      "logSha256": "ba29d2dca1b23fd77b8c0e10ee6364aa9e6069522616e510df98c6e3ab282c79"
+    },
+    {
+      "run": "provider_oldcheckpointgreen",
+      "pass": 46,
+      "failed": 0,
+      "skipped": 0,
+      "logSha256": "bdd00e1a91d072f853e6fafd18710e25d6303341b3f7f23dff4f05b9f0d271d6"
+    },
+    {
+      "run": "provider_oldcheckpointred",
+      "pass": 45,
+      "failed": 1,
+      "skipped": 0,
+      "logSha256": "8d2e28a52936ddc633d0a0bbf41ebe88b4ebcd0daab3ab7d519e0d23b6b178be"
+    },
+    {
+      "run": "provider_operatorgreen",
+      "pass": 43,
+      "failed": 0,
+      "skipped": 0,
+      "logSha256": "b89bb5b807365529a7b7b40c8eb31944e0ca2dfbca344d3b50fa2f8d51689a53"
+    },
+    {
+      "run": "provider_operatorred",
+      "pass": 42,
+      "failed": 1,
+      "skipped": 0,
+      "logSha256": "5e60a423f25256814059389485ef53b7292526d81b6b038214e53a8c7525d0c0"
+    },
+    {
+      "run": "provider_statsgreen",
+      "pass": 45,
+      "failed": 0,
+      "skipped": 0,
+      "logSha256": "2d7dcf07fd7281ecc1ee7e3ecaee9115468f786885c224360acfa0b0728bd8b5"
+    },
+    {
+      "run": "provider_statsred",
+      "pass": 44,
+      "failed": 1,
+      "skipped": 0,
+      "logSha256": "3443710569abe6d75ef0f01d18a492328e060dbf0a681d7898d4a3bf6b7025d4"
+    },
+    {
+      "run": "provider_uncertainclosegreen",
+      "pass": 48,
+      "failed": 0,
+      "skipped": 0,
+      "logSha256": "1783f74db61a221b896caff1661860b71476c35ebdec5237094e249a3874e30c"
+    },
+    {
+      "run": "provider_uncertainclosered",
+      "pass": 46,
+      "failed": 2,
+      "skipped": 0,
+      "logSha256": "e1efdeb9f04424b880ef1c0ceace2db888b23ac7329d936e9118daa9ea19601c"
+    },
+    {
+      "run": "vtwo_green1",
+      "pass": 0,
+      "failed": 1,
+      "skipped": 0,
+      "logSha256": "833e3e3ca0b3051c655df9aedb3b6b61a72c2a74604937a234f9bd3b7796fcfb"
+    },
+    {
+      "run": "vtwo_green1b",
+      "pass": 1,
+      "failed": 0,
+      "skipped": 0,
+      "logSha256": "01c0728eb2340631cff9425c41c30e24c56ccf7971fa6ccda8064c67a977b750"
+    },
+    {
+      "run": "vtwo_green2",
+      "pass": 2,
+      "failed": 0,
+      "skipped": 0,
+      "logSha256": "0ccf05cb4f874673bf9c6854a70f5b440ee65d0401febe368b32e4fffca3220d"
+    },
+    {
+      "run": "vtwo_green3",
+      "pass": 3,
+      "failed": 0,
+      "skipped": 0,
+      "logSha256": "49d95fe9a42732168bb9a3c9acc35641a556bd239fb0e64df39dfbf696a96b27"
+    },
+    {
+      "run": "vtwo_green4",
+      "pass": 4,
+      "failed": 0,
+      "skipped": 0,
+      "logSha256": "ae8739205d33c1380626cfea8a8c71d8d13ddfafd975f6f7977a82e28281600b"
+    },
+    {
+      "run": "vtwo_green5",
+      "pass": 5,
+      "failed": 0,
+      "skipped": 0,
+      "logSha256": "c6da72ca8c78616cde19e5519d4ce2475024b2851e8568af27e797f784ce3d9d"
+    },
+    {
+      "run": "vtwo_green6",
+      "pass": 6,
+      "failed": 0,
+      "skipped": 0,
+      "logSha256": "077d5314c1d8f394bbb6a08d6803f01b9f7a25789fce62d800b80f783ae7a341"
+    },
+    {
+      "run": "vtwo_green7",
+      "pass": 7,
+      "failed": 0,
+      "skipped": 0,
+      "logSha256": "e58110eb6cec156950cccc0f17b1793358b0ef06a15446dcdb89889828a42758"
+    },
+    {
+      "run": "vtwo_green8",
+      "pass": 8,
+      "failed": 0,
+      "skipped": 0,
+      "logSha256": "4d31165bfb749f127ca6253d76beb20f4789fd2e620b42ea7b0c47120a4898ed"
+    },
+    {
+      "run": "vtwo_green9",
+      "pass": 9,
+      "failed": 0,
+      "skipped": 0,
+      "logSha256": "9af5d0df1b8cf9191fd2d290bf1f03ae8ac92f91496d0014809d444dee554d50"
+    },
+    {
+      "run": "vtwo_green10",
+      "pass": 10,
+      "failed": 0,
+      "skipped": 0,
+      "logSha256": "5e283733c1fb9a36d3c1f3e291144258908e800c0506b7526ece03fedfb9fe5a"
+    },
+    {
+      "run": "vtwo_green11",
+      "pass": 11,
+      "failed": 0,
+      "skipped": 0,
+      "logSha256": "6999d28f58c9a2eb196e28d4d61d799b8c42d531c18e4767dd90ccc8269a5a5a"
+    },
+    {
+      "run": "vtwo_green12",
+      "pass": 12,
+      "failed": 0,
+      "skipped": 0,
+      "logSha256": "978c1eaa7d66fc38c0bd8e14ec3a5f550ef64ada7e373bb2637b3ac7389c0b30"
+    },
+    {
+      "run": "vtwo_green13",
+      "pass": 12,
+      "failed": 1,
+      "skipped": 0,
+      "logSha256": "9ce5715629f40178d8a4ed45796134fba981c323d6a1e0a98b0fd4931c0a8c36"
+    },
+    {
+      "run": "vtwo_green13b",
+      "pass": 13,
+      "failed": 0,
+      "skipped": 0,
+      "logSha256": "91f9a16b469e3b1b11ce9fdc5ab1bf044d160b0421dc7ae154e1e997a04b33b5"
+    },
+    {
+      "run": "vtwo_red1",
+      "pass": 0,
+      "failed": 1,
+      "skipped": 0,
+      "logSha256": "e3fdb5fe383ec0f09f4ae044b784b4dc87a8cef20137c3fa4d88fb86a334a553"
+    },
+    {
+      "run": "vtwo_red2",
+      "pass": 1,
+      "failed": 1,
+      "skipped": 0,
+      "logSha256": "39ac7de879ad8d78fde085f823ca1475767d5ac0e4bc950b2ca2fb20bde0c694"
+    },
+    {
+      "run": "vtwo_red3",
+      "pass": 2,
+      "failed": 1,
+      "skipped": 0,
+      "logSha256": "5fa144117dda54f518b1bc0cb258fe1b3bde443d36256b51a2e2eb000d7da05f"
+    },
+    {
+      "run": "vtwo_red3b",
+      "pass": 2,
+      "failed": 1,
+      "skipped": 0,
+      "logSha256": "c7b2ab4e09e5d37297325525ea8560069f681559f2caffcd37cbb46a164076c4"
+    },
+    {
+      "run": "vtwo_red4",
+      "pass": 3,
+      "failed": 1,
+      "skipped": 0,
+      "logSha256": "3a2156b74984ab380eb895ffe247431e80f5f319b6113090ab1962644239199f"
+    },
+    {
+      "run": "vtwo_red5",
+      "pass": 4,
+      "failed": 1,
+      "skipped": 0,
+      "logSha256": "6521e3151aeda773fffbbaa058455d0c2be4a139c39a09c2ebf8de8ffbd62362"
+    },
+    {
+      "run": "vtwo_red5b",
+      "pass": 4,
+      "failed": 1,
+      "skipped": 0,
+      "logSha256": "bc9e4107ea652211582fbb6b44b4492b514ec71063d49c64d2238e4601ee9982"
+    },
+    {
+      "run": "vtwo_red6",
+      "pass": 5,
+      "failed": 1,
+      "skipped": 0,
+      "logSha256": "a4371c5ab0338efc929ab2345f18ce15dee73c23860fbc3a9ff53f26d15197ee"
+    },
+    {
+      "run": "vtwo_red7",
+      "pass": 6,
+      "failed": 1,
+      "skipped": 0,
+      "logSha256": "7ab1a831f44253e8aaf7d5f569ba438e8ce2a4943737ea8704a1f0b0d7190661"
+    },
+    {
+      "run": "vtwo_red8",
+      "pass": 7,
+      "failed": 1,
+      "skipped": 0,
+      "logSha256": "338b6aa2077f6a8e4519b1b358740780659824425cd1371dd20de36c8f282385"
+    },
+    {
+      "run": "vtwo_red10",
+      "pass": 9,
+      "failed": 1,
+      "skipped": 0,
+      "logSha256": "b665625a7b5626a80976af99ecc8675457a4d94fa1b0db7ba5471e6fc55c90f3"
+    },
+    {
+      "run": "vtwo_red11",
+      "pass": 10,
+      "failed": 1,
+      "skipped": 0,
+      "logSha256": "fe11d5163d14de234e88920f6edecde2080462d60653ea88a6840c0ea06993e3"
+    },
+    {
+      "run": "vtwo_red12",
+      "pass": 11,
+      "failed": 1,
+      "skipped": 0,
+      "logSha256": "17644a47d4192fd97c6059fc068c6b5bb8699227cda7ca54bc81bf54cad61a78"
+    },
+    {
+      "run": "vtwo_red13",
+      "pass": 12,
+      "failed": 1,
+      "skipped": 0,
+      "logSha256": "820110ab4f5bdd87754fa1a2714ddb04ef97725a9ecb7d9ea234a93ba6c940e1"
+    },
+    {
+      "run": "vtwo_trustedworkgreen",
+      "pass": 14,
+      "failed": 0,
+      "skipped": 0,
+      "logSha256": "d152c7cf3292f9a52a1ef5356f3479a456906156d4ce72e4e92f333ca49370e1"
+    },
+    {
+      "run": "vtwo_trustedworkred",
+      "pass": 13,
+      "failed": 1,
+      "skipped": 0,
+      "logSha256": "aec381322ca32ab56c455b488a541bc251692dbe9ad29ed71246d17468b884c2"
+    }
+  ]
+}

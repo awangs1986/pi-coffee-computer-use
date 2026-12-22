@@ -1,0 +1,27 @@
+--- a/src/host/server.ts
++++ b/src/host/server.ts
+@@ -1,4 +1,4 @@
+-import {CoffeeTools} from './tool-registry/service.js';
++import {CoffeeTools,hostScope} from './tool-registry/service.js';
+ import {desktopDirectory} from './desktop-provider.js';
+ import type {ManagedProvider as DesktopProvider} from './desktop-authority.js';
+ import {preparationExecution} from './preparation-execution.js';
+@@ -251,7 +251,7 @@
+     this.coffee=new CoffeeTools(options.desktopProvider);
+     this.detachWithdrawal=options.desktopProvider?.subscribe?.((binding,notice)=>{
+       const {scope,task,generation}=binding;
+-      void this.slots.get(scope)?.then(async slot=>{
++      void this.slots.get(hostScope(scope))?.then(async slot=>{
+         const current=await slot.workspaces?.lookup(task);
+         if(relayReady(current)&&relayGeneration(current)===generation)
+           slot.registry.get(task)?.desktopStopped(notice);
+@@ -1032,7 +1032,8 @@
+         index?.event(id,event);mishu?.event(id,event);
+         const admit=speech?.event(id,event);
+         const status=event&&typeof event==='object'&&!Array.isArray(event)?runLifecycle(event.type):undefined;
+-        if(status&&status!=='running')this.coffee.end(key,id);
++        if(status==='settled')void this.trackBackground(this.coffee.settle(key,id)).catch(()=>console.warn('Desktop completion check unavailable'));
++        else if(status==='interrupted')this.coffee.end(key,id);
+         if(status&&scope.workspaces)void this.trackBackground(scope.workspaces.recordRunStatus(id,status)).then(async()=>{await admit?.().catch(()=>undefined);this.broadcastSessions(slot);},()=>console.warn('Run status could not be saved'));
+       },onNativePromptAccepted:async(id,requestId,nativeRunId)=>{
+         if(!index)return;

@@ -10,7 +10,13 @@
 
 [完整提交、基线及树标识](provenance/sources.json) · [Server 文件](provenance/server.tsv) · [设备文件](provenance/device.tsv) · [Pi 文件](provenance/handoff.tsv)。Server 两端主线一致。Pi 的 Gitea 主线比 GitHub 主线多 166 个提交。设备候选沿用 Gitea 祖先，手动交接分支沿用 GitHub 祖先并单独对齐原 Server 固定的插件源码。这里交接工作成果，保留原仓所有权、依赖和发布流程。
 
-## R11 候选
+## R12 候选
+
+[构建说明](tools/r12/README.md)以本仓 R11 提交 1ab28ab 为开发起点，使用 R9 ce8b67a 的固定 Server dist 和 coffee-070.zip，直接应用 [R12 设备文件](tools/r12/device/) 生成 coffee-090.zip，再由 [Provider 源码](tools/r12/provider/) 构建 0.10.0。验收环境版本和包摘要见 [153 证据](progress/153/r12/tdd.json)。
+
+[V2 增量](tools/r12/v2/)针对 PI-COFFEEV2 main 的 42d0e85de84191234bd33a0530cdf170b34185a6。三个工具的边界类型与原版一致。按 [V2 接入说明](tools/r12/V2-TASK.md)从完整二进制补丁或拆分文件还原，勿重复应用。原仓与本仓早期候选未改。
+
+## R11 基线
 
 [构建与验证](tools/r11/README.md)以本仓 R10 提交 581417e 的接口和 R9 固定 Server dist 为基线。设备以 R9 主包为输入，应用 [Windows 增量](tools/r11/device/)，生成 0.8.0 主包及清单。[接入包源码](tools/r11/provider/)生成 0.9.0，构建期同步主包摘要和握手版本。版本与实测摘要在 [153 记录](progress/153/r11/tdd.json)。R10 文件及上游基线保留原样。
 

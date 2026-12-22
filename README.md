@@ -1,5 +1,7 @@
 # PI Coffee Computer Use
 
+**[R11 交付候选](tools/r11/README.md)** 提供方 0.9.0，Windows 助手 0.8.0。[153 验证](progress/153/r11/README.md)和[V2 接入增量](tools/r11/V2-TASK.md)分列。153 只做远程助手真实任务验收，已卸载该机本地 Codex，后续不再执行 A/B。
+
 在 PI Coffee 网页里，用户把本地软件里的工作交给服务器上的 Agent。桌面助手负责在用户电脑上感知、操作和核验。**验收看用户拿到的成果能否达到本地 Codex 的水平。**
 
 **[R10 第一批接入包 0.8.0](tools/r10/README.md)** 沿用 Windows 助手 0.7.0。[153 验证](progress/153/r10/README.md)覆盖独立安装、会话授权、原号查询、DX11 局部点击和归还。[V2 开发任务书](tools/r10/V2-TASK.md)列出接入分工与验收。未部署。

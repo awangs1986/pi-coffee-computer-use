@@ -8,7 +8,8 @@
 | [SSH 助手准备](../sources/server/docs/spec/desktop-ssh.md)与版本切换 | [助手版本号与自动更新](spec/computer-use-core.md#assistant-version) | 已有包版本和文件校验。仍须确认实际运行版本，版本不匹配时自动更新到最新兼容版 |
 | [Windows 会话与视觉方案](../sources/server/docs/development/desktop-session-visual-plan-20261218.md) §4.2、§5 和[实时感知](../sources/server/docs/spec/desktop-realtime.md) | [输入与局部截图](development/desktop-session-visual-plan-20261218.md) | 后台优先、允许前台和用户禁止干扰需要分别验收。局部回图与局部采集分别计量 |
 | [无人值守方案](../sources/server/docs/development/windows-unattended-desktop-plan-20261219.md) §1、S4.3、X08.1、§6.3、T09、O3/O5 和[会话管理](../sources/server/docs/development/windows-session-manager.md) | [会话与授权](development/windows-unattended-desktop-plan-20261219.md) | 旧稿将主动锁屏和主动停止合并。旧服务的拒绝规则仍是候选事实，不能擅自改写许可 |
-| [153 范围与旧排期](../sources/server/docs/development/windows-153-scope.md) 的首项工作、场景与工单 | [当前验收安排](development/windows-153-scope.md) | 保留 01–16 对应工单、17–19 顺序和原正式对照门槛。已完成的身份核对无需重新调研 |
+| [153 范围与旧排期](../sources/server/docs/development/windows-153-scope.md) 的首项工作、场景与工单 | [当前验收安排](development/windows-153-scope.md) | 保留 01–16 对应工单、17–19 顺序。用户于 2026-12-22 取消全部 A/B 对照 |
+| [进程收尾与错误报告](development/r11-cleanup-report.md) | [R11 实现](../tools/r11/README.md) | 桌面助手与 V2 适配器的接入责任分开 |
 
 ## 为什么保留两种版本
 

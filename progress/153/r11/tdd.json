@@ -1,0 +1,1065 @@
+{
+  "target": 153,
+  "os": "windows",
+  "node": "v22.23.5",
+  "provider": "0.9.0",
+  "assistant": "0.8.0",
+  "installed": {
+    "run": "offlineD",
+    "pass": 92,
+    "failed": 0,
+    "skipped": 0,
+    "logSha256": "4eb865d5b537b8a9ac44d228be322c998f2ff65562d934073f86ba7a0cf17f36"
+  },
+  "packageSha256": "aa76b365d61bf241ab1c510cabd2d4cb10a3022160b8b6ca636fb70410951d7c",
+  "assistantSha256": "80f87fd5255b1c35bb96226ad13e370827db93c99e999f39befa6cc05741b945",
+  "inventorySha256": "d34e8df1d8632f2a400fa5a9d9ac1129b325fc9318d55266daf68b78ff19ab4a",
+  "cases": [
+    "offer live semantic controls before switching foreground, without echoing content or native refs",
+    "view mode and missing or expired authorization never imply permission to act",
+    "allow exactly the advertised activation step when no background write is available",
+    "a clickable watched region allows a foreground click with a readback only within foreground permission",
+    "an uncertain or stopped write takes precedence over fresh controls and visual fallback",
+    "two matching windows require read-only inspection by distinct returned IDs; incomplete lists remain blocked",
+    "a modal requires its own observed controls and never inherits a generic pointer suggestion",
+    "foreground fallback requires an explicit non-dispatch, never overrides background or a read-only ceiling",
+    "respect the R9 numeric background policy and avoid premature fallback on incomplete control pages",
+    "a focused editable window offering both key routes gets the supported window-level shortcut route",
+    "only a same-operation and explicitly unsent refusal enables a foreground hint",
+    "an existing active desktop is borrowed without RDP and released once",
+    "lock, disconnect and vacant login need distinct Host permissions",
+    "authorized reconnect holds a matching locked or disconnected session, verifies the protected return",
+    "authorization must be current on entry, and owner, shell and client changes retire the lease",
+    "new login needs separate permission and a fresh matched shell",
+    "WTS handoff may still be pending at first observation and return",
+    "an active RDP client must not be displaced by recovery on a changed seat",
+    "FreeRDP rejects incomplete device registration before consulting credentials",
+    "an outstanding connection cannot be silently borrowed by another task",
+    "a lost child refuses the next action and its unconfirmed release blocks reuse",
+    "a damaged cached package is rejected before WTS or FreeRDP can execute",
+    "a target changed during preparation is not mislabeled as an invalid package",
+    "a trusted save target is independently reopened and the expected bytes are checked",
+    "a matching old file cannot settle a new write, wrong bytes do not count either",
+    "remote shares, alternate data streams and invalid expected hashes never start file inspection",
+    "only a matching independently reopened file can complete the pending R9 save record",
+    "the original Host receipt can record an independently checked reopen without changing device delivery",
+    "direct launch returns only the confirmed live child identity, not its path or current screen",
+    "an earlier worker, an exited launcher and a broker callback are never treated as owned new processes",
+    "next batch sees only registered launches after a Host restart and a new turn",
+    "a complete check confirms exit even when a different process has reused the PID",
+    "Windows probe reads just the requested process identity and memory, not executable paths or titles",
+    "a failed, partial, outdated or wrong-login probe is inconclusive and preserves the original registration",
+    "reminders ignore working-set noise, verify-only probes and duplicate calls but escalate once for a low-memory signal",
+    "a user request, unsaved work, shared app or pending operation prevents a release suggestion, across turns",
+    "concurrent launch receipts survive, child attribution requires a live parent record and duplicate registration is idempotent",
+    "invalid or ambiguous identity never becomes a task-owned release candidate",
+    "a live temporary verifier is reported before the batch, then a fresh OS probe proves its normal exit",
+    "V2 can list the three window tools including region selection without resolving a remote device",
+    "readiness of the bound Windows target is local and does not claim control",
+    "changing a binding field cannot redirect the selected Windows session",
+    "the session rechecks current authority and Windows configuration on the next invocation",
+    "view cannot request control, background cannot send keys or launch, and model parameters cannot supply a binding",
+    "a selected R9 SSH channel publishes local status, then a single stop receipt on repeated close",
+    "a replacement turn waits for the previous stop; an old close cannot stop the replacement",
+    "an aborted binding releases control on its own, even if no later request arrives",
+    "a missing window and a premature control upgrade preserve R9 admission reasons without connecting",
+    "an unobserved write gets the bound bridge admission result and can never dispatch",
+    "repeat delivery of one logical write reads a durable receipt even after reopening, conflicting parameters never run",
+    "a task-scoped authorization cannot be widened by changing the Host decision object mid-turn",
+    "a saved background restriction survives a later continue without persisting temporary grants",
+    "the authorized display operator is only consulted for first observation and a refused seat never falls through",
+    "cancel while waking waits for the late seat and returns it once without sending input",
+    "the V2 reply distinguishes a delivered save command from independently verified persistence",
+    "a watched click needs a matching receipt to report the region changed",
+    "shutdown closes each turn and cannot be undone by another open",
+    "a queued Host open validates and captures the original task, turn and target",
+    "an invocation cannot mutate from a forbidden write to another action while the binding is checked",
+    "Host receipt lookup survives a restart without a second write or the original arguments",
+    "a new device status cannot silently escape the V2 status vocabulary",
+    "an invalid control flag cannot bypass the authorized first observation",
+    "once a binding loses its grant it is retired, even if the device is authorized again",
+    "detected revocation withdraws the old turn before Host cleanup",
+    "a Host policy with prototype getters keeps its read-only mode",
+    "failed calls automatically carry an event ID for offline agent reports even when the session ends",
+    "an authorization failure before connecting can be diagnosed without the desktop",
+    "preparing a new batch checks tracked legacy jobs, without stopping unrelated programs",
+    "a changed Windows login is refused before dispatch and triggers withdrawal",
+    "a Host file witness is scoped to the original save and refuses an unsafe target before dispatch",
+    "Work can report a preflight failure using a Host-bound local tool without opening a session",
+    "Work gets exactly one cleanup reminder for the same task and respects a Host keep decision",
+    "operator cannot expose an unconfirmed display return as an ordinary successful stop",
+    "an incomplete or missing observation cannot lead to a foreground action suggestion",
+    "a successful launch is tracked using a trusted identity, not a name or model PID",
+    "registered resources reach the Agent through the lifecycle hook and are not repeated on every turn",
+    "a resumed Work turn returns the last receipt and permits only a fresh inspection of the same device",
+    "a Host completion claim cannot promote a missing, refused or unrelated save",
+    "the first desktop action delivers one inline reminder with no Host callback, while local status stays offline",
+    "a normal close reports newly launched leftovers once before withdrawal, explicit stop skips sampling",
+    "a selection in a scaled inset maps to physical window pixels without adding the desktop origin or multiplying DPI twice",
+    "odd image sizes round the near and far edges outward without expanding past the cropped frame",
+    "an invalid source or an out-of-frame selection cannot silently become a whole-window request",
+    "a stale source frame cannot crop on a different window, monitor, scale, layout or sequence",
+    "a failed lookup is traceable after restart even without a device or operation id",
+    "an agent can append its hypothesis to a retained failure without duplicating it or editing the device facts",
+    "successful calls stay out of diagnostics unless the agent reports a business failure for that task",
+    "parallel redelivery and concurrent notes preserve one immutable failure and its follow-up operation",
+    "the diagnostic export excludes controls, paths, command lines, credentials and oversized content",
+    "filter by task, event, original operation or code and separate expected denials, stops and failures",
+    "an authorization refusal is retained verbatim without credentials",
+    "each task has bounded report history, and successful traffic does not evict failures"
+  ],
+  "steps": [
+    {
+      "run": "actions_cachedgreen",
+      "pass": 11,
+      "failed": 0,
+      "skipped": 0,
+      "logSha256": "9aa4c401d05da75f9974de932e6ce1374fcc8438d9d42e301c749dd39f6faa22"
+    },
+    {
+      "run": "actions_cachedred",
+      "pass": 10,
+      "failed": 1,
+      "skipped": 0,
+      "logSha256": "42aa8f5de0e2fdf6ea7b8d3944d4c02e517cff5c0e146a406d148e6a9c304872"
+    },
+    {
+      "run": "actions_green1",
+      "pass": 1,
+      "failed": 0,
+      "skipped": 0,
+      "logSha256": "66c31b199feba3d99f8f355afbb8caba566f201a171f258458554fe30229219c"
+    },
+    {
+      "run": "actions_green2",
+      "pass": 2,
+      "failed": 0,
+      "skipped": 0,
+      "logSha256": "7ec503302e44f57f9dc1f4ac7f355e87fb66c69ca7ba7b87d3d2a0d5f3351a2c"
+    },
+    {
+      "run": "actions_green3",
+      "pass": 3,
+      "failed": 0,
+      "skipped": 0,
+      "logSha256": "bc1c13320861cd3705492d3b07eac0e67662420490d23feeee906dc1d8b50e49"
+    },
+    {
+      "run": "actions_green4",
+      "pass": 4,
+      "failed": 0,
+      "skipped": 0,
+      "logSha256": "b21acb5deacaa74626cfc1dc94ce33a361bfeac2ea4c2763f85c8499e8e84988"
+    },
+    {
+      "run": "actions_green5",
+      "pass": 5,
+      "failed": 0,
+      "skipped": 0,
+      "logSha256": "ce82f04599f7de98127ac773320228e8436b401e7fa8f4bad7dcd3cbb952e82f"
+    },
+    {
+      "run": "actions_green6",
+      "pass": 6,
+      "failed": 0,
+      "skipped": 0,
+      "logSha256": "52cab11ffed553bfaacf6968751dc9895b1da0bd1f1f6d7d5cd02dc3d7006c59"
+    },
+    {
+      "run": "actions_green7",
+      "pass": 7,
+      "failed": 0,
+      "skipped": 0,
+      "logSha256": "648682ad8a881bccdb20de4d94d036fda6bf32fb98b8f38c71a6faf9563f48d7"
+    },
+    {
+      "run": "actions_green8",
+      "pass": 8,
+      "failed": 0,
+      "skipped": 0,
+      "logSha256": "7358a2fc2b6dd8672d52efd3f97aa04ab32d955a1f460a4718705e0c36608114"
+    },
+    {
+      "run": "actions_green9",
+      "pass": 9,
+      "failed": 0,
+      "skipped": 0,
+      "logSha256": "cde6b8caad9a6f2d90f47b7145e73fdb7b8fcec1b0faf23ced924fb1008b2f4c"
+    },
+    {
+      "run": "actions_red1",
+      "pass": 0,
+      "failed": 1,
+      "skipped": 0,
+      "logSha256": "40774326ebfc941919de88cbdc95d74ac7cb8365ed80ca8810ff067a359635e8"
+    },
+    {
+      "run": "actions_red2",
+      "pass": 1,
+      "failed": 1,
+      "skipped": 0,
+      "logSha256": "21f9f072f403d38553504d610f6934fd3b7f4d0397d3dd2a60c192ba1aa888aa"
+    },
+    {
+      "run": "actions_red3",
+      "pass": 2,
+      "failed": 1,
+      "skipped": 0,
+      "logSha256": "847a0e9cdf2043cce65ab349d159376d7221ae7ce4f9776c02dbd7145706630a"
+    },
+    {
+      "run": "actions_red4",
+      "pass": 3,
+      "failed": 1,
+      "skipped": 0,
+      "logSha256": "4df94b7806f84f410ddf4865a027f8c04f03316773567ef1693db881f13a31de"
+    },
+    {
+      "run": "actions_red5",
+      "pass": 4,
+      "failed": 1,
+      "skipped": 0,
+      "logSha256": "84a8fc77e4980d594af1c7bd1b591da372cff2b0819669c1bb94380e5caaa46a"
+    },
+    {
+      "run": "actions_red6",
+      "pass": 5,
+      "failed": 1,
+      "skipped": 0,
+      "logSha256": "a8c9d1c966fb304a557b05a20b49de3f294b04240077205841e3bef0289f365c"
+    },
+    {
+      "run": "actions_red7",
+      "pass": 6,
+      "failed": 1,
+      "skipped": 0,
+      "logSha256": "12c4e674c3dab5ed783a3acf842a72f3d2f9c81dbfe7f582968a27afb8fb4923"
+    },
+    {
+      "run": "actions_red8",
+      "pass": 7,
+      "failed": 1,
+      "skipped": 0,
+      "logSha256": "20dd84da617d86acf173fdcc5b2cdc80602536b8b51d698d85efab0ebb25606c"
+    },
+    {
+      "run": "actions_red9",
+      "pass": 8,
+      "failed": 1,
+      "skipped": 0,
+      "logSha256": "b1e105869f736e197492d9b6ef12d48cf64ddba664a80e9e8cb29ad6520cba3a"
+    },
+    {
+      "run": "actions_savered",
+      "pass": 9,
+      "failed": 1,
+      "skipped": 0,
+      "logSha256": "ad29cd31223d8b8b4fc6f2012aa1f553206f0a6255f9a24fd5c69309f936b36a"
+    },
+    {
+      "run": "actions_shortcutgreen",
+      "pass": 10,
+      "failed": 0,
+      "skipped": 0,
+      "logSha256": "dcf89e3ca0d13f0b7abdc1d9ac597581ab2040f44dbf13aca51da1d06e52c1b7"
+    },
+    {
+      "run": "actions_shortcutred",
+      "pass": 9,
+      "failed": 1,
+      "skipped": 0,
+      "logSha256": "1765decb372e38579278be3f9df166267893461af2806e165853d6e284a87d64"
+    },
+    {
+      "run": "display_green1",
+      "pass": 1,
+      "failed": 0,
+      "skipped": 0,
+      "logSha256": "ab47fccd7861fa37fcf6c41da8c2617c233cd3ff104f8e446645631d10d93719"
+    },
+    {
+      "run": "display_green11",
+      "pass": 11,
+      "failed": 0,
+      "skipped": 0,
+      "logSha256": "c8bb579b0bdd197a6dc10d3f774ef8a723ba7fd41224f9afe548b65c7961a9f2"
+    },
+    {
+      "run": "display_green12",
+      "pass": 12,
+      "failed": 0,
+      "skipped": 0,
+      "logSha256": "0ce5578f734e5bb57bff8c0716e7ed910fda9eb50ec196d6ad8944945e7bee2c"
+    },
+    {
+      "run": "display_green2",
+      "pass": 2,
+      "failed": 0,
+      "skipped": 0,
+      "logSha256": "3c1de1da55f84318d7c4db78e6a355c6a60424bc377643af19053952c6e57d45"
+    },
+    {
+      "run": "display_green3",
+      "pass": 3,
+      "failed": 0,
+      "skipped": 0,
+      "logSha256": "231739323a8e24a90f2c264dd322378774e007e85a13c49400189f08bdb423c8"
+    },
+    {
+      "run": "display_green4",
+      "pass": 4,
+      "failed": 0,
+      "skipped": 0,
+      "logSha256": "27709bc983a235a6ec7ac227cf23d17710ef95b521c1ee95988f0b6c2bed3489"
+    },
+    {
+      "run": "display_green5",
+      "pass": 5,
+      "failed": 0,
+      "skipped": 0,
+      "logSha256": "fd524fb96bb74773fe58f5417270c2ea24fcd5a5b822e9ff767d11a0b6090134"
+    },
+    {
+      "run": "display_green6",
+      "pass": 6,
+      "failed": 0,
+      "skipped": 0,
+      "logSha256": "20c4d8e7d25aeaf124da346c687ef4ceac78b323ccb5dd12aa85c89d12db70a0"
+    },
+    {
+      "run": "display_green7",
+      "pass": 7,
+      "failed": 0,
+      "skipped": 0,
+      "logSha256": "ad3525890958909e50f648d4f65b496bf9231a5aa92dad56a6862ac1082468b2"
+    },
+    {
+      "run": "display_green8",
+      "pass": 8,
+      "failed": 0,
+      "skipped": 0,
+      "logSha256": "d51dc11c978c84a628e51b113955dd22c1ddef7562846cab81bf5194a708672a"
+    },
+    {
+      "run": "display_green9",
+      "pass": 8,
+      "failed": 1,
+      "skipped": 0,
+      "logSha256": "73684b34762a75c56f22ef38b160b0f4374f026fff5e5fb4dd6a0cca3c7ff46f"
+    },
+    {
+      "run": "display_green9b",
+      "pass": 10,
+      "failed": 0,
+      "skipped": 0,
+      "logSha256": "be231a191e050d6e0443a8ad3ae0c0681b6dfd518d11019671279a933999b5fc"
+    },
+    {
+      "run": "display_red1",
+      "pass": 0,
+      "failed": 1,
+      "skipped": 0,
+      "logSha256": "059729538b7429f49cb3bc76b0a50743a3580b6ba0da346cf2446487b5982d8f"
+    },
+    {
+      "run": "display_red10",
+      "pass": 9,
+      "failed": 1,
+      "skipped": 0,
+      "logSha256": "a112360c5c56b362ca3fb8212887e70dacf43f2a12c8fb72941a4f3c5a822a9e"
+    },
+    {
+      "run": "display_red11",
+      "pass": 10,
+      "failed": 1,
+      "skipped": 0,
+      "logSha256": "f8e64583c3e6bee244a7bb452da65d57b3745ae8e35fe84204dc56a34b7d2247"
+    },
+    {
+      "run": "display_red12",
+      "pass": 11,
+      "failed": 1,
+      "skipped": 0,
+      "logSha256": "140ec3081bcc8e968ac0f3da09d716a2bca3e0cddcdb81875744f9eda4f3391c"
+    },
+    {
+      "run": "display_red12b",
+      "pass": 11,
+      "failed": 1,
+      "skipped": 0,
+      "logSha256": "afe4416ac03d39814adc736bb596a561e7da074cfe374299c9f8eb678850b4d0"
+    },
+    {
+      "run": "display_red2",
+      "pass": 1,
+      "failed": 1,
+      "skipped": 0,
+      "logSha256": "c8524d20d05908a11d23258f2000d39bd5c5712705b476e94803b8b4f5a91b32"
+    },
+    {
+      "run": "display_red3",
+      "pass": 2,
+      "failed": 1,
+      "skipped": 0,
+      "logSha256": "9de659ad0aa9b3204dff8dc84da80bf9fe16d2b0719a1a02dc2af5d99bad743d"
+    },
+    {
+      "run": "display_red4",
+      "pass": 3,
+      "failed": 1,
+      "skipped": 0,
+      "logSha256": "04e663051960dc636a864cc292c53601d7df1a1736cee9e26938b4b237363fc2"
+    },
+    {
+      "run": "display_red5",
+      "pass": 4,
+      "failed": 1,
+      "skipped": 0,
+      "logSha256": "110d07537b409dd1b9e6f655d46f5299616678079d892afcc5df6a46143ca0dc"
+    },
+    {
+      "run": "display_red6",
+      "pass": 5,
+      "failed": 1,
+      "skipped": 0,
+      "logSha256": "20c1c32c42a813ffc3d66ab6193f9c2c2eab2f88cd105a24039340176eea8f62"
+    },
+    {
+      "run": "display_red7",
+      "pass": 6,
+      "failed": 1,
+      "skipped": 0,
+      "logSha256": "92f0279d767e9a4bc415941147125062d8349e6a87aaf235aa112cb7d99cc004"
+    },
+    {
+      "run": "display_red8",
+      "pass": 7,
+      "failed": 1,
+      "skipped": 0,
+      "logSha256": "03ffeb0fc247c5598b686888fc0596087aa07778ea24c9cc46614678fe77bad7"
+    },
+    {
+      "run": "display_red9",
+      "pass": 8,
+      "failed": 1,
+      "skipped": 0,
+      "logSha256": "9f8d023861dd0c6c738d6c37400e16aaeb7b4ff35d1344f2f3c6ebfbc817d9a8"
+    },
+    {
+      "run": "files_f1green",
+      "pass": 1,
+      "failed": 0,
+      "skipped": 0,
+      "logSha256": "9e420ae86d9be405c449efb62d86844f32a4c78b32540aba8fd86f8b48ddc853"
+    },
+    {
+      "run": "files_f1red",
+      "pass": 0,
+      "failed": 1,
+      "skipped": 0,
+      "logSha256": "d9d92474e1e84bca3e13088520f85cb9080f65d6ae8b9aee69a0325bbc7d9568"
+    },
+    {
+      "run": "files_f2green",
+      "pass": 2,
+      "failed": 0,
+      "skipped": 0,
+      "logSha256": "a5de416ec9a940b0732447065beb666a5f72c62fd9104e32fb51cf0c85ec93e7"
+    },
+    {
+      "run": "files_f2red",
+      "pass": 1,
+      "failed": 1,
+      "skipped": 0,
+      "logSha256": "bf3000532df415b9e687e04a3aaf30adc06bcb82136abd7a1d06c7db949515b1"
+    },
+    {
+      "run": "files_f3green",
+      "pass": 3,
+      "failed": 0,
+      "skipped": 0,
+      "logSha256": "b1f6847efdcdb3e6cd32a0632387a6c1204f799a862d41fa495ede16a25cf2a2"
+    },
+    {
+      "run": "files_f3red",
+      "pass": 2,
+      "failed": 1,
+      "skipped": 0,
+      "logSha256": "7a9fd346e6c5267d874519f0785c5779739a846cb54df722378df3391db30670"
+    },
+    {
+      "run": "files_f4green",
+      "pass": 4,
+      "failed": 0,
+      "skipped": 0,
+      "logSha256": "f04d0dd3756b9c0969200609727d650ca33411ba1f75675840d1aee3dc0001d4"
+    },
+    {
+      "run": "files_f4red",
+      "pass": 3,
+      "failed": 1,
+      "skipped": 0,
+      "logSha256": "668deb0096fbe688f4a4a14c5a2b6c05ae25f2eacfe27bcbd187c0ff925d12a2"
+    },
+    {
+      "run": "files_f5green",
+      "pass": 5,
+      "failed": 0,
+      "skipped": 0,
+      "logSha256": "fbae5a7673ff04c6c134f91cbe1b25ec194eaeea7bf74e66cdc2f7a673b8d759"
+    },
+    {
+      "run": "files_f5red",
+      "pass": 4,
+      "failed": 1,
+      "skipped": 0,
+      "logSha256": "70e0bfc49be42650aee8d18a6366adeaeb0d0fc3fa35d4bb2e5190fdd48e0ec1"
+    },
+    {
+      "run": "launch_green1",
+      "pass": 1,
+      "failed": 0,
+      "skipped": 0,
+      "logSha256": "d320cb9fc75ac6c0bc510637b8f9e73712eb81e6ed74df1dd2423782d269a6b9"
+    },
+    {
+      "run": "launch_green2",
+      "pass": 2,
+      "failed": 0,
+      "skipped": 0,
+      "logSha256": "fd9064fe88f805be82f57e06acafb77e726a10c3a96acb8c8a86ad82f7d0297e"
+    },
+    {
+      "run": "launch_red1",
+      "pass": 0,
+      "failed": 1,
+      "skipped": 0,
+      "logSha256": "662a7e7dff957e93d6eedc931b53581a1d5c3672faa550f1681a875f8c53d1f9"
+    },
+    {
+      "run": "launch_red2",
+      "pass": 1,
+      "failed": 1,
+      "skipped": 0,
+      "logSha256": "9010e10b4ba35be6d939d2b2f805eafd397a72b46c59fb9cb01a35b75d9de889"
+    },
+    {
+      "run": "processes_green1",
+      "pass": 1,
+      "failed": 0,
+      "skipped": 0,
+      "logSha256": "0a889ac3f2d5e8f82cd143af6fd7ec7f52c15604d1d5b3cb1b7b05a16e422a84"
+    },
+    {
+      "run": "processes_green2",
+      "pass": 2,
+      "failed": 0,
+      "skipped": 0,
+      "logSha256": "35fe6744c9a96afcb0d79f0a212c1ab1533a7ced359de0b5a3147054d4f317a3"
+    },
+    {
+      "run": "processes_green3",
+      "pass": 3,
+      "failed": 0,
+      "skipped": 0,
+      "logSha256": "85e911bf9258fc759d5f8184c53ca989c5a177cd1cf2dee3639b7666d4f363f3"
+    },
+    {
+      "run": "processes_green4",
+      "pass": 4,
+      "failed": 0,
+      "skipped": 0,
+      "logSha256": "80d32b5ad57ffc7e1335feaac27a23c6a0979c7d4a25c4655e6134656e51255d"
+    },
+    {
+      "run": "processes_green5",
+      "pass": 5,
+      "failed": 0,
+      "skipped": 0,
+      "logSha256": "335ea76365b288223e94375eddb11e3434b19c687cf9fdaf3cf000465dc0ca71"
+    },
+    {
+      "run": "processes_green6",
+      "pass": 6,
+      "failed": 0,
+      "skipped": 0,
+      "logSha256": "2f1e0a9154102f5825371d627d18f9545c3d1799ada54c996e53da5211f40c84"
+    },
+    {
+      "run": "processes_green7",
+      "pass": 7,
+      "failed": 0,
+      "skipped": 0,
+      "logSha256": "7e16d2dadd580e97b5571bdaeaed083309654d35629cf2759d2ba110fa4678ca"
+    },
+    {
+      "run": "processes_green8",
+      "pass": 8,
+      "failed": 0,
+      "skipped": 0,
+      "logSha256": "cb518b6443d42198fe790444b735af012b581622e875836172028ce0455b9510"
+    },
+    {
+      "run": "processes_green9",
+      "pass": 9,
+      "failed": 0,
+      "skipped": 0,
+      "logSha256": "b961bc568a7916d0c4728193e3ac474b9aa50423a53a08ac2e1b09fbf6d89d7b"
+    },
+    {
+      "run": "processes_red1",
+      "pass": 0,
+      "failed": 1,
+      "skipped": 0,
+      "logSha256": "719630fec591d8ac6e6b60d6008cd01be5fd42df9e7297498002f6308e314af4"
+    },
+    {
+      "run": "processes_red1b",
+      "pass": 0,
+      "failed": 1,
+      "skipped": 0,
+      "logSha256": "9aecbbf55d1c42f654fcf21484e7261470c4dbdd13d8cb35a17d5c8637e4ae4d"
+    },
+    {
+      "run": "processes_red2",
+      "pass": 1,
+      "failed": 1,
+      "skipped": 0,
+      "logSha256": "4a6b0fd86b48608c52be4ade494f379463b7617be9d29ab68a2604c63cd13b6e"
+    },
+    {
+      "run": "processes_red3",
+      "pass": 2,
+      "failed": 1,
+      "skipped": 0,
+      "logSha256": "691a8fbddcc202aebfd1f27c124046599a9a6825f8fe2f9e471a4ea712f7790d"
+    },
+    {
+      "run": "processes_red4",
+      "pass": 3,
+      "failed": 1,
+      "skipped": 0,
+      "logSha256": "157594b2e4439c7653fa7c2067f7e939502cb5aa9126fb356a27c61e541b060f"
+    },
+    {
+      "run": "processes_red5",
+      "pass": 4,
+      "failed": 1,
+      "skipped": 0,
+      "logSha256": "e42453e4352ff036f064a5b876a0dc8f877ea0018690683ac4918a5d0a28cd11"
+    },
+    {
+      "run": "processes_red6",
+      "pass": 5,
+      "failed": 1,
+      "skipped": 0,
+      "logSha256": "bcbadfd40c7cba41b06dd2d9d4a53f9536ae45e40cdc1b7d37716b8e02d625df"
+    },
+    {
+      "run": "processes_red7",
+      "pass": 6,
+      "failed": 1,
+      "skipped": 0,
+      "logSha256": "bb078899914768fcb01ef6e7c9b9448ae59cdf74909bd06d2948c3ae150e24c7"
+    },
+    {
+      "run": "processes_red8",
+      "pass": 7,
+      "failed": 1,
+      "skipped": 0,
+      "logSha256": "dc0bf41b94491143150cf7c5ddabeaa4a344e4bbe2bd6ed667a6b22a6aa892e5"
+    },
+    {
+      "run": "processes_red9",
+      "pass": 8,
+      "failed": 1,
+      "skipped": 0,
+      "logSha256": "d6a67421e3f6f9177ee6690db933370e7e57099e9904703ca45f53cd100da966"
+    },
+    {
+      "run": "provider_p10green",
+      "pass": 36,
+      "failed": 0,
+      "skipped": 0,
+      "logSha256": "404deb754c57edae214a36714b87a8e9e3d8522526b9d7e93fee6caa225b4bbb"
+    },
+    {
+      "run": "provider_p10red",
+      "pass": 35,
+      "failed": 1,
+      "skipped": 0,
+      "logSha256": "95b12b4c78f8c1cb307191e051575667516d88c03b67dca73378162bdf64fe6f"
+    },
+    {
+      "run": "provider_p11green",
+      "pass": 37,
+      "failed": 0,
+      "skipped": 0,
+      "logSha256": "661145090f3388ed1b00976688ba04cb2a53faf0c56814778afe3a93670af4de"
+    },
+    {
+      "run": "provider_p11red",
+      "pass": 36,
+      "failed": 1,
+      "skipped": 0,
+      "logSha256": "ffee8fb7a4992b59fe6ad4e4f4802e81561a438553041252cf029c8f3dfea896"
+    },
+    {
+      "run": "provider_p12green",
+      "pass": 38,
+      "failed": 0,
+      "skipped": 0,
+      "logSha256": "902f48226d227d9913362a1b1f6865855b66b789b8d52c7d1a64b2727c26bfa8"
+    },
+    {
+      "run": "provider_p12red",
+      "pass": 37,
+      "failed": 1,
+      "skipped": 0,
+      "logSha256": "8cee4b63d7c0c56fe774bb41387d8b67bc1f3eec200e7a457af32046fb2e679c"
+    },
+    {
+      "run": "provider_p13green",
+      "pass": 39,
+      "failed": 0,
+      "skipped": 0,
+      "logSha256": "05b3cbbb4727ad1ad7968279506c58b70d72aaabaf9391579d833d46e49f0328"
+    },
+    {
+      "run": "provider_p13red",
+      "pass": 38,
+      "failed": 1,
+      "skipped": 0,
+      "logSha256": "5b46f55a5a893512467eee8a3f07b15e12db2892561a6ac405d5f2b9f78679ec"
+    },
+    {
+      "run": "provider_p14green",
+      "pass": 39,
+      "failed": 1,
+      "skipped": 0,
+      "logSha256": "bbb20770997f1887a1074f9f55da2b1adc46bb669a6045fa87e5a73e21122a13"
+    },
+    {
+      "run": "provider_p14red",
+      "pass": 39,
+      "failed": 1,
+      "skipped": 0,
+      "logSha256": "b12202630962ce6b4f6ad491a5c06d99e20ae4a2cc8c594d745ed082208bdfec"
+    },
+    {
+      "run": "provider_p15green",
+      "pass": 41,
+      "failed": 0,
+      "skipped": 0,
+      "logSha256": "98afdefa85e06c7640b5ef63cbd6fd587bdeb92e5bb58cf2afc165f08a97daf8"
+    },
+    {
+      "run": "provider_p15red",
+      "pass": 39,
+      "failed": 2,
+      "skipped": 0,
+      "logSha256": "f248293205c2d9ad5c155d837ad808104835a82f769d7f74013970419df32c44"
+    },
+    {
+      "run": "provider_p1green",
+      "pass": 27,
+      "failed": 0,
+      "skipped": 0,
+      "logSha256": "34db78b50402e6fe5894c8f8bc0c352b876fcd13b6c81f601d7202a324317bfa"
+    },
+    {
+      "run": "provider_p1red",
+      "pass": 26,
+      "failed": 1,
+      "skipped": 0,
+      "logSha256": "99820baf96fecbc37096325d352b28a2cf5db37948341aca7b40616733fb2031"
+    },
+    {
+      "run": "provider_p2green",
+      "pass": 28,
+      "failed": 0,
+      "skipped": 0,
+      "logSha256": "f788fd2f71136e2e0d7f2c6b59073ed5cd30399e4a3d07c3d78f0ed0b1070cc2"
+    },
+    {
+      "run": "provider_p2red",
+      "pass": 27,
+      "failed": 1,
+      "skipped": 0,
+      "logSha256": "0783e185d46362727476fe5db0e910611348cdb29c3c173e02d1b94c58c81b20"
+    },
+    {
+      "run": "provider_p3green",
+      "pass": 29,
+      "failed": 0,
+      "skipped": 0,
+      "logSha256": "0ccc35e38032d57081e2657580f7fc527c4abb1484f004b3797ce3a11eb5e3b1"
+    },
+    {
+      "run": "provider_p3red",
+      "pass": 28,
+      "failed": 1,
+      "skipped": 0,
+      "logSha256": "ea3475443f3eef8a15bb80a2a6459aaec368373e992e1acbe8f5984da0078dcd"
+    },
+    {
+      "run": "provider_p4green",
+      "pass": 30,
+      "failed": 0,
+      "skipped": 0,
+      "logSha256": "8da2633c240dd6679a9de67b4d243cd1e51208bd4124d8d5208cc6de51f3cf5e"
+    },
+    {
+      "run": "provider_p4red",
+      "pass": 29,
+      "failed": 1,
+      "skipped": 0,
+      "logSha256": "e9a44f60365a3256babadf0443ab1cb906c319cd5dab6507c8601d2c147eab2a"
+    },
+    {
+      "run": "provider_p5green",
+      "pass": 31,
+      "failed": 0,
+      "skipped": 0,
+      "logSha256": "4aa5f4bdd76533fa3067988fe67a501a5ff95f922253566aa5b6e415e94e0d99"
+    },
+    {
+      "run": "provider_p5red",
+      "pass": 30,
+      "failed": 1,
+      "skipped": 0,
+      "logSha256": "555472ad491a340a8f2c19b9aefc72de6f777bdee770f5ef97a1afa79c45e5e4"
+    },
+    {
+      "run": "provider_p6green",
+      "pass": 32,
+      "failed": 0,
+      "skipped": 0,
+      "logSha256": "88701268ec4850aa5fb2bb54d8343fdc72387f217123f224492ce2c74d782fd8"
+    },
+    {
+      "run": "provider_p6red",
+      "pass": 31,
+      "failed": 1,
+      "skipped": 0,
+      "logSha256": "441ce8b318776f26d309eeb43f0fc1177467dd949b1e8541ed0c58ce2900d022"
+    },
+    {
+      "run": "provider_p7green",
+      "pass": 33,
+      "failed": 0,
+      "skipped": 0,
+      "logSha256": "e58570ac06e14ef502d1d415574cdb879040369bb9f207caae8b61e755bc46a5"
+    },
+    {
+      "run": "provider_p7red",
+      "pass": 32,
+      "failed": 1,
+      "skipped": 0,
+      "logSha256": "12af054bba69aaac370ba9646a064ded2f3d9693964be7fc37a89af4353c2b24"
+    },
+    {
+      "run": "provider_p8green",
+      "pass": 34,
+      "failed": 0,
+      "skipped": 0,
+      "logSha256": "57d91e6f97b925efeb4a0db3b29e063e8c097058bd4aff044a234080bf75fc4e"
+    },
+    {
+      "run": "provider_p8red",
+      "pass": 33,
+      "failed": 1,
+      "skipped": 0,
+      "logSha256": "9c517583c2f2b7ab9c630de2e09f0ed71088b32d78eaae185ef20ced6f9220a6"
+    },
+    {
+      "run": "provider_p9green",
+      "pass": 35,
+      "failed": 0,
+      "skipped": 0,
+      "logSha256": "ed5b048093f6344f965ad915b1467978fb3e1cdb886e9223261296adb92ca430"
+    },
+    {
+      "run": "provider_p9red",
+      "pass": 34,
+      "failed": 1,
+      "skipped": 0,
+      "logSha256": "bcaf969040f2d6d2908cbc2c346356a356decff75d236a0e57ab685453a8366f"
+    },
+    {
+      "run": "regions_green1",
+      "pass": 1,
+      "failed": 0,
+      "skipped": 0,
+      "logSha256": "3b7b01dccf5d9638c247f68a54ce2679b5eb84ab4b0cdf3e1077fa6bc6c9eebf"
+    },
+    {
+      "run": "regions_green2",
+      "pass": 2,
+      "failed": 0,
+      "skipped": 0,
+      "logSha256": "c481665c452c73da91b1d6381172d8786e8dd761ea476d3b4b15dc5bbea3a4d0"
+    },
+    {
+      "run": "regions_green3",
+      "pass": 3,
+      "failed": 0,
+      "skipped": 0,
+      "logSha256": "74a239a8620a7ced700ce86923632506d1243759db34edacecc1e8c255f93585"
+    },
+    {
+      "run": "regions_green4",
+      "pass": 4,
+      "failed": 0,
+      "skipped": 0,
+      "logSha256": "33935b2f4528b5106b4b5db2c4b58de3a05fcffd678e5bcfa5f80557943657a9"
+    },
+    {
+      "run": "regions_red1",
+      "pass": 0,
+      "failed": 1,
+      "skipped": 0,
+      "logSha256": "96804a6bd858159d8a9732f171c69fd45bdaba575c9379672bd08b36d46ccd31"
+    },
+    {
+      "run": "regions_red1b",
+      "pass": 0,
+      "failed": 1,
+      "skipped": 0,
+      "logSha256": "37494c9c7aab966766e265be2495a5a75176762b5a655fe98224a915ea6c6e2a"
+    },
+    {
+      "run": "regions_red2",
+      "pass": 1,
+      "failed": 1,
+      "skipped": 0,
+      "logSha256": "3378083a6998b33d6df661679edbc90a7f4482474f2138a1370d5c4148222d37"
+    },
+    {
+      "run": "regions_red3",
+      "pass": 2,
+      "failed": 1,
+      "skipped": 0,
+      "logSha256": "9d861e06c7dd270aafc31b9253e011eb76da54c6cd7439c3604d80d720369046"
+    },
+    {
+      "run": "regions_red4",
+      "pass": 3,
+      "failed": 1,
+      "skipped": 0,
+      "logSha256": "b550ba6f29bbb419ffe10cea7f62c6f09d647b7bbd4103c1365886d8fc16a365"
+    },
+    {
+      "run": "reports_green1",
+      "pass": 1,
+      "failed": 0,
+      "skipped": 0,
+      "logSha256": "e3b601237ac3ef0c09830b0ab1d2374f6e1bdc7b7c1b569761c1e17af5e553a7"
+    },
+    {
+      "run": "reports_green2",
+      "pass": 2,
+      "failed": 0,
+      "skipped": 0,
+      "logSha256": "341c2f2e82576f5da6a18ebccd0123859845a7373b811af19c41054f7b60f868"
+    },
+    {
+      "run": "reports_green3",
+      "pass": 3,
+      "failed": 0,
+      "skipped": 0,
+      "logSha256": "ed80303f6caf2f82d77b8457915e1c0d4b64102478c9cbe25e8b9acf1998fdea"
+    },
+    {
+      "run": "reports_green4",
+      "pass": 4,
+      "failed": 0,
+      "skipped": 0,
+      "logSha256": "18940b4fdf7fb8b93abfafe613bdae2915130c632962fa84eebe778f7c4fb049"
+    },
+    {
+      "run": "reports_green5",
+      "pass": 5,
+      "failed": 0,
+      "skipped": 0,
+      "logSha256": "5b36c218ce980f2399fbe5e58ac5c05106858aa2e4b428754db792a50e441021"
+    },
+    {
+      "run": "reports_green6",
+      "pass": 6,
+      "failed": 0,
+      "skipped": 0,
+      "logSha256": "a3149f79f6ae21a299baa27f146f211069fe49cbd7eec6b8f8c314021f56915d"
+    },
+    {
+      "run": "reports_green7",
+      "pass": 7,
+      "failed": 0,
+      "skipped": 0,
+      "logSha256": "aede056a9fb076b34ec23ead8dcc5082eebf9abff26227e9ec5bfa371d44e4c8"
+    },
+    {
+      "run": "reports_green8",
+      "pass": 8,
+      "failed": 0,
+      "skipped": 0,
+      "logSha256": "b66397083127e06aa78c3d18e6fda1e707ec15fc09ec3c86f9043583eb7b713d"
+    },
+    {
+      "run": "reports_red1",
+      "pass": 0,
+      "failed": 1,
+      "skipped": 0,
+      "logSha256": "764ab94863184a8b266a3f7f2ccfc60451878062c7998cf4770f979b84292b87"
+    },
+    {
+      "run": "reports_red2",
+      "pass": 1,
+      "failed": 1,
+      "skipped": 0,
+      "logSha256": "591282a7c7cbbdbcb28cf80c4310ab7aa16731624837799cb315ddf75bed6ff8"
+    },
+    {
+      "run": "reports_red3",
+      "pass": 2,
+      "failed": 1,
+      "skipped": 0,
+      "logSha256": "ae945535592c0d2c4accb32e24fb3022a9e453e1783a66c67341a56cfe2b586c"
+    },
+    {
+      "run": "reports_red4",
+      "pass": 3,
+      "failed": 1,
+      "skipped": 0,
+      "logSha256": "ad87d4ffde23b34f045c849e4d02428c7637829ec6eb9fee5c1e496e0afe1c81"
+    },
+    {
+      "run": "reports_red5",
+      "pass": 4,
+      "failed": 1,
+      "skipped": 0,
+      "logSha256": "aec813452c87666fb321d595115c169b70a74cce7b946b4ff6558b55db3c31a3"
+    },
+    {
+      "run": "reports_red6",
+      "pass": 5,
+      "failed": 1,
+      "skipped": 0,
+      "logSha256": "da64bf19198310c46bbf9a7682dcdb84d49b5d4ca096a03d836f6f2bf9f513f5"
+    },
+    {
+      "run": "reports_red7",
+      "pass": 6,
+      "failed": 1,
+      "skipped": 0,
+      "logSha256": "5da257f8d97cf3c259c3fd2f47555a015bac789a4851803194429b9c2ae8a7fa"
+    },
+    {
+      "run": "reports_red8",
+      "pass": 7,
+      "failed": 1,
+      "skipped": 0,
+      "logSha256": "1206ba9834ecaf00b73edbb15fee2d7f71127cb8199f0bfcbc44c194107b834f"
+    }
+  ]
+}

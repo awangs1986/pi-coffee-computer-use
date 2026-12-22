@@ -7,7 +7,7 @@ import {currentCheckpoint,recordClosure,wasClosed,confirmReopen,verifyReopenedTe
 import {open,readFile,mkdir,writeFile,rename} from 'node:fs/promises';
 import {join} from 'node:path';
 const hash=parts=>createHash('sha256').update(JSON.stringify(parts)).digest('hex');
-const version='0.11.2';
+const version='0.12.0';
 const unknown=()=>({status:'effect_unknown',reason:'receipt_unavailable',result:{status:'effect_unknown',dispatch:'unknown',canReplay:false}});
 const refused=reason=>({status:'refused',reason,result:{status:'refused',reason,dispatch:'not_sent',canReplay:false}});
 const reason=e=>/^[a-z][a-z_0-9]{1,63}$/.test(e?.message)?e.message:'desktop_unavailable';
@@ -32,7 +32,7 @@ export async function createDesktopProvider(options){
  const capabilities=structuredClone(base.capabilities);
  for(const c of capabilities){
   if(c.name==='desktop.inspect')c.description='Select an app or title. Inspect its returned ID before requesting control. Controls, foreground and window image availability are independent. '+c.description.replace('SSH starts the Windows assistant. ','');
-  if(c.name==='desktop.run')c.description='Linux/macOS: send one observed action per call, optionally followed by check, wait, or waitChange. For a pixel action use a fresh focused crop and waitChange. Select only if offered. Confirm the result before continuing. Never retry unknown effects. Windows: '+c.description;
+  if(c.name==='desktop.run')c.description='Linux/macOS: send one observed action per call, optionally followed by check, wait, or waitChange. For a pixel action (including Mac drag) use a fresh focused crop and waitChange. After relock observe the app anew by title before requesting control. Select only if offered. Confirm the result before continuing. Never retry unknown effects. Windows: '+c.description;
  }
  async function openSession(binding){
   if(shutting||!binding?.scope||!binding.task||!binding.generation||!binding.target?.revision||
@@ -77,7 +77,11 @@ export async function createDesktopProvider(options){
    if(!await valid())throw Error('binding_changed');
    client=await channel({platform,grant,policy,assets:options.assets??process.env.COFFEE_DESKTOP_ASSETS,signal:cancel.signal,valid,authorized});
    if(!await valid())throw Error('binding_changed');
-   status=await client.request('open',{platform,policy:client.policy??policy,driver:client.driver,mode:grant.mode,owner:hash(identity(b))});
+   const settings=client.policy??policy;
+   const pending=platform==='macos'&&settings.allowReconnect===true&&await history.pending()!==null;
+   if(!await valid())throw Error('binding_changed');
+   status=await client.request('open',{platform,policy:pending?{...settings,allowReconnect:false}:settings,
+    driver:client.driver,mode:grant.mode,owner:hash(identity(b))});
    if(status.platform!==platform||status.assistantVersion!==version||status.driverVersion!=='0.84.1')throw Error('driver_version_mismatch');
    return client;
   }
@@ -108,7 +112,12 @@ export async function createDesktopProvider(options){
      if(!['missing','observed'].includes(before?.state)||!await valid()||req.signal?.aborted)return refused('file_unavailable');
     }
    }
+   if(platform==='macos'&&name==='inspect'&&policy.allowReconnect===true)
+    a._noResume=await history.pending()!==null;
    const {image,_window,...result}=await c.request(name,a,req.signal);
+   if(platform==='macos'&&result.reconnected&&status){
+    status.reconnected=true;status.recovery=result.recovery;
+   }
    if(name==='inspect'&&result.status==='observed'&&_window)
     observation=structuredClone({...result,windowId:_window});
    if(name==='run'&&previous)await recordClosure(options.root,b,previous.windowId,result);
@@ -134,9 +143,12 @@ export async function createDesktopProvider(options){
     const receipt={confirmed:!client,lastOperation:last};
     try{
      if(connecting&&!client)cancel.abort();
+     const stopClient=()=>client.request('close',{}).catch(()=>({confirmed:false,displayReturned:false}));
+     // The worker can receive close while open is waiting on a locked seat.
+     const stopping=client&&!status?stopClient():null;
      if(connecting)await connecting.catch(()=>{});
      if(status&&!busy&&!b.signal.aborted)await collect().catch(()=>{receipt.reportUnavailable=true});
-     if(client)Object.assign(receipt,await client.request('close',{}).catch(()=>({confirmed:false,displayReturned:false})));
+     if(client)Object.assign(receipt,await (stopping??stopClient()));
     }finally{
      cancel.abort();client?.destroy();
      if(sessions.get(key)===session)sessions.delete(key);

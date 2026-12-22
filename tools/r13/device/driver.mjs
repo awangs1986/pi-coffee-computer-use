@@ -46,7 +46,7 @@ export async function openDriver({command,args,env,signal,call:adapt}){
   })}finally{clearTimeout(timer);pending.delete(n)}
  }
  try{
-  const hello=await request('initialize',{protocolVersion:'2025-03-26',capabilities:{},clientInfo:{name:'pi-coffee',version:'0.11.2'}});
+  const hello=await request('initialize',{protocolVersion:'2025-03-26',capabilities:{},clientInfo:{name:'pi-coffee',version:'0.12.0'}});
   if(hello.serverInfo?.name!=='cua-driver'||hello.serverInfo?.version!==version)throw Error('driver_version_mismatch');
   child.stdin.write('{"jsonrpc":"2.0","method":"notifications/initialized"}\n');
   const tools=new Set((await request('tools/list',{})).tools.map(t=>t.name));

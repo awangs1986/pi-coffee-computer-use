@@ -299,3 +299,29 @@ test('a contradictory lock signal cannot admit the seat, and permission loss can
   assert.equal(denied.capture_id,undefined);
   await s.release();
 });
+test('Mac uses the top ordinary on-screen window even when the roster has no sort order',async()=>{
+ const f=service(),s=await f.open();
+ const target={pid:19,window_id:81},row={...target,layer:0,is_on_screen:true,z_index:7};
+ const windows=[{...row,z_index:2,window_id:46},row,{...row,z_index:1,pid:57}];
+ await s.call('list_windows',{},async name=>name==='list_apps'?{apps:[{pid:19,active:true}]}:{windows});
+ assert.equal(await s.focus(target),true);
+ windows[0].z_index=7;assert.equal(await s.focus(target),false);
+ windows[0].z_index=8;assert.equal(await s.focus(target),false);
+ await s.release();
+});
+test('a confirmed Mac action with unproven commit must be eligible for independent readback',async()=>{
+ const f=service(),s=await f.open();
+ const r=await s.call('set_value',{element_token:'t'},async()=>({structuredContent:{effect:'confirmed',committed:'unproven'}}));
+ assert.equal(r.error,undefined);
+ assert.equal(r.committed,'unproven');
+ await s.release();
+});
+test('Mac revocation of screen recording blocks a pixel action before dispatch, without suppressing controls',async()=>{
+ const f=service(),s=await f.open();
+ f.perms.screen_recording=false;
+ for(const name of ['drag','click']){
+  const r=await s.call(name,{capture_id:'f'},async()=>assert.fail('no pixels after revocation'));
+  assert.equal(r.effect,'refused');
+ }
+ await s.release();
+});

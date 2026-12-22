@@ -1,7 +1,8 @@
+import {withMacContinuation} from './mac-continuation.mjs';
 import {guardedSeat} from './seat-guard.mjs';
 import {prepareSeat} from './seat.mjs';
 import {prepareWayland} from './wayland.mjs';
-import {prepareMac} from './mac.mjs';
+import {prepareResumableMac as prepareMac} from './mac-resume.mjs';
 import {cropPng} from './png.mjs';
 import {openDriver} from './driver.mjs';
 import {createDesktop} from './desktop.mjs';
@@ -49,7 +50,17 @@ export async function linuxDisplay(options,original,independent){
  return {seat:await start({...options,policy:settings}),settings,virtual:true,reason};
 }
 
+export function failedAdmission(error){
+ const safe=!['display_return_unconfirmed','mac_daemon_return_unconfirmed','driver_stop_unconfirmed'].includes(error?.message);
+ return {confirmed:safe,displayReturned:safe};
+}
+
 export async function openSession(options){
+ return options.platform==='macos'&&options.policy?.allowReconnect===true?
+   withMacContinuation(options,openBoundSession):openBoundSession(options);
+}
+
+async function openBoundSession(options){
  const {platform,root,mode,driver,signal=new AbortController().signal}=options;
  let {policy={}}=options,virtual=false,reason;
  if(platform==='macos'&&policy.display==='virtual')throw Error('virtual_not_authorized');
@@ -79,7 +90,8 @@ export async function openSession(options){
   const input=!wayland||wayland.inputGate===true||wayland.desktop==='gnome'&&wayland.geometry;
   const processIdentity=seat.processIdentity??identity;
   const {resourceTracker}=await import('./resources.mjs');
-  const tracker=resourceTracker({processIdentity});
+  const tracker=options.resources?.tracker??resourceTracker({processIdentity});
+  if(options.resources)options.resources.tracker=tracker;
   for(const pid of seat.apps??[])await tracker.register(pid);
   const canLaunch=name=>mode==='control'&&!!policy.apps&&Object.hasOwn(policy.apps,name)&&
     isAbsolute(policy.apps[name]?.executable??'');
@@ -95,10 +107,10 @@ export async function openSession(options){
   const d=createDesktop({mode,platform,current,processIdentity,focus,call:client.call,
    launch,canLaunch,exited:tracker.exited,
    fallbackCapture:wayland?.fallbackCapture?(w=>wayland.fallbackCapture(w,client.call)):undefined,crop:seat.crop??cropPng,input});
-  const status={platform,assistantVersion:'0.11.2',driverVersion:client.version,display:virtual?'virtual':'original',session:seat.type??platform,...(virtual?{virtualReason:reason}:{}),
-    desktop:seat.desktop??platform,instance:seat.instance,reconnected:seat.reconnected??false,newLogin:seat.newLogin??false,
+  const status={platform,assistantVersion:'0.12.0',driverVersion:client.version,display:virtual?'virtual':'original',session:seat.type??platform,...(virtual?{virtualReason:reason}:{}),
+    desktop:seat.desktop??platform,instance:seat.instance,...(seat.recovery?{recovery:seat.recovery}:{}),reconnected:seat.reconnected??false,newLogin:seat.newLogin??false,
     ...(wayland?{wayland:wayland.state,inputGate:wayland.inputGate}: {})};
-  return {...d,current,close,status,
+  return {...d,current,close,status,interruptedByLock:seat.interruptedByLock,
    async resources(args){return tracker.snapshot(args)},
    async evidence({spec,before}){
     if(!await current())throw Error('binding_changed');
@@ -108,6 +120,7 @@ export async function openSession(options){
  }catch(e){
   const receipt=await close();
   if(!receipt.displayReturned)throw Error('display_return_unconfirmed');
+  if(!receipt.confirmed)throw Error('driver_stop_unconfirmed');
   throw e;
  }
 }

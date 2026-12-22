@@ -145,3 +145,25 @@ test('a read-only observation cannot grant native input, an unproven transform c
  assert.equal(v.visual.clickable,false);
  assert.ok(v.image);
 });
+test('a single launched instance with two windows requires selection, not another launch',async()=>{
+ const f=fixture({windows:[],canLaunch:n=>n==='Writer',launch:async()=>{
+  f.state.windows=[rows[0],{...rows[0],window_id:77}];
+  return {pid:22,birth:'22a'};
+ }});
+ await f.inspect('Writer');
+ const view=await f.inspect('Writer',{requestControl:true});
+ const r=await f.run(view.view,{op:'launch',ref:view.launchRef});
+ assert.equal(r.status,'verified');
+ assert.equal(r.effect,'windows_opened');
+ assert.equal(r.windowCount,2);assert.notEqual(r.windows[0].id,r.windows[1].id);
+ assert.equal((await f.inspect(r.windows[1].id,{requestControl:true})).reason,'inspect_first');
+});
+test('a native toggle can expose a string value and a distinct boolean checkbox state',async()=>{
+ const node={role:'check box',label:'Inspector',element_index:2,element_token:'a',actions:['press'],value:'0',checked:false};
+ const f=fixture({picture:{elements:[node]}});
+ const view=await f.select();
+ const ref=view.controls[0].id;
+ const r=f.run(view.view,{op:'invoke',ref},{op:'check',ref,value:true});
+ setTimeout(()=>{f.state.picture.elements[0]={...node,checked:true,value:'1'}},20);
+ assert.equal((await r).effect,'postcondition');
+});

@@ -20,7 +20,7 @@ const manifest='FILES.sha256';
 const pkg=join(out,'package'),windows=join(pkg,'windows');
 const info=json(join(src,'package.json'));
 assert.equal(info.name,'@pi-coffee/desktop-provider');
-assert.equal(info.version,'0.11.2');
+assert.equal(info.version,'0.12.0');
 assert.deepEqual(info.bundledDependencies,['ws']);
 assert.deepEqual(info.dependencies,{ws:'8.21.3'});
 const filename='pi-coffee-desktop-provider-'+info.version+'.tgz';
@@ -69,7 +69,7 @@ for(const dir of ['provider','device']){
     copy(join(dir,item.name));
   }
 }
-for(const f of ['package.json','DEPLOY.md','MAC.md','LINUX-SEAT.md','WAYLAND.md','virtual-gnome.md'])copy(f);
+for(const f of ['package.json','DEPLOY.md','MAC.md','MAC-RESUME.md','LINUX-SEAT.md','WAYLAND.md','virtual-gnome.md'])copy(f);
 for(const f of ['README.md','LICENSE','NOTICE'])if(existsSync(join(src,f)))copy(f);
 if(existsSync(join(src,'kwin/LICENSE.cua')))copy('kwin/LICENSE.cua','LICENSE.cua');
 for(const name of ['provider/index.mjs','provider/index.d.mts','provider/transport.mjs','provider/deploy.mjs',
@@ -114,7 +114,7 @@ try{
     const session=await import(pathToFileURL(join(root,'device/session.mjs')));
     assert.equal(typeof session.openSession,'function');
     const provider=await createDesktopProvider({root:join(process.cwd(),'private'),resolve:async()=>undefined});
-    assert.equal(provider.version,'0.11.2');
+    assert.equal(provider.version,'0.12.0');
     await provider.shutdown();
   `;
   execFileSync(process.execPath,['--input-type=module','-e',smoke],{cwd:client,env,timeout:15000});

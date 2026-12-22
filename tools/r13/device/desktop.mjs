@@ -1,3 +1,4 @@
+import {prepareMacDrag} from './mac-drag.mjs';
 import {setTimeout as sleep} from 'node:timers/promises';
 import {createHash,randomBytes} from 'node:crypto';
 const id=(prefix='v')=>prefix+randomBytes(12).toString('hex');
@@ -115,12 +116,14 @@ export function createDesktop({call,mode='view',current,processIdentity,focus,cr
   reply.visual={canWatch:watch,clickable:watch,region,focused:reply.focused,
     ...(!watch&&picture?{clickReason:!input?'input_unavailable':!reply.focused?'focus_required':!region?'region_required':!requestControl?'control_required':'frame_unavailable'}:{})};
   if(picture?.source||state.image?.source)reply.visual.source=picture?.source??state.image.source;
-  if(watch){reply.frame=id('f');reply.commands.push('click','doubleClick')}
+  if(watch){reply.frame=id('f');reply.commands.push('click','doubleClick');if(platform==='macos')reply.commands.push('drag')}
   if(!await current())return no('binding_changed');
   reply._window=hash(key(w));
   if(requestControl)active={w,state,refs,base:reply.view,at:Date.now(),region,picture,frame:reply.frame};
   return reply;
  }
+ const measured=(node,expected)=>typeof expected==='boolean'?
+   (node.checked??node.selected??node.value):node.value;
  function locate(state,el){
   if(!el)return;
   const rows=state.elements??[];
@@ -141,9 +144,13 @@ export function createDesktop({call,mode='view',current,processIdentity,focus,cr
     const started=await launch(a.name);
     for(let i=0;i<38&&await current();i++){
      const candidates=matching(await windows(),a.name).filter(x=>x.pid===started.pid);
-     if(candidates.length===1){
-      const w=await bind(candidates[0]);
-      if(w&&w.birth===started.birth&&await check(w))return {...sent,status:'verified',effect:'window_opened',windowId:w.id};
+     if(candidates.length){
+      const bound=(await Promise.all(candidates.slice(0,24).map(bind))).filter(w=>w&&w.birth===started.birth);
+      if(bound.length===1&&candidates.length===1&&await check(bound[0]))
+       return {...sent,status:'verified',effect:'window_opened',windowId:bound[0].id};
+      if(bound.length>1&&await check(bound[0])&&await check(bound[1]))
+       return {...sent,status:'verified',effect:'windows_opened',windowCount:candidates.length,
+        windows:bound.map(caption),truncated:candidates.length>bound.length,requiresSelection:true};
      }
      await sleep(140);
     }
@@ -156,7 +163,7 @@ export function createDesktop({call,mode='view',current,processIdentity,focus,cr
   if(step.when!==undefined||step.find!==undefined)return no('unsupported_condition');
   const el=a.refs.get(step.ref);
   const target={pid:w.pid,window_id:w.window_id};
-  const pixel=['click','doubleClick'].includes(step.op);
+  const pixel=['click','doubleClick'].includes(step.op)||platform==='macos'&&step.op==='drag';
   let name,args;
   if(['set','invoke','select'].includes(step.op)){
    if(step.op==='select'&&!selectable(el))return no('selection_unavailable');
@@ -169,7 +176,12 @@ export function createDesktop({call,mode='view',current,processIdentity,focus,cr
    const {x,y}=step;
    if(![x,y].every(Number.isSafeInteger)||x<0||y<0||x>=a.region.width||y>=a.region.height)return no('outside_region');
    if(!input||!await focused(w))return no('focus_required');
-   name='click';args={...target,capture_id:a.state.capture_id,x:a.region.x+x,y:a.region.y+y,count:step.op==='click'?1:2,delivery_mode:'foreground'};
+   if(step.op==='drag'){
+    name='drag';
+    args=await prepareMacDrag({active:a,window:w,step,mode,input,current,check,focused,read,imageOf});
+   }else{
+    name='click';args={...target,capture_id:a.state.capture_id,x:a.region.x+x,y:a.region.y+y,count:step.op==='click'?1:2,delivery_mode:'foreground'};
+   }
   }else if(step.op==='activate'){
    if(mode!=='control')return no('background_only');
    name='bring_to_front';args=target;
@@ -219,7 +231,7 @@ export function createDesktop({call,mode='view',current,processIdentity,focus,cr
      const after=await read(w);
      const satisfied=rest.every(s=>{
       const node=locate(after,a.refs.get(s.ref));
-      return node&&(node.value??node.checked??node.selected)===s.value;
+      return node&&measured(node,s.value)===s.value;
      });
      if(step.op==='set'){
       if(satisfied&&locate(after,el)?.value===step.value)
@@ -228,7 +240,7 @@ export function createDesktop({call,mode='view',current,processIdentity,focus,cr
       if(satisfied&&locate(after,el)?.selected===true)
        return {...operation,status:'verified',effect:'selection_readback',verifiedThrough:rest.length};
      }else if(rest.length&&satisfied&&rest.some(s=>{
-      const before=a.refs.get(s.ref);return (before.value??before.checked??before.selected)!==s.value;
+      const before=a.refs.get(s.ref);return measured(before,s.value)!==s.value;
      })){
       return {...operation,status:'verified',effect:'postcondition',verifiedThrough:rest.length};
      }else if(!rest.length&&digest(after)!==digest(a.state)){

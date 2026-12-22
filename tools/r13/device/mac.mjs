@@ -107,6 +107,10 @@ export function macConsole(rows){
     locked:[row.CGSSessionScreenIsLocked,row.kCGSSessionScreenIsLockedKey]
       .some(hint=>hint!==undefined&&hint!==false)};
 }
+export function consoleLock(xml,userLocked,top){
+  if(top===undefined&&/<key>IOConsoleLocked<\/key>/.test(xml))fail('desktop_session_unknown');
+  return userLocked||top!==undefined&&!/^(false|0|no)$/i.test(top);
+}
 function nativeSystem(signal){
   if(process.platform!=='darwin')fail('platform_unavailable');
   return {
@@ -133,7 +137,7 @@ function nativeSystem(signal){
       // the current IOConsoleUsers row. Never clear a per-user lock hint.
       const top=await command('/usr/bin/plutil',['-extract',prefix+'IOConsoleLocked','raw','-o','-','-'],signal,
         {input:xml}).catch(()=>undefined);
-      if(top!==undefined&&!/^(false|0|no)$/i.test(top))row.locked=true;
+      row.locked=consoleLock(xml,row.locked,top);
       if(+await command('/usr/bin/stat',['-f','%u','/dev/console'],signal)!==row.uid)fail('desktop_session_changed');
       return row;
     },
@@ -233,7 +237,7 @@ function unpack(result){
     return {error:true,code:reply.refusal?.code??reply.code??'mac_action_refused',effect:'refused'};
   }
   if(isError||['partial','failed','refused'].includes(reply.status)||
-      ['not_committed','unproven'].includes(reply.committed)){
+      reply.committed==='not_committed'||(reply.committed==='unproven'&&reply.effect!=='confirmed')){
     reply.error=true;
     reply.code??='mac_action_unconfirmed';
   }
@@ -253,8 +257,10 @@ function macTools(permissions,current){
       w.on_current_space!==false&&w.layer===0);
     // z_index includes the overlay and nonordinary layers even when the
     // first ordinary window is the active one.
-    if(open.error||!visible?.length||visible[0].pid!==pid||visible[0].window_id!==window_id||
-      visible.some((w,i)=>!Number.isSafeInteger(w.z_index)||w.z_index<0||i&&w.z_index<=visible[i-1].z_index))return false;
+    if(open.error||!visible?.length||visible.some(w=>!Number.isSafeInteger(w.z_index)||w.z_index<0))return false;
+    const highest=Math.max(...visible.map(w=>w.z_index));
+    const top=visible.filter(w=>w.z_index===highest);
+    if(top.length!==1||top[0].pid!==pid||top[0].window_id!==window_id)return false;
     return await current();
   }
   async function call(name,input,send){
@@ -264,6 +270,8 @@ function macTools(permissions,current){
     const args={...input};
     const wantImage=name==='get_window_state'&&args.include_screenshot===true;
     const canCapture=granted.screen_recording===true;
+    if(!canCapture&&(name==='drag'||name==='click'&&args.capture_id))
+      return {error:true,effect:'refused',code:'mac_screen_recording_required'};
     delete args.ui_tree_revision;
     if(name==='set_value')delete args.delivery_mode;
     if(name==='type_text')args.literal=true;

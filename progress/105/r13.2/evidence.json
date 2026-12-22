@@ -1,0 +1,229 @@
+{
+  "release": "R13.2",
+  "provider": "0.12.0",
+  "posixAssistant": "0.12.0",
+  "macSetup": "0.11.2",
+  "driver": "0.84.1",
+  "windowsAssistant": "0.9.0",
+  "branchBase": "b083b55",
+  "v2Base": "42d0e85de84191234bd33a0530cdf170b34185a6",
+  "hardware": {
+    "target": "105",
+    "arch": "arm64",
+    "os": "macOS 27.2.1",
+    "node": "22.23.5",
+    "internet": false
+  },
+  "preparation": {
+    "setup": "ready",
+    "step": "verify",
+    "liveDriver": {
+      "accessibility": true,
+      "screenRecording": true
+    },
+    "systemSettingsChangedByAgent": false
+  },
+  "beforeAutoLock": {
+    "build": "R13.2 development source reporting 0.11.2, not the packaged 0.12.0",
+    "transport": "provider + stdio worker + Cua",
+    "fixture": {
+      "type": "AppKit",
+      "sameTitleWindows": 2,
+      "set": "value_readback",
+      "otherUnchanged": true,
+      "save": "disk_verified",
+      "writes": 1,
+      "reopen": "reopened",
+      "backingScale": 2,
+      "clickRegion": [
+        672,
+        184
+      ],
+      "dragRegion": [
+        672,
+        184
+      ],
+      "events": {
+        "press": 1,
+        "click": 1,
+        "drag": 1,
+        "drop": 1
+      },
+      "normalExits": 2,
+      "reminded": true,
+      "stops": [
+        {
+          "confirmed": true,
+          "displayReturned": true
+        },
+        {
+          "confirmed": true,
+          "displayReturned": true
+        }
+      ]
+    },
+    "logic": {
+      "version": "13.0.1",
+      "initiallyRunning": false,
+      "stableWindows": 2,
+      "controlsOnFirstPage": 100,
+      "firstRegion": [
+        128,
+        80
+      ],
+      "backgroundToggles": [
+        {
+          "name": "检查器",
+          "states": [
+            false,
+            true,
+            false
+          ],
+          "delivery": "delivered",
+          "independentReadback": true
+        },
+        {
+          "name": "快速帮助",
+          "states": [
+            false,
+            true,
+            false
+          ],
+          "delivery": "verified",
+          "region": [
+            384,
+            118
+          ],
+          "visualTransitions": 2,
+          "originalPixelsRestored": true
+        }
+      ],
+      "foregroundDuringToggles": false,
+      "normalExitVerified": true,
+      "userProjectChanged": false
+    },
+    "releaseComparison": {
+      "identical": [
+        "desktop.mjs",
+        "mac-drag.mjs",
+        "files.mjs",
+        "png.mjs",
+        "resources.mjs"
+      ],
+      "macAdapterChange": "top-level lock field read error handling",
+      "sessionAndHostChanged": true
+    }
+  },
+  "releaseChecks": {
+    "mac": {
+      "inventory": 105,
+      "matchedInstalledDeviceFiles": 20,
+      "deviceFiles": 20,
+      "tests": 75,
+      "passed": 74,
+      "skipped": 1,
+      "failed": 0,
+      "skip": "Linux Xfce worker"
+    },
+    "firstRunMisconfigured": [
+      "foreign-platform test fixed to choose Linux on macOS",
+      "Xfce test restricted to Linux with fixture"
+    ],
+    "locked": true,
+    "conflictingLockHintsObserved": {
+      "userRow": true,
+      "consoleRoot": false
+    },
+    "lockProbe": {
+      "sameLogin": true,
+      "disabled": "desktop_locked",
+      "shortWait": {
+        "configuredMs": 600,
+        "reason": "desktop_resume_timeout"
+      },
+      "longWait": {
+        "configuredMs": 30000,
+        "elapsedMs": 30025,
+        "reason": "desktop_resume_timeout"
+      },
+      "cancel": {
+        "reason": "desktop_stopped"
+      },
+      "stillLocked": true
+    },
+    "http": {
+      "path": "compiled V2 on 105, localhost HTTP and authenticated SSH to itself",
+      "modelInvoked": false,
+      "results": [
+        {
+          "engine": "codex",
+          "setup": "ready",
+          "access": "view",
+          "reason": "desktop_locked",
+          "dispatch": "not_sent",
+          "image": false,
+          "stopped": true,
+          "displayReturned": true
+        },
+        {
+          "engine": "pi",
+          "setup": "ready",
+          "access": "view",
+          "reason": "desktop_locked",
+          "dispatch": "not_sent",
+          "image": false,
+          "stopped": true,
+          "displayReturned": true
+        }
+      ]
+    },
+    "linux154": {
+      "tests": 127,
+      "passed": 125,
+      "failed": 0,
+      "skipped": 2,
+      "skips": [
+        "Linux original login unlock",
+        "Linux guard crash"
+      ]
+    },
+    "v2": {
+      "applyCheck": true,
+      "offlineCi": true,
+      "lint": true,
+      "build": true,
+      "files": 12,
+      "passed": 75,
+      "failed": 0
+    },
+    "managedRecovery": {
+      "protocol": "local Unix socket",
+      "service": "simulated",
+      "realSystemAuthentication": false,
+      "actualUnlock": false,
+      "actualRelock": false
+    }
+  },
+  "outstanding": [
+    "repeat unlocked GUI with the exact 0.12.0 package",
+    "unlocked V2 HTTP observation of the two live windows",
+    "Mac unattended unlock and return",
+    "real browser agent",
+    "Intel",
+    "multiple physical displays and Spaces",
+    "reboot and login change",
+    "real TCC revocation"
+  ],
+  "hashes": {
+    "provider": "ce06090c9f3fc9ea833339eadb39dd43129bfea1c625a6a0d186e740c90850e1",
+    "v2Patch": "24b0de2284f7ba2b7ed6187b0aa14609ae1276b9a5d6a3f98bf129559a33187c",
+    "macAssets": "e90ba72ecfe9739b594b88800bffc8ea608b4c439cc5f20ccc0d0d06447c44ac",
+    "guide": "9ad5e9b3bf5f452150cdcf68fd260ad3897890efb10bf841785d3fbdde12c26b"
+  },
+  "cleanup": {
+    "temporaryLabRemoved": true,
+    "macTestProcessesRemaining": 0,
+    "temporarySshMasterClosed": true,
+    "preexistingInactiveSocketDirectoryKept": true
+  }
+}

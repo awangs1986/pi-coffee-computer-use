@@ -9,7 +9,7 @@ test('a real worker rejects dispatch before opening and rejects a cross-platform
  const c=createChannel(child(),{valid:async()=>true});
  t.after(()=>c.destroy());
  await assert.rejects(c.request('inspect',{window:'Lab'}),/inspect_first/);
- await assert.rejects(c.request('open',{platform:'macos',owner:'a'.repeat(64),mode:'view'}),/platform_mismatch/);
+ await assert.rejects(c.request('open',{platform:process.platform==='darwin'?'linux':'macos',owner:'a'.repeat(64),mode:'view'}),/platform_mismatch/);
  assert.equal((await c.request('close')).confirmed,true);
 });
 test('transport refuses wrong bound machine before launching SSH',async()=>{
@@ -17,7 +17,7 @@ test('transport refuses wrong bound machine before launching SSH',async()=>{
   withConnection:fn=>fn({host:'localhost',username:'demo',port:22,platform:'macos'},'/no')
  }}),/target_changed/);
 });
-test('real worker owns and returns an unattended display', {skip:!process.env.CUA},async t=>{
+test('real worker owns and returns an unattended display', {skip:process.platform!=='linux'||!process.env.CUA||!process.env.SAMPLE},async t=>{
  const c=createChannel(child(),{valid:async()=>true});
  t.after(()=>c.destroy());
  const info=await c.request('open',{platform:'linux',owner:'a'.repeat(64),driver:process.env.CUA,mode:'control',

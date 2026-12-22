@@ -1,12 +1,12 @@
 // Single-use, bounded, private NDJSON connection. Never run a model-supplied
 // program or use a login shell for an action.
-import {openSession} from './session.mjs';
+import {openSession,failedAdmission} from './session.mjs';
 import {mkdtemp,rm} from 'node:fs/promises';
 import {join} from 'node:path';
 import {tmpdir} from 'node:os';
 import {createInterface} from 'node:readline';
 const life=new AbortController();
-let live,root,closing,busy,expiry,opened=false;
+let failure,live,root,closing,busy,expiry,opened=false;
 function arm(){
  clearTimeout(expiry);
  expiry=setTimeout(()=>void stop(),30000);
@@ -21,6 +21,7 @@ async function cleanup(id){
  try{
   await busy;
   if(live)receipt=await live.close();
+  else if(failure)receipt=failure;
   if(root&&receipt.displayReturned)await rm(root,{recursive:true,force:true});
  }catch{receipt={confirmed:false,displayReturned:false}}
  if(id)answer({id,result:receipt});
@@ -38,7 +39,8 @@ async function processRequest({name,args={}}){
   opened=true;
   root=await mkdtemp(join(tmpdir(),'pi-desktop-'));
   const {platform,driver,mode,policy}=args;
-  live=await openSession({platform,driver,mode,root,policy,guarded:true,signal:life.signal});
+  live=await openSession({platform,driver,mode,root,policy,guarded:true,signal:life.signal})
+   .catch(error=>{failure=failedAdmission(error);throw error});
   return live.status;
  }
  if(!live)throw Error('inspect_first');

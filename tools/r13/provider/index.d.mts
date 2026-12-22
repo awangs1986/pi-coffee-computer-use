@@ -9,7 +9,7 @@ export interface PosixPolicy {
  display?:'original'|'virtual'; allowReconnect?:boolean; allowLogin?:boolean; seatService?:boolean;
  whenLoggedOut?:'virtual'; allowVirtual?:boolean; desktop?:'xfce'|'gnome-x11'|'gnome-wayland'|'kde-x11'|'kde-wayland';
  allowKwinCapture?:boolean; allowWinRects?:boolean; sessionId?:string;
- seat?:string; expectedInstance?:string; maxSeconds?:number;
+ seat?:string; expectedInstance?:string; maxSeconds?:number; macResumeTimeoutMs?:number;
  apps?:Record<string,{executable:string;args?:string[];cwd?:string}>;
  startup?:ReadonlyArray<{executable:string;args?:string[]}>;
  kwinHelper?:{path:string;sha256:string}; macArchive?:string;

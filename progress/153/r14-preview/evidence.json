@@ -1,0 +1,1584 @@
+{
+  "DxC01": {
+    "group": "cua",
+    "kind": "dx11",
+    "init": 124,
+    "stop": {
+      "confirmed": true,
+      "alive": true,
+      "exit": null
+    },
+    "calls": [
+      {
+        "i": 1,
+        "op": "inspect",
+        "status": "observed",
+        "access": "view",
+        "elapsedMs": 119,
+        "controls": 7,
+        "sourceBytes": 15983,
+        "picture": {
+          "bytes": 15983,
+          "mime": "image/png"
+        },
+        "readText": false
+      },
+      {
+        "i": 2,
+        "op": "inspect",
+        "status": "observed",
+        "access": "control",
+        "elapsedMs": 70,
+        "controls": 7,
+        "region": {
+          "x": 155,
+          "y": 83,
+          "width": 374,
+          "height": 214
+        },
+        "sourceBytes": 15983,
+        "picture": {
+          "bytes": 3235,
+          "mime": "image/png"
+        },
+        "readText": false
+      },
+      {
+        "i": 3,
+        "op": "click",
+        "status": "returned",
+        "effect": "unverifiable",
+        "elapsedMs": 170
+      },
+      {
+        "i": 4,
+        "op": "inspect",
+        "status": "observed",
+        "access": "view",
+        "elapsedMs": 67,
+        "controls": 7,
+        "region": {
+          "x": 155,
+          "y": 83,
+          "width": 374,
+          "height": 214
+        },
+        "sourceBytes": 16780,
+        "picture": {
+          "bytes": 3356,
+          "mime": "image/png"
+        },
+        "readText": false
+      }
+    ],
+    "graphics": [
+      "ready|dx11|D3D11 HARDWARE FL=0xB000 FLIP_DISCARD|179",
+      "press|1|1|777|143",
+      "release|1|1"
+    ],
+    "fileEvidence": []
+  },
+  "DxP01": {
+    "group": "pi",
+    "kind": "dx11",
+    "init": 4,
+    "stop": {
+      "confirmed": true,
+      "alive": true,
+      "exit": null
+    },
+    "calls": [
+      {
+        "i": 1,
+        "op": "inspect",
+        "status": "observed",
+        "access": "view",
+        "executor": "omp",
+        "elapsedMs": 4154,
+        "controls": 7,
+        "source": "print",
+        "picture": {
+          "bytes": 19865,
+          "mime": "image/jpeg"
+        },
+        "readText": false
+      },
+      {
+        "i": 2,
+        "op": "inspect",
+        "status": "observed",
+        "access": "control",
+        "executor": "omp",
+        "elapsedMs": 2996,
+        "controls": 8,
+        "source": "print",
+        "region": {
+          "x": 155,
+          "y": 83,
+          "width": 374,
+          "height": 214
+        },
+        "picture": {
+          "bytes": 8399,
+          "mime": "image/jpeg"
+        },
+        "readText": false
+      },
+      {
+        "i": 3,
+        "op": "click",
+        "status": "delivered",
+        "effect": "region_changed",
+        "elapsedMs": 1040,
+        "source": "print",
+        "picture": {
+          "bytes": 8362,
+          "mime": "image/jpeg"
+        }
+      }
+    ],
+    "graphics": [
+      "ready|dx11|D3D11 HARDWARE FL=0xB000 FLIP_DISCARD|400",
+      "press|1|1|856|237",
+      "release|1|1"
+    ],
+    "fileEvidence": []
+  },
+  "NoteC01": {
+    "group": "cua",
+    "kind": "note",
+    "init": 130,
+    "stop": {
+      "confirmed": true,
+      "alive": false,
+      "exit": 0
+    },
+    "calls": [
+      {
+        "i": 1,
+        "op": "inspect",
+        "status": "observed",
+        "access": "view",
+        "elapsedMs": 125,
+        "controls": 25,
+        "readText": false
+      },
+      {
+        "i": 2,
+        "op": "inspect",
+        "status": "observed",
+        "access": "control",
+        "elapsedMs": 71,
+        "controls": 25,
+        "readText": false
+      },
+      {
+        "i": 3,
+        "op": "set",
+        "status": "returned",
+        "effect": "confirmed",
+        "elapsedMs": 39
+      },
+      {
+        "i": 4,
+        "op": "inspect",
+        "status": "observed",
+        "access": "control",
+        "elapsedMs": 79,
+        "controls": 25,
+        "readText": true
+      },
+      {
+        "i": 5,
+        "op": "keys",
+        "status": "returned",
+        "effect": "unverifiable",
+        "elapsedMs": 20
+      },
+      {
+        "i": 6,
+        "op": "inspect",
+        "status": "observed",
+        "access": "control",
+        "elapsedMs": 80,
+        "controls": 25,
+        "readText": true
+      },
+      {
+        "i": 7,
+        "op": "invoke",
+        "status": "returned",
+        "effect": "unverifiable",
+        "elapsedMs": 87
+      }
+    ],
+    "fileEvidence": [
+      {
+        "file": "NoteC01.txt",
+        "sha256": "9417f245504100ce47df62d12de8c49f177e01f6d832622abd6449b398e097e9",
+        "expected": true,
+        "bytes": 17
+      }
+    ]
+  },
+  "NoteP01": {
+    "group": "pi",
+    "kind": "note",
+    "init": 4,
+    "stop": {
+      "confirmed": true,
+      "alive": true,
+      "exit": null
+    },
+    "calls": [
+      {
+        "i": 1,
+        "op": "inspect",
+        "status": "observed",
+        "access": "view",
+        "executor": "omp",
+        "elapsedMs": 3951,
+        "controls": 28,
+        "readText": false
+      },
+      {
+        "i": 2,
+        "op": "inspect",
+        "status": "observed",
+        "access": "control",
+        "executor": "omp",
+        "elapsedMs": 2525,
+        "controls": 29,
+        "readText": false
+      },
+      {
+        "i": 3,
+        "op": "set",
+        "status": "verified",
+        "elapsedMs": 643
+      },
+      {
+        "i": 4,
+        "op": "inspect",
+        "status": "observed",
+        "access": "control",
+        "executor": "omp",
+        "elapsedMs": 298,
+        "controls": 29,
+        "readText": true
+      },
+      {
+        "i": 5,
+        "op": "keys",
+        "status": "delivered",
+        "effect": "save_requested",
+        "elapsedMs": 775
+      },
+      {
+        "i": 6,
+        "op": "inspect",
+        "status": "observed",
+        "access": "control",
+        "executor": "omp",
+        "elapsedMs": 299,
+        "controls": 29,
+        "readText": true
+      },
+      {
+        "i": 7,
+        "op": "invoke",
+        "status": "effect_unknown",
+        "reason": "receipt_unavailable",
+        "elapsedMs": 0
+      }
+    ],
+    "fileEvidence": [
+      {
+        "file": "NoteP01.txt",
+        "sha256": "9417f245504100ce47df62d12de8c49f177e01f6d832622abd6449b398e097e9",
+        "expected": true,
+        "bytes": 17
+      }
+    ],
+    "receipts": [
+      "delivered",
+      "verified"
+    ]
+  },
+  "PairC01": {
+    "group": "cua",
+    "kind": "twin",
+    "init": 113,
+    "stop": {
+      "confirmed": true,
+      "alive": false,
+      "exit": 0
+    },
+    "calls": [
+      {
+        "i": 1,
+        "op": "inspect",
+        "status": "refused",
+        "reason": "ambiguous_window",
+        "elapsedMs": 16,
+        "choices": 2
+      },
+      {
+        "i": 2,
+        "op": "inspect",
+        "status": "observed",
+        "access": "view",
+        "elapsedMs": 133,
+        "controls": 6,
+        "readText": false
+      },
+      {
+        "i": 3,
+        "op": "inspect",
+        "status": "observed",
+        "access": "view",
+        "elapsedMs": 59,
+        "controls": 6,
+        "readText": false
+      },
+      {
+        "i": 4,
+        "op": "inspect",
+        "status": "observed",
+        "access": "control",
+        "elapsedMs": 77,
+        "controls": 6,
+        "readText": false
+      },
+      {
+        "i": 5,
+        "op": "set",
+        "status": "returned",
+        "effect": "confirmed",
+        "elapsedMs": 27
+      },
+      {
+        "i": 6,
+        "op": "inspect",
+        "status": "observed",
+        "access": "control",
+        "elapsedMs": 92,
+        "controls": 6,
+        "readText": true
+      },
+      {
+        "i": 7,
+        "op": "invoke",
+        "status": "returned",
+        "effect": "unverifiable",
+        "elapsedMs": 20
+      },
+      {
+        "i": 8,
+        "op": "inspect",
+        "status": "observed",
+        "access": "control",
+        "elapsedMs": 121,
+        "controls": 6,
+        "region": {
+          "x": 8,
+          "y": 136,
+          "width": 344,
+          "height": 120
+        },
+        "sourceBytes": 5344,
+        "picture": {
+          "bytes": 536,
+          "mime": "image/png"
+        },
+        "readText": false
+      },
+      {
+        "i": 9,
+        "op": "click",
+        "status": "returned",
+        "effect": "unverifiable",
+        "elapsedMs": 179
+      },
+      {
+        "i": 10,
+        "op": "inspect",
+        "status": "observed",
+        "access": "control",
+        "elapsedMs": 98,
+        "controls": 6,
+        "region": {
+          "x": 8,
+          "y": 136,
+          "width": 344,
+          "height": 120
+        },
+        "sourceBytes": 5345,
+        "picture": {
+          "bytes": 537,
+          "mime": "image/png"
+        },
+        "readText": false
+      },
+      {
+        "i": 11,
+        "op": "invoke",
+        "status": "returned",
+        "effect": "unverifiable",
+        "elapsedMs": 86
+      }
+    ],
+    "events": [
+      {
+        "event": "activate",
+        "station": "A",
+        "foreground": true
+      },
+      {
+        "event": "deactivate",
+        "station": "A",
+        "foreground": true
+      },
+      {
+        "event": "activate",
+        "station": "B",
+        "foreground": true
+      },
+      {
+        "event": "ready",
+        "station": "A",
+        "foreground": false
+      },
+      {
+        "event": "ready",
+        "station": "B",
+        "foreground": true
+      },
+      {
+        "event": "edit",
+        "station": "A",
+        "foreground": false
+      },
+      {
+        "event": "commit",
+        "station": "A",
+        "foreground": false
+      },
+      {
+        "event": "saved",
+        "station": "A",
+        "foreground": false
+      },
+      {
+        "event": "click",
+        "station": "B",
+        "foreground": true
+      },
+      {
+        "event": "finish",
+        "station": "B",
+        "foreground": true
+      },
+      {
+        "event": "closed",
+        "station": "A",
+        "foreground": false
+      },
+      {
+        "event": "deactivate",
+        "station": "B",
+        "foreground": false
+      },
+      {
+        "event": "exit",
+        "reason": "finish"
+      }
+    ],
+    "fileEvidence": [
+      {
+        "file": "A.txt",
+        "sha256": "9417f245504100ce47df62d12de8c49f177e01f6d832622abd6449b398e097e9",
+        "expected": true,
+        "bytes": 17
+      }
+    ]
+  },
+  "PairC02": {
+    "group": "cua",
+    "kind": "twin",
+    "init": 108,
+    "stop": {
+      "confirmed": true,
+      "alive": false,
+      "exit": 0
+    },
+    "calls": [
+      {
+        "i": 1,
+        "op": "inspect",
+        "status": "refused",
+        "reason": "ambiguous_window",
+        "elapsedMs": 19,
+        "choices": 2
+      },
+      {
+        "i": 2,
+        "op": "inspect",
+        "status": "observed",
+        "access": "view",
+        "elapsedMs": 133,
+        "controls": 6,
+        "readText": false
+      },
+      {
+        "i": 3,
+        "op": "inspect",
+        "status": "observed",
+        "access": "view",
+        "elapsedMs": 72,
+        "controls": 6,
+        "readText": false
+      },
+      {
+        "i": 4,
+        "op": "inspect",
+        "status": "observed",
+        "access": "control",
+        "elapsedMs": 70,
+        "controls": 6,
+        "readText": false
+      },
+      {
+        "i": 5,
+        "op": "inspect",
+        "status": "observed",
+        "access": "control",
+        "elapsedMs": 75,
+        "controls": 6,
+        "readText": false
+      },
+      {
+        "i": 6,
+        "op": "inspect",
+        "status": "observed",
+        "access": "control",
+        "elapsedMs": 74,
+        "controls": 6,
+        "readText": false
+      },
+      {
+        "i": 7,
+        "op": "inspect",
+        "status": "observed",
+        "access": "control",
+        "elapsedMs": 66,
+        "controls": 6,
+        "readText": false
+      },
+      {
+        "i": 8,
+        "op": "set",
+        "status": "returned",
+        "effect": "confirmed",
+        "elapsedMs": 25
+      },
+      {
+        "i": 9,
+        "op": "inspect",
+        "status": "observed",
+        "access": "control",
+        "elapsedMs": 88,
+        "controls": 6,
+        "readText": true
+      },
+      {
+        "i": 10,
+        "op": "invoke",
+        "status": "returned",
+        "effect": "unverifiable",
+        "elapsedMs": 18
+      },
+      {
+        "i": 11,
+        "op": "inspect",
+        "status": "observed",
+        "access": "control",
+        "elapsedMs": 144,
+        "controls": 6,
+        "region": {
+          "x": 8,
+          "y": 136,
+          "width": 344,
+          "height": 120
+        },
+        "sourceBytes": 5344,
+        "picture": {
+          "bytes": 536,
+          "mime": "image/png"
+        },
+        "readText": false
+      },
+      {
+        "i": 12,
+        "op": "click",
+        "status": "returned",
+        "effect": "unverifiable",
+        "elapsedMs": 165
+      },
+      {
+        "i": 13,
+        "op": "inspect",
+        "status": "observed",
+        "access": "control",
+        "elapsedMs": 97,
+        "controls": 6,
+        "region": {
+          "x": 8,
+          "y": 136,
+          "width": 344,
+          "height": 120
+        },
+        "sourceBytes": 5345,
+        "picture": {
+          "bytes": 537,
+          "mime": "image/png"
+        },
+        "readText": false
+      },
+      {
+        "i": 14,
+        "op": "inspect",
+        "status": "observed",
+        "access": "control",
+        "elapsedMs": 99,
+        "controls": 6,
+        "readText": false
+      },
+      {
+        "i": 15,
+        "op": "invoke",
+        "status": "returned",
+        "effect": "unverifiable",
+        "elapsedMs": 87
+      }
+    ],
+    "events": [
+      {
+        "event": "activate",
+        "station": "A",
+        "foreground": true
+      },
+      {
+        "event": "deactivate",
+        "station": "A",
+        "foreground": true
+      },
+      {
+        "event": "activate",
+        "station": "B",
+        "foreground": true
+      },
+      {
+        "event": "ready",
+        "station": "A",
+        "foreground": false
+      },
+      {
+        "event": "ready",
+        "station": "B",
+        "foreground": true
+      },
+      {
+        "event": "edit",
+        "station": "A",
+        "foreground": false
+      },
+      {
+        "event": "commit",
+        "station": "A",
+        "foreground": false
+      },
+      {
+        "event": "saved",
+        "station": "A",
+        "foreground": false
+      },
+      {
+        "event": "click",
+        "station": "B",
+        "foreground": true
+      },
+      {
+        "event": "finish",
+        "station": "B",
+        "foreground": true
+      },
+      {
+        "event": "closed",
+        "station": "A",
+        "foreground": false
+      },
+      {
+        "event": "deactivate",
+        "station": "B",
+        "foreground": false
+      },
+      {
+        "event": "exit",
+        "reason": "finish"
+      }
+    ],
+    "fileEvidence": [
+      {
+        "file": "A.txt",
+        "sha256": "9417f245504100ce47df62d12de8c49f177e01f6d832622abd6449b398e097e9",
+        "expected": true,
+        "bytes": 17
+      }
+    ]
+  },
+  "PairM01": {
+    "group": "mixed",
+    "kind": "twin",
+    "init": 4,
+    "stop": {
+      "confirmed": true,
+      "alive": false,
+      "exit": 0
+    },
+    "calls": [
+      {
+        "i": 1,
+        "op": "inspect",
+        "status": "refused",
+        "reason": "ambiguous_window",
+        "elapsedMs": 1786,
+        "choices": 2
+      },
+      {
+        "i": 2,
+        "op": "inspect",
+        "status": "observed",
+        "access": "view",
+        "executor": "cua",
+        "elapsedMs": 700,
+        "controls": 6,
+        "readText": false
+      },
+      {
+        "i": 3,
+        "op": "inspect",
+        "status": "observed",
+        "access": "view",
+        "executor": "cua",
+        "elapsedMs": 207,
+        "controls": 6,
+        "readText": false
+      },
+      {
+        "i": 4,
+        "op": "inspect",
+        "status": "observed",
+        "access": "control",
+        "executor": "omp",
+        "elapsedMs": 2843,
+        "controls": 8,
+        "readText": false
+      },
+      {
+        "i": 5,
+        "op": "set",
+        "status": "verified",
+        "elapsedMs": 552
+      },
+      {
+        "i": 6,
+        "op": "inspect",
+        "status": "observed",
+        "access": "control",
+        "executor": "omp",
+        "elapsedMs": 288,
+        "controls": 8,
+        "readText": true
+      },
+      {
+        "i": 7,
+        "op": "invoke",
+        "status": "delivered",
+        "elapsedMs": 608
+      },
+      {
+        "i": 8,
+        "op": "inspect",
+        "status": "observed",
+        "access": "control",
+        "executor": "omp",
+        "elapsedMs": 2996,
+        "controls": 8,
+        "source": "print",
+        "region": {
+          "x": 8,
+          "y": 136,
+          "width": 344,
+          "height": 120
+        },
+        "picture": {
+          "bytes": 1814,
+          "mime": "image/jpeg"
+        },
+        "readText": false
+      },
+      {
+        "i": 9,
+        "op": "click",
+        "status": "delivered",
+        "effect": "region_changed",
+        "elapsedMs": 1257,
+        "source": "print",
+        "picture": {
+          "bytes": 1689,
+          "mime": "image/jpeg"
+        }
+      },
+      {
+        "i": 10,
+        "op": "inspect",
+        "status": "observed",
+        "access": "control",
+        "executor": "omp",
+        "elapsedMs": 282,
+        "controls": 8,
+        "readText": false
+      },
+      {
+        "i": 11,
+        "op": "invoke",
+        "status": "effect_unknown",
+        "reason": "driver_error",
+        "elapsedMs": 276
+      }
+    ],
+    "events": [
+      {
+        "event": "activate",
+        "station": "A",
+        "foreground": true
+      },
+      {
+        "event": "deactivate",
+        "station": "A",
+        "foreground": true
+      },
+      {
+        "event": "activate",
+        "station": "B",
+        "foreground": true
+      },
+      {
+        "event": "ready",
+        "station": "A",
+        "foreground": false
+      },
+      {
+        "event": "ready",
+        "station": "B",
+        "foreground": true
+      },
+      {
+        "event": "edit",
+        "station": "A",
+        "foreground": false
+      },
+      {
+        "event": "commit",
+        "station": "A",
+        "foreground": false
+      },
+      {
+        "event": "saved",
+        "station": "A",
+        "foreground": false
+      },
+      {
+        "event": "click",
+        "station": "B",
+        "foreground": true
+      },
+      {
+        "event": "finish",
+        "station": "B",
+        "foreground": true
+      },
+      {
+        "event": "closed",
+        "station": "A",
+        "foreground": false
+      },
+      {
+        "event": "deactivate",
+        "station": "B",
+        "foreground": false
+      },
+      {
+        "event": "exit",
+        "reason": "finish"
+      }
+    ],
+    "fileEvidence": [
+      {
+        "file": "A.txt",
+        "sha256": "9417f245504100ce47df62d12de8c49f177e01f6d832622abd6449b398e097e9",
+        "expected": true,
+        "bytes": 17
+      }
+    ]
+  },
+  "PairM02": {
+    "group": "mixed",
+    "kind": "twin",
+    "init": 4,
+    "stop": {
+      "confirmed": true,
+      "alive": false,
+      "exit": 0
+    },
+    "calls": [
+      {
+        "i": 1,
+        "op": "inspect",
+        "status": "refused",
+        "reason": "ambiguous_window",
+        "elapsedMs": 1805,
+        "choices": 2
+      },
+      {
+        "i": 2,
+        "op": "inspect",
+        "status": "observed",
+        "access": "view",
+        "executor": "cua",
+        "elapsedMs": 2287,
+        "controls": 6,
+        "readText": false
+      },
+      {
+        "i": 3,
+        "op": "inspect",
+        "status": "observed",
+        "access": "view",
+        "executor": "cua",
+        "elapsedMs": 163,
+        "controls": 6,
+        "readText": false
+      },
+      {
+        "i": 4,
+        "op": "inspect",
+        "status": "observed",
+        "access": "view",
+        "executor": "cua",
+        "elapsedMs": 192,
+        "controls": 6,
+        "readText": false
+      },
+      {
+        "i": 5,
+        "op": "inspect",
+        "status": "observed",
+        "access": "view",
+        "executor": "cua",
+        "elapsedMs": 195,
+        "controls": 6,
+        "readText": false
+      },
+      {
+        "i": 6,
+        "op": "inspect",
+        "status": "observed",
+        "access": "view",
+        "executor": "cua",
+        "elapsedMs": 199,
+        "controls": 6,
+        "readText": false
+      },
+      {
+        "i": 7,
+        "op": "inspect",
+        "status": "observed",
+        "access": "control",
+        "executor": "omp",
+        "elapsedMs": 2809,
+        "controls": 8,
+        "readText": false
+      },
+      {
+        "i": 8,
+        "op": "set",
+        "status": "verified",
+        "elapsedMs": 561
+      },
+      {
+        "i": 9,
+        "op": "inspect",
+        "status": "observed",
+        "access": "control",
+        "executor": "omp",
+        "elapsedMs": 267,
+        "controls": 8,
+        "readText": true
+      },
+      {
+        "i": 10,
+        "op": "invoke",
+        "status": "delivered",
+        "elapsedMs": 660
+      },
+      {
+        "i": 11,
+        "op": "inspect",
+        "status": "observed",
+        "access": "control",
+        "executor": "omp",
+        "elapsedMs": 3191,
+        "controls": 8,
+        "source": "print",
+        "region": {
+          "x": 8,
+          "y": 136,
+          "width": 344,
+          "height": 120
+        },
+        "picture": {
+          "bytes": 1814,
+          "mime": "image/jpeg"
+        },
+        "readText": false
+      },
+      {
+        "i": 12,
+        "op": "click",
+        "status": "delivered",
+        "effect": "region_changed",
+        "elapsedMs": 1235,
+        "source": "print",
+        "picture": {
+          "bytes": 1689,
+          "mime": "image/jpeg"
+        }
+      },
+      {
+        "i": 13,
+        "op": "inspect",
+        "status": "observed",
+        "access": "control",
+        "executor": "omp",
+        "elapsedMs": 295,
+        "controls": 8,
+        "readText": false
+      },
+      {
+        "i": 14,
+        "op": "invoke",
+        "status": "effect_unknown",
+        "reason": "driver_error",
+        "elapsedMs": 324
+      }
+    ],
+    "events": [
+      {
+        "event": "activate",
+        "station": "A",
+        "foreground": true
+      },
+      {
+        "event": "deactivate",
+        "station": "A",
+        "foreground": true
+      },
+      {
+        "event": "activate",
+        "station": "B",
+        "foreground": true
+      },
+      {
+        "event": "ready",
+        "station": "A",
+        "foreground": false
+      },
+      {
+        "event": "ready",
+        "station": "B",
+        "foreground": true
+      },
+      {
+        "event": "edit",
+        "station": "A",
+        "foreground": false
+      },
+      {
+        "event": "commit",
+        "station": "A",
+        "foreground": false
+      },
+      {
+        "event": "saved",
+        "station": "A",
+        "foreground": false
+      },
+      {
+        "event": "click",
+        "station": "B",
+        "foreground": true
+      },
+      {
+        "event": "finish",
+        "station": "B",
+        "foreground": true
+      },
+      {
+        "event": "closed",
+        "station": "A",
+        "foreground": false
+      },
+      {
+        "event": "deactivate",
+        "station": "B",
+        "foreground": false
+      },
+      {
+        "event": "exit",
+        "reason": "finish"
+      }
+    ],
+    "fileEvidence": [
+      {
+        "file": "A.txt",
+        "sha256": "9417f245504100ce47df62d12de8c49f177e01f6d832622abd6449b398e097e9",
+        "expected": true,
+        "bytes": 17
+      }
+    ]
+  },
+  "PairP01": {
+    "group": "pi",
+    "kind": "twin",
+    "init": 3,
+    "stop": {
+      "confirmed": true,
+      "alive": false,
+      "exit": 0
+    },
+    "calls": [
+      {
+        "i": 1,
+        "op": "inspect",
+        "status": "refused",
+        "reason": "ambiguous_window",
+        "elapsedMs": 1820,
+        "choices": 2
+      },
+      {
+        "i": 2,
+        "op": "inspect",
+        "status": "observed",
+        "access": "view",
+        "executor": "omp",
+        "elapsedMs": 4852,
+        "controls": 7,
+        "readText": false
+      },
+      {
+        "i": 3,
+        "op": "inspect",
+        "status": "observed",
+        "access": "view",
+        "executor": "omp",
+        "elapsedMs": 4754,
+        "controls": 7,
+        "readText": false
+      },
+      {
+        "i": 4,
+        "op": "inspect",
+        "status": "observed",
+        "access": "control",
+        "executor": "omp",
+        "elapsedMs": 4784,
+        "controls": 8,
+        "readText": false
+      },
+      {
+        "i": 5,
+        "op": "set",
+        "status": "verified",
+        "elapsedMs": 544
+      },
+      {
+        "i": 6,
+        "op": "inspect",
+        "status": "observed",
+        "access": "control",
+        "executor": "omp",
+        "elapsedMs": 1543,
+        "controls": 8,
+        "readText": true
+      },
+      {
+        "i": 7,
+        "op": "invoke",
+        "status": "delivered",
+        "elapsedMs": 705
+      },
+      {
+        "i": 8,
+        "op": "inspect",
+        "status": "observed",
+        "access": "control",
+        "executor": "omp",
+        "elapsedMs": 4489,
+        "controls": 8,
+        "source": "print",
+        "region": {
+          "x": 8,
+          "y": 136,
+          "width": 344,
+          "height": 120
+        },
+        "picture": {
+          "bytes": 1814,
+          "mime": "image/jpeg"
+        },
+        "readText": false
+      },
+      {
+        "i": 9,
+        "op": "click",
+        "status": "delivered",
+        "effect": "region_changed",
+        "elapsedMs": 1239,
+        "source": "print",
+        "picture": {
+          "bytes": 1689,
+          "mime": "image/jpeg"
+        }
+      },
+      {
+        "i": 10,
+        "op": "inspect",
+        "status": "observed",
+        "access": "control",
+        "executor": "omp",
+        "elapsedMs": 1751,
+        "controls": 8,
+        "readText": false
+      },
+      {
+        "i": 11,
+        "op": "invoke",
+        "status": "effect_unknown",
+        "reason": "driver_error",
+        "elapsedMs": 358
+      }
+    ],
+    "events": [
+      {
+        "event": "activate",
+        "station": "A",
+        "foreground": true
+      },
+      {
+        "event": "deactivate",
+        "station": "A",
+        "foreground": true
+      },
+      {
+        "event": "activate",
+        "station": "B",
+        "foreground": true
+      },
+      {
+        "event": "ready",
+        "station": "A",
+        "foreground": false
+      },
+      {
+        "event": "ready",
+        "station": "B",
+        "foreground": true
+      },
+      {
+        "event": "edit",
+        "station": "A",
+        "foreground": false
+      },
+      {
+        "event": "commit",
+        "station": "A",
+        "foreground": false
+      },
+      {
+        "event": "saved",
+        "station": "A",
+        "foreground": false
+      },
+      {
+        "event": "click",
+        "station": "B",
+        "foreground": true
+      },
+      {
+        "event": "finish",
+        "station": "B",
+        "foreground": true
+      },
+      {
+        "event": "closed",
+        "station": "A",
+        "foreground": false
+      },
+      {
+        "event": "deactivate",
+        "station": "B",
+        "foreground": false
+      },
+      {
+        "event": "exit",
+        "reason": "finish"
+      }
+    ],
+    "fileEvidence": [
+      {
+        "file": "A.txt",
+        "sha256": "9417f245504100ce47df62d12de8c49f177e01f6d832622abd6449b398e097e9",
+        "expected": true,
+        "bytes": 17
+      }
+    ]
+  },
+  "PairP02": {
+    "group": "pi",
+    "kind": "twin",
+    "init": 4,
+    "stop": {
+      "confirmed": true,
+      "alive": false,
+      "exit": 0
+    },
+    "calls": [
+      {
+        "i": 1,
+        "op": "inspect",
+        "status": "refused",
+        "reason": "ambiguous_window",
+        "elapsedMs": 1923,
+        "choices": 2
+      },
+      {
+        "i": 2,
+        "op": "inspect",
+        "status": "observed",
+        "access": "view",
+        "executor": "omp",
+        "elapsedMs": 2342,
+        "controls": 7,
+        "readText": false
+      },
+      {
+        "i": 3,
+        "op": "inspect",
+        "status": "observed",
+        "access": "view",
+        "executor": "omp",
+        "elapsedMs": 2297,
+        "controls": 7,
+        "readText": false
+      },
+      {
+        "i": 4,
+        "op": "inspect",
+        "status": "observed",
+        "access": "control",
+        "executor": "omp",
+        "elapsedMs": 2728,
+        "controls": 8,
+        "readText": false
+      },
+      {
+        "i": 5,
+        "op": "inspect",
+        "status": "observed",
+        "access": "control",
+        "executor": "omp",
+        "elapsedMs": 278,
+        "controls": 8,
+        "readText": false
+      },
+      {
+        "i": 6,
+        "op": "inspect",
+        "status": "observed",
+        "access": "control",
+        "executor": "omp",
+        "elapsedMs": 297,
+        "controls": 8,
+        "readText": false
+      },
+      {
+        "i": 7,
+        "op": "inspect",
+        "status": "observed",
+        "access": "control",
+        "executor": "omp",
+        "elapsedMs": 267,
+        "controls": 8,
+        "readText": false
+      },
+      {
+        "i": 8,
+        "op": "set",
+        "status": "verified",
+        "elapsedMs": 508
+      },
+      {
+        "i": 9,
+        "op": "inspect",
+        "status": "observed",
+        "access": "control",
+        "executor": "omp",
+        "elapsedMs": 281,
+        "controls": 8,
+        "readText": true
+      },
+      {
+        "i": 10,
+        "op": "invoke",
+        "status": "delivered",
+        "elapsedMs": 571
+      },
+      {
+        "i": 11,
+        "op": "inspect",
+        "status": "observed",
+        "access": "control",
+        "executor": "omp",
+        "elapsedMs": 2923,
+        "controls": 8,
+        "source": "print",
+        "region": {
+          "x": 8,
+          "y": 136,
+          "width": 344,
+          "height": 120
+        },
+        "picture": {
+          "bytes": 1814,
+          "mime": "image/jpeg"
+        },
+        "readText": false
+      },
+      {
+        "i": 12,
+        "op": "click",
+        "status": "delivered",
+        "effect": "region_changed",
+        "elapsedMs": 1253,
+        "source": "print",
+        "picture": {
+          "bytes": 1689,
+          "mime": "image/jpeg"
+        }
+      },
+      {
+        "i": 13,
+        "op": "inspect",
+        "status": "observed",
+        "access": "control",
+        "executor": "omp",
+        "elapsedMs": 285,
+        "controls": 8,
+        "readText": false
+      },
+      {
+        "i": 14,
+        "op": "invoke",
+        "status": "effect_unknown",
+        "reason": "driver_error",
+        "elapsedMs": 291
+      }
+    ],
+    "events": [
+      {
+        "event": "activate",
+        "station": "A",
+        "foreground": true
+      },
+      {
+        "event": "deactivate",
+        "station": "A",
+        "foreground": true
+      },
+      {
+        "event": "activate",
+        "station": "B",
+        "foreground": true
+      },
+      {
+        "event": "ready",
+        "station": "A",
+        "foreground": false
+      },
+      {
+        "event": "ready",
+        "station": "B",
+        "foreground": true
+      },
+      {
+        "event": "edit",
+        "station": "A",
+        "foreground": false
+      },
+      {
+        "event": "commit",
+        "station": "A",
+        "foreground": false
+      },
+      {
+        "event": "saved",
+        "station": "A",
+        "foreground": false
+      },
+      {
+        "event": "click",
+        "station": "B",
+        "foreground": true
+      },
+      {
+        "event": "finish",
+        "station": "B",
+        "foreground": true
+      },
+      {
+        "event": "closed",
+        "station": "A",
+        "foreground": false
+      },
+      {
+        "event": "deactivate",
+        "station": "B",
+        "foreground": false
+      },
+      {
+        "event": "exit",
+        "reason": "finish"
+      }
+    ],
+    "fileEvidence": [
+      {
+        "file": "A.txt",
+        "sha256": "9417f245504100ce47df62d12de8c49f177e01f6d832622abd6449b398e097e9",
+        "expected": true,
+        "bytes": 17
+      }
+    ]
+  }
+}

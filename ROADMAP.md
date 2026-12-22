@@ -2,7 +2,7 @@
 
 ## R13 跨平台进度
 
-[154 证据和缺口](progress/154/r13-development/README.md)记录 P0 通用执行器、P1 五种显示组合、无人值守和原登录锁屏恢复。Mac 代码完成，待用户安排实机。手柄未推进，Windows 交付条件保留。
+[154 证据和缺口](progress/154/r13-development/README.md)记录 P0 通用执行器、P1 五种显示组合、无人值守和原登录锁屏恢复。[R13.1](progress/105/r13.1/README.md) 已完成 Mac 向导开发并在 105 启动。首次授权后的优先项为锁屏续作，验收要核实用户原登录、业务结果和保护状态。手柄未推进，Windows 交付条件保留。
 
 ## Windows 历史范围
 

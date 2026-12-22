@@ -15,6 +15,11 @@ const linux={
   sha256:'59ce8d6038857b7302a50a76ad61465b016dfe82d57122f0a139bbbe6b01f216',
   binary:'a2c1c2de1b92851b8a90d68b5a36c6731638a1ce0b6b6557e81b4b77a7112e23'
 };
+const guideRelease=Object.freeze({
+  version:'0.11.1',bytes:44715,
+  sha256:'7285262e48f8d6d2794fa4635cb760b158a90c704d0a1c2a05a4be2c303b0189',
+  binary:'e1986d5d454407f271e5012bde93e1324933fcb7bfd4c6956f5bbdf9c3358592'
+});
 const digest=b=>createHash('sha256').update(b).digest('hex');
 const quote=s=>"'"+s.replaceAll("'","'\\''")+"'";
 const shell=s=>'exec /bin/sh -ec '+quote(s);
@@ -54,10 +59,33 @@ fi
 }
 
 const driverName=(platform,cua)=>'driver-'+cua.sha256+(platform==='macos'?'/cua-macos/'+cua.version:'')+'/cua-driver';
-function launchCommand(platform,node,release,files,cua){
+// Runs in a separate Node invocation on the Mac. The app, driver and
+// module names all come from the release, never from the setup request.
+async function runSetup({release,driver,guide}){
+  const {join}=await import('node:path');
+  const {pathToFileURL}=await import('node:url');
+  const life=new AbortController();
+  for(const event of ['SIGINT','SIGTERM','SIGHUP'])process.once(event,()=>life.abort());
+  process.stdout.on('error',()=>life.abort());
+  const base=process.cwd();
+  const {setupDevice}=await import(pathToFileURL(join(base,'assistant-'+release,'mac-setup.mjs')));
+  const result=await setupDevice({action:'start',driver:join(base,driver),guide:join(base,guide),signal:life.signal});
+  if(!life.signal.aborted)console.log(JSON.stringify(result));
+}
+const guideName=()=>`guide-${guideRelease.version}/PI Coffee Setup.app`;
+function launchCommand(platform,node,release,files,cua,setup){
   const mac=platform==='macos';
   const driver=driverName(platform,cua);
   const checks=files.map(([name,,digest])=>'verify_coffee_component "assistant-'+release+'/'+name+'" '+digest).join('\n');
+  const guide=guideName();
+  const program='await ('+runSetup.toString()+')('+JSON.stringify({release,driver,guide})+')';
+  const run=setup?`
+guide="$base/${guide}"
+[ ! -L "guide-${guideRelease.version}" ] && [ ! -L "$guide" ] && [ -d "$guide" ] || exit 15
+verify_coffee_component "$guide/Contents/MacOS/CoffeeSetup" ${guideRelease.binary}
+/usr/bin/codesign --verify --deep --strict "$guide" || exit 15
+exec "$node" --input-type=module -e ${quote(program)}`:
+    `exec "$node" "$base/assistant-${release}/worker.mjs"`;
   return shell(runtime(platform,node,false,true)+`
 verify_coffee_component() {
   [ ! -L "$1" ] && [ -f "$1" ] && [ "$(coffee_release_sha256 "$1")" = "$2" ] || exit 14
@@ -65,12 +93,12 @@ verify_coffee_component() {
 [ ! -L "assistant-${release}" ] && [ ! -L "driver-${cua.sha256}" ] || exit 14
 ${checks}
 verify_coffee_component "${driver}" ${mac?cua.cli:cua.binary}
-exec "$node" "$base/assistant-${release}/worker.mjs"`);
+${run}`);
 }
 
 // Runs on the destination, with package bytes on stdin. This function is
 // self-contained so no deployment script, account or task data is persisted.
-async function remote({platform,release,files,cua,upload}){
+async function remote({platform,release,files,cua,upload,guide}){
   const fs=await import('node:fs');
   const {createHash}=await import('node:crypto');
   const {join}=await import('node:path');
@@ -131,7 +159,34 @@ async function remote({platform,release,files,cua,upload}){
   check(exists(dir)?.isDirectory()&&regular(executable,mac?cua.cli:cua.binary),'driver_mismatch');
   if(mac)await macDriver({driver:executable});
   else check(execFileSync(executable,['--version'],{timeout:6000,encoding:'utf8'}).trim()==='cua-driver '+cua.version,'driver_mismatch');
-  return {driver:executable};
+  if(!guide)return {driver:executable};
+  check(mac&&process.platform==='darwin','mac_guide_mismatch');
+  const destination=join(root,'guide-'+guide.version);
+  const app='PI Coffee Setup.app';
+  const verify=folder=>{
+    const stat=exists(folder);
+    const bundle=join(folder,app);
+    check(stat?.isDirectory()&&stat.uid===process.getuid()&&(stat.mode&0o777)===0o700&&
+      exists(bundle)?.isDirectory()&&exists(join(bundle,'Contents'))?.isDirectory()&&
+      exists(join(bundle,'Contents','MacOS'))?.isDirectory()&&
+      regular(join(bundle,'Contents','MacOS','CoffeeSetup'),guide.binary),'mac_guide_mismatch');
+    try{
+      execFileSync('/usr/bin/codesign',['--verify','--deep','--strict',bundle],{timeout:15000,stdio:'ignore'});
+    }catch{throw Error('mac_guide_signature_invalid');}
+  };
+  if(!exists(destination)){
+    if(upload!=='guide')return {need:'guide'};
+    const bytes=fs.readFileSync(0);
+    check(bytes.length===guide.bytes&&hash(bytes)===guide.sha256,'mac_guide_mismatch');
+    const staging=temp();
+    try{
+      execFileSync('/usr/bin/tar',['-xzf','-','-C',staging,app],{input:bytes,timeout:15000,stdio:['pipe','ignore','ignore']});
+      verify(staging);
+      install(staging,destination);
+    }finally{cleanup(staging);}
+  }
+  verify(destination);
+  return {driver:executable,guide:join(destination,app)};
 }
 
 async function payload(assets,name,bytes,expected,signal){
@@ -145,8 +200,8 @@ async function payload(assets,name,bytes,expected,signal){
   return data;
 }
 
-export async function prepareDeployment({platform,assets,policy={},signal,execute}){
-  if(!['linux','macos'].includes(platform))throw Error('platform_mismatch');
+export async function prepareDeployment({platform,assets,policy={},signal,execute,setup=false}){
+  if(!['linux','macos'].includes(platform)||setup&&platform!=='macos')throw Error('platform_mismatch');
   async function send(command,input){
     signal?.throwIfAborted();
     const {code,stdout}=await execute(shell(command),input);
@@ -160,14 +215,15 @@ export async function prepareDeployment({platform,assets,policy={},signal,execut
   if(!node)throw Error('unsupported_architecture');
   const device=new URL('../device/',import.meta.url);
   const names=(await readdir(device,{withFileTypes:true})).filter(f=>f.isFile()&&f.name.endsWith('.mjs')).map(f=>f.name).sort();
-  if(!names.includes('worker.mjs')||names.some(n=>!/^[-a-zA-Z0-9_]+[.]mjs$/.test(n)))throw Error('assistant_missing');
+  if(!names.includes('worker.mjs')||setup&&!names.includes('mac-setup.mjs')||
+    names.some(n=>!/^[-a-zA-Z0-9_]+[.]mjs$/.test(n)))throw Error('assistant_missing');
   const parts=await Promise.all(names.map(f=>readFile(new URL(f,device),{signal})));
   const files=parts.map((p,i)=>[names[i],p.length,digest(p)]);
   const release=digest(JSON.stringify(files));
   const cua=platform==='macos'?macRelease:linux;
   let upload,input;
-  for(let i=0;i<4;i++){
-    const request=JSON.stringify({platform,release,files,cua,upload});
+  for(let i=0;i<(setup?5:4);i++){
+    const request=JSON.stringify({platform,release,files,cua,upload,guide:setup?guideRelease:undefined});
     const script='('+remote.toString()+')('+request+').then(r=>console.log(JSON.stringify(r)),e=>console.log(JSON.stringify({error:e.message})))';
     const out=await send(runtime(platform,node,upload==='node')+'"$node" --input-type=module -e '+quote(script),input);
     let reply;
@@ -176,12 +232,18 @@ export async function prepareDeployment({platform,assets,policy={},signal,execut
     if(typeof reply?.driver==='string'&&isAbsolute(reply.driver)&&
        reply.driver.endsWith('/.pi-coffee-desktop-r13/'+driverName(platform,cua))){
       const {macArchive,...settings}=policy;
-      const command=launchCommand(platform,node,release,files,cua);
+      if(setup&&reply.guide!==reply.driver.slice(0,-driverName(platform,cua).length)+guideName())
+        throw Error('deployment_failed');
+      const command=launchCommand(platform,node,release,files,cua,setup);
       return {command,driver:reply.driver,policy:settings};
     }
     upload=reply?.need;
     if(upload==='node')input=await payload(assets,'node-v22.23.5-'+node[0],node[1],node[2],signal);
     else if(upload==='assistant')input=Buffer.concat(parts);
+    else if(upload==='guide'&&setup){
+      input=await payload(assets,'PI-Coffee-Mac-Setup-'+guideRelease.version+'.tar.gz',
+        guideRelease.bytes,guideRelease.sha256,signal);
+    }
     else if(upload==='driver'){
       const name=platform==='macos'?macRelease.url.split('/').at(-1):'cua-driver-rs-'+cua.version+'-linux-x86_64.tar.gz';
       input=await payload(assets,name,cua.bytes,cua.sha256,signal);

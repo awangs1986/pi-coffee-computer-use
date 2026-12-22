@@ -95,7 +95,7 @@ export async function openSession(options){
   const d=createDesktop({mode,platform,current,processIdentity,focus,call:client.call,
    launch,canLaunch,exited:tracker.exited,
    fallbackCapture:wayland?.fallbackCapture?(w=>wayland.fallbackCapture(w,client.call)):undefined,crop:seat.crop??cropPng,input});
-  const status={platform,assistantVersion:'0.11.0',driverVersion:client.version,display:virtual?'virtual':'original',session:seat.type??platform,...(virtual?{virtualReason:reason}:{}),
+  const status={platform,assistantVersion:'0.11.1',driverVersion:client.version,display:virtual?'virtual':'original',session:seat.type??platform,...(virtual?{virtualReason:reason}:{}),
     desktop:seat.desktop??platform,instance:seat.instance,reconnected:seat.reconnected??false,newLogin:seat.newLogin??false,
     ...(wayland?{wayland:wayland.state,inputGate:wayland.inputGate}: {})};
   return {...d,current,close,status,

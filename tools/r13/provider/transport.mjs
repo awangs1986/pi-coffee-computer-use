@@ -66,16 +66,21 @@ export function createChannel(child,{valid,signal,authorized=valid}){
  }
  return {request,destroy};
 }
-export async function connect({platform,grant,assets,policy,signal,valid,authorized}){
+export function boundTransport({platform,grant,signal,valid}){
  if(!grant.withConnection)throw Error('connection_required');
+ let first;
  async function launch(command){
-  if(!await valid()||signal?.aborted)throw Error('binding_changed');
+  if(signal?.aborted||!await valid()||signal?.aborted)throw Error('binding_changed');
   // Snapshot inside RunnerManager's queue. Never wait for permission or
   // network I/O while holding its serial lock.
-  const {row,knownHosts,password}=await grant.withConnection((row,knownHosts,password)=>({row,knownHosts,password}));
-  if(row.platform!==platform||!isAbsolute(knownHosts)||/[\n\r%]/.test(knownHosts)||
-     !Number.isInteger(row.port)||row.port<1||row.port>65535||!row.host||!row.username||
-     !await valid()||signal?.aborted)throw Error('target_changed');
+  const {row,knownHosts,password}=await grant.withConnection((row,knownHosts,password)=>({
+   row:{platform:row.platform,host:row.host,port:row.port,username:row.username},knownHosts,password}));
+  if(row.platform!==platform||typeof knownHosts!=='string'||!isAbsolute(knownHosts)||/[\n\r%]/.test(knownHosts)||
+     !Number.isInteger(row.port)||row.port<1||row.port>65535||!row.host||!row.username)throw Error('target_changed');
+  const target=JSON.stringify([row,knownHosts]);
+  if(first&&first!==target)throw Error('target_changed');
+  first=target;
+  if(!await valid()||signal?.aborted)throw Error('binding_changed');
   const args=['-T','-F','/dev/null','-o','UserKnownHostsFile='+knownHosts,'-o','StrictHostKeyChecking=yes',
    '-o','ConnectionAttempts=1','-o','ConnectTimeout=10','-o','ServerAliveInterval=10','-o','ServerAliveCountMax=2',
    '-o','ForwardAgent=no','-o','ClearAllForwardings=yes','-o','NumberOfPasswordPrompts=1','-o','BatchMode='+(password?'no':'yes')];
@@ -105,6 +110,10 @@ export async function connect({platform,grant,assets,policy,signal,valid,authori
    });
   }finally{clearTimeout(timer);signal?.removeEventListener('abort',cancel)}
  }
+ return {launch,execute};
+}
+export async function connect({platform,grant,assets,policy,signal,valid,authorized}){
+ const {launch,execute}=boundTransport({platform,grant,signal,valid});
  const {command,driver,policy:settings}=await prepareDeployment({platform,assets,policy,signal,execute});
  const child=await launch(command);
  return {driver,policy:settings,...createChannel(child,{valid,signal,authorized})};

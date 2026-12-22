@@ -10,6 +10,10 @@
 
 [完整提交、基线及树标识](provenance/sources.json) · [Server 文件](provenance/server.tsv) · [设备文件](provenance/device.tsv) · [Pi 文件](provenance/handoff.tsv)。Server 两端主线一致。Pi 的 Gitea 主线比 GitHub 主线多 166 个提交。设备候选沿用 Gitea 祖先，手动交接分支沿用 GitHub 祖先并单独对齐原 Server 固定的插件源码。这里交接工作成果，保留原仓所有权、依赖和发布流程。
 
+## R13.1 Mac 首次设置
+
+在 19ccebc 上新增 [AppKit 原生向导](tools/r13/mac-guide/)、[设备端](tools/r13/device/mac-setup.mjs)、[Host 与 Web](tools/r13/v2/mac-setup.md)。从 42d0e85 使用完整补丁即可还原 V2。向导随离线制品单独分发。构建见 [Mac 说明](tools/r13/MAC.md)，[105 现场](progress/105/r13.1/README.md)列出未验收范围。
+
 ## R13 候选
 
 [源码和装配](tools/r13/README.md)以本仓 5314c21 的 R12 为开发起点，保留原 Windows 代码，新增 POSIX 设备助手、Cua Driver 0.84.1 适配和 Host 分流。[制品来源](tools/r13/DEPLOY.md)、[KWin 构建](tools/r13/kwin/README.md)、[V2 增量](tools/r13/v2/README.md)、[154 证据](progress/154/r13-development/evidence.json)分列。完整 R13 V2 补丁直接针对 42d0e85de84191234bd33a0530cdf170b34185a6，已含 0.11.0 安装包。请勿重复应用 R12 完整补丁。

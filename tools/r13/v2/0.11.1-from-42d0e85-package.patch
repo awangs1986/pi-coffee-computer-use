@@ -1,0 +1,39 @@
+diff --git a/package-lock.json b/package-lock.json
+index 8274065f3194cb79dbe6f07917f994559690e43d..c7922ab4708ef8093ccced87801c06ecfc830882 100644
+--- a/package-lock.json
++++ b/package-lock.json
+@@ -15,7 +15,7 @@
+         "@earendil-works/pi-ai": "1.6.0",
+         "@earendil-works/pi-coding-agent": "1.6.0",
+         "@earendil-works/pi-tui": "1.6.0",
+-        "@pi-coffee/desktop-provider": "file:vendor/pi-coffee-desktop-provider-0.8.0.tgz",
++        "@pi-coffee/desktop-provider": "file:vendor/pi-coffee-desktop-provider-0.11.1.tgz",
+         "context-handoff": "0.2.0-experimental.8",
+         "pi-antigravity": "0.15.0",
+         "pi-coffee-harness": "0.3.5",
+@@ -8521,9 +8521,9 @@
+       "license": "MIT"
+     },
+     "node_modules/@pi-coffee/desktop-provider": {
+-      "version": "0.8.0",
+-      "resolved": "file:vendor/pi-coffee-desktop-provider-0.8.0.tgz",
+-      "integrity": "sha512-Y1Psc5xKech8zrRSwFyzYxZB2ho4AovXGp5wNKq6NDibucmd5JeVqXsPgDOvis2W2inJJnPyoufW4cjAN7AQPw==",
++      "version": "0.11.1",
++      "resolved": "file:vendor/pi-coffee-desktop-provider-0.11.1.tgz",
++      "integrity": "sha512-g3ZwIcdrjdSMPduNJzTBR+mBjcWYurw9qrOVUGCYr6bmLsX3dsPf25RfAcnvnYW6WNSD7QEjlkc/uLIk2yV2sw==",
+       "dependencies": {
+         "ws": "8.21.3"
+       },
+diff --git a/package.json b/package.json
+index ffa2a0e0ac8af3b3501b1333b0532f507d2b1285..3aee3bce19306e882469496748c18f63a826ff8f 100644
+--- a/package.json
++++ b/package.json
+@@ -36,7 +36,7 @@
+     "@earendil-works/pi-ai": "1.6.0",
+     "@earendil-works/pi-coding-agent": "1.6.0",
+     "@earendil-works/pi-tui": "1.6.0",
+-    "@pi-coffee/desktop-provider": "file:vendor/pi-coffee-desktop-provider-0.8.0.tgz",
++    "@pi-coffee/desktop-provider": "file:vendor/pi-coffee-desktop-provider-0.11.1.tgz",
+     "context-handoff": "0.2.0-experimental.8",
+     "pi-antigravity": "0.15.0",
+     "pi-coffee-harness": "0.3.5",

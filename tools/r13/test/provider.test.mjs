@@ -13,7 +13,7 @@ async function fixture(t,changes={}){
  const log=[],stops=[];
  const connection=async({platform})=>{log.push(platform);return {async request(name,args){
   log.push(name);
-  if(name==='open')return {platform,driverVersion:'0.84.1',assistantVersion:'0.11.0',instance:'seat-1'};
+  if(name==='open')return {platform,driverVersion:'0.84.1',assistantVersion:'0.11.1',instance:'seat-1'};
   if(name==='inspect')return {status:'observed',windowId:'w',view:'v',access:args.requestControl?'control':'view'};
   if(name==='run')return {status:'verified',dispatch:'sent',id:'device-41'};
   if(name==='close')return {confirmed:true,displayReturned:true};
@@ -27,7 +27,7 @@ async function fixture(t,changes={}){
 const call=(s,name,args,operationId=randomUUID())=>s.invoke({name:'desktop.'+name,arguments:args,operationId,signal:new AbortController().signal});
 test('the V2 host keeps discovery local, only a scoped inspect opens Linux and releases once',async t=>{
  const f=await fixture(t);
- assert.equal(f.provider.version,'0.11.0');
+ assert.equal(f.provider.version,'0.11.1');
  assert.deepEqual(f.provider.capabilities.map(t=>t.name).sort(),['desktop.inspect','desktop.run','desktop.status']);
  const s=await f.provider.open(f.binding);
  assert.equal((await call(s,'status',{})).result.state,'unverified');
@@ -57,7 +57,7 @@ test('device ids and stable host ids stay distinct across turns, a lost write bl
 test('unconfirmed effect quarantines the original write even on a new connection',async t=>{
  let writes=0;
  const f=await fixture(t,{connect:async()=>({destroy(){},async request(n){
-  if(n==='open')return {assistantVersion:'0.11.0',platform:'linux',driverVersion:'0.84.1'};
+  if(n==='open')return {assistantVersion:'0.11.1',platform:'linux',driverVersion:'0.84.1'};
   if(n==='run'){writes++;throw Error('socket_closed')}
   if(n==='close')return {confirmed:true};
   return {status:'observed'};
@@ -76,7 +76,7 @@ test('unconfirmed effect quarantines the original write even on a new connection
 test('only a trusted expectation and a new process can retire a pending save',async t=>{
  let fresh=false;
  const f=await fixture(t,{connect:async()=>({destroy(){},async request(n,a){
-  if(n==='open')return {assistantVersion:'0.11.0',platform:'linux',driverVersion:'0.84.1'};
+  if(n==='open')return {assistantVersion:'0.11.1',platform:'linux',driverVersion:'0.84.1'};
   if(n==='inspect')return {status:'observed',_window:fresh?'b':'a',windowId:'untrusted',controls:[{id:'q',value:'final',valueTruncated:false}]};
   if(n==='run')return {id:'tx',status:'delivered',dispatch:'sent',effect:'observed_change',...(a.base==='close'?{status:'verified',effect:'window_closed'}:{})};
   if(n==='evidence')return a.spec.expectedText?{state:'disk_verified',sha256:'7'.repeat(64)}:{state:'missing'};
@@ -100,7 +100,7 @@ test('only a trusted expectation and a new process can retire a pending save',as
 test('the Host routes the device resource snapshot and emits real reminders',async t=>{
  const messages=[];
  const f=await fixture(t,{onReminder:async(b,r)=>messages.push(r),connect:async()=>({destroy(){},async request(n,a){
-  if(n==='open')return {assistantVersion:'0.11.0',platform:'linux',driverVersion:'0.84.1'};
+  if(n==='open')return {assistantVersion:'0.11.1',platform:'linux',driverVersion:'0.84.1'};
   if(n==='inspect')return {status:'observed'};
   if(n==='resources')return {records:[{ref:'private'}],summary:{counts:{running:1},reminder:a.prior.length?undefined:'finish'}};
   if(n==='close')return {confirmed:true};
@@ -121,7 +121,7 @@ test('a document bound to a Work must not turn edits or a close into save attemp
 });
 test('a lost acknowledgement is cleared only by trusted independent reconciliation, never by resubmission',async t=>{
  const f=await fixture(t,{connect:async()=>({destroy(){},async request(name){
-  if(name==='open')return {assistantVersion:'0.11.0',platform:'linux',driverVersion:'0.84.1'};
+  if(name==='open')return {assistantVersion:'0.11.1',platform:'linux',driverVersion:'0.84.1'};
   if(name==='run')throw Error('interrupted');
   return {status:'observed'};
  }})});

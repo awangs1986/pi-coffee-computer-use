@@ -1,5 +1,5 @@
 {
- "name":"@pi-coffee/desktop-provider","version":"0.11.0","type":"module",
+ "name":"@pi-coffee/desktop-provider","version":"0.11.1","type":"module",
  "engines":{"node":">=22.19"},
  "exports":{".":{"types":"./provider/index.d.mts","import":"./provider/index.mjs"}},
  "dependencies":{"ws":"8.21.3"},"bundledDependencies":["ws"]

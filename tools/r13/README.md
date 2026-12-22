@@ -1,13 +1,14 @@
-# PI Coffee Desktop Provider 0.11.0 · R13 候选
+# PI Coffee Desktop Provider 0.11.1 · R13.1 候选
 
-通用入口仍为 `desktop.status`、`desktop.inspect`、`desktop.run` 和 Work 的 `report`。Windows 使用已验证的 R12 代码与原助手 0.9.0。Linux 和 macOS 使用设备端 R13 助手及 Cua Driver 0.84.1。未改生产环境。macOS 只有代码和模拟测试，下一步才是实机。
+通用入口仍为 `desktop.status`、`desktop.inspect`、`desktop.run` 和 Work 的 `report`。Windows 使用已验证的 R12 代码与原助手 0.9.0。Linux 和 macOS 使用设备端 R13 助手及 Cua Driver 0.84.1。未改生产环境。macOS 首次设置已在 105 打开原生向导，权限和业务结果另行验证。
 
 ## 接入方准备
 
 1. 从 V2 42d0e85 干净检出应用完整 R13 补丁，其中含 npm 包及锁文件。已有 R12 代码时参考源码树的 `v2/README.md`。不要叠加两个完整补丁。
-2. 按 [制品说明](DEPLOY.md) 准备 Host 受信制品目录。Host 需 SSH 客户端，使用密码时还需 sshpass。保留 Runner 既有的主机指纹核验。传输仅用于安装、启动和保持一条绑定到当前电脑的助手消息通道。没有常开入站端口。
+2. 按 [制品说明](DEPLOY.md) 准备 Host 受信制品目录。Mac 首次设置需另放入 `PI-Coffee-Mac-Setup-0.11.1.tar.gz`。Host 需 SSH 客户端，使用密码时还需 sshpass。保留 Runner 既有的主机指纹核验。传输仅用于安装、启动和保持一条绑定到当前电脑的助手消息通道。没有常开入站端口。
 3. Web 选择电脑的原生系统，保存 SSH 设置和桌面授权。可通过 Host 选项 `posixFile` 或 `PI_COFFEE_DESKTOP_POSIX_FILE` 指向 Host 账号持有的 0600 文件。使用受信 Runner 的完整版本标识，配置变更应重新确认匹配。文件和应用参数不会进入模型工具。
-4. 未提供设备策略时只使用已登录的活动桌面，不自行开新显示或恢复锁屏。锁屏自动接续使用示例策略，原先未锁的桌面保持未锁。恢复失败保留具体原因。仅 [Linux](LINUX-SEAT.md) 可接续锁屏。[macOS](MAC.md) 需要原控制台已登录且未锁定。
+4. 保存并开启一台 Mac 的桌面授权后，Web 调用可信的 `setupMac` 接口启动一次中文向导。仅该入口可以引导设置。列表已有 Cua Driver 时打开开关即可，否则拖入向导图标。点「显示应用」定位实际应用。普通任务不会启动授权向导或替用户选择权限。详见 [Mac 设置](MAC.md)。
+5. 未提供设备策略时只使用已登录的活动桌面，不自行开新显示或恢复锁屏。锁屏自动接续使用示例策略，原先未锁的桌面保持未锁。恢复失败保留具体原因。仅 [Linux](LINUX-SEAT.md) 可接续锁屏。[macOS](MAC.md) 需要原控制台已登录且未锁定。
 
 ```json
 {

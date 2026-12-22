@@ -1,6 +1,8 @@
 # PI Coffee Computer Use
 
-**[R13 跨平台候选](tools/r13/README.md)** 在 [154 上验证](progress/154/r13-development/README.md)了 Linux 五种桌面组合的后台写入、局部图和点击，以及 GNOME 原登录的锁屏接续、业务读回和锁回。macOS 代码已写，尚未实机。Windows 保留 R12。[V2 接入](tools/r13/v2/README.md) · 未上线。
+**[R13.1 Mac 向导](tools/r13/MAC.md)** 已在 [105](progress/105/r13.1/README.md)启动。[V2 首次授权接入](tools/r13/v2/mac-setup.md)配套 0.11.1。权限需用户在 Mac 上确认，普通任务不会替用户设置。
+
+**[R13 跨平台候选](tools/r13/README.md)** 在 [154 上验证](progress/154/r13-development/README.md)了 Linux 五种桌面组合的后台写入、局部图和点击，以及 GNOME 原登录的锁屏接续、业务读回和锁回。R13 初版的 macOS 验证限于模拟。Windows 保留 R12。[V2 接入](tools/r13/v2/README.md) · 未上线。
 
 **[R12 Windows 候选](tools/r12/README.md)** 提供方 0.10.0，助手 0.9.0。真实记事本保存、跨轮重开核验、写字板读回和主动关窗已在 153 分步完成。安装包 142 项、V2 Windows 专项 81 项通过。[153 报告](progress/153/r12/README.md) · [V2 合入与上线核对单](tools/r12/V2-TASK.md)。网页自主交付仍待验收，未发布。
 

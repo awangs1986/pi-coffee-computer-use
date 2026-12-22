@@ -24,3 +24,16 @@ export interface PortableProvider extends WindowsProvider {
  }>;
 }
 export declare function createDesktopProvider(options:DesktopOptions):Promise<PortableProvider>;
+
+export type MacSetupProgress = {
+ state:'ready'|'pending'|'deferred'|'unavailable'|'not_started';
+ step?:'accessibility'|'screen'|'verify';
+ reason?:string;
+};
+export declare function setupMac(options:{
+ action:'start'|'status';
+ withConnection:NonNullable<TurnDecision['withConnection']>;
+ current:()=>Promise<boolean>;
+ assets?:string;
+ signal?:AbortSignal;
+}):Promise<MacSetupProgress>;

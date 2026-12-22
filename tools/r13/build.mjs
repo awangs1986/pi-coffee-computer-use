@@ -20,7 +20,7 @@ const manifest='FILES.sha256';
 const pkg=join(out,'package'),windows=join(pkg,'windows');
 const info=json(join(src,'package.json'));
 assert.equal(info.name,'@pi-coffee/desktop-provider');
-assert.equal(info.version,'0.11.0');
+assert.equal(info.version,'0.11.1');
 assert.deepEqual(info.bundledDependencies,['ws']);
 assert.deepEqual(info.dependencies,{ws:'8.21.3'});
 const filename='pi-coffee-desktop-provider-'+info.version+'.tgz';
@@ -114,7 +114,7 @@ try{
     const session=await import(pathToFileURL(join(root,'device/session.mjs')));
     assert.equal(typeof session.openSession,'function');
     const provider=await createDesktopProvider({root:join(process.cwd(),'private'),resolve:async()=>undefined});
-    assert.equal(provider.version,'0.11.0');
+    assert.equal(provider.version,'0.11.1');
     await provider.shutdown();
   `;
   execFileSync(process.execPath,['--input-type=module','-e',smoke],{cwd:client,env,timeout:15000});

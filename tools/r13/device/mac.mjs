@@ -63,8 +63,9 @@ export async function prepareMacDriver({driver,root,policy={},signal}={}){
       await copyFile(policy.macArchive,archive);
       if(await hashFile(archive,signal)!==macRelease.sha256)fail('mac_archive_mismatch');
       if(process.platform!=='darwin')fail('platform_unavailable');
-      await command('/usr/bin/tar',['-xzf',archive,'-C',temp],signal,{timeout:45000});
-      const extracted=join(temp,'cua-driver-rs-'+macRelease.version+'-darwin-universal');
+      const prefix='cua-driver-rs-'+macRelease.version+'-darwin-universal';
+      await command('/usr/bin/tar',['-xzf',archive,'-C',temp,prefix+'/CuaDriver.app',prefix+'/cua-driver'],signal,{timeout:45000});
+      const extracted=join(temp,prefix);
       await verifyApp(join(extracted,'CuaDriver.app'),join(extracted,'cua-driver'),signal);
       live(signal);
       await rename(extracted,dest).catch(e=>{if(!['EEXIST','ENOTEMPTY'].includes(e.code))throw e;});
@@ -125,8 +126,14 @@ function nativeSystem(signal){
     async session(){
       const xml=await command('/usr/sbin/ioreg',['-a','-n','Root','-d','1'],signal);
       const users=path=>command('/usr/bin/plutil',['-extract',path,'json','-o','-','-'],signal,{input:xml});
-      const json=await users('0.IOConsoleUsers').catch(()=>users('IOConsoleUsers'));
+      let prefix='0.';
+      const json=await users('0.IOConsoleUsers').catch(()=>{prefix='';return users('IOConsoleUsers');});
       const row=macConsole(JSON.parse(json));
+      // Newer systems expose the lock at the console root, independent of
+      // the current IOConsoleUsers row. Never clear a per-user lock hint.
+      const top=await command('/usr/bin/plutil',['-extract',prefix+'IOConsoleLocked','raw','-o','-','-'],signal,
+        {input:xml}).catch(()=>undefined);
+      if(top!==undefined&&!/^(false|0|no)$/i.test(top))row.locked=true;
       if(+await command('/usr/bin/stat',['-f','%u','/dev/console'],signal)!==row.uid)fail('desktop_session_changed');
       return row;
     },
@@ -331,3 +338,6 @@ export async function prepareMac({driver,root,policy={},signal,system=nativeSyst
     throw error;
   }
 }
+
+// Shared by the explicit first-run flow. Routine Work keeps its silent gate.
+export {nativeSystem,seatKey,verifyApp};

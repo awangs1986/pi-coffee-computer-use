@@ -1,0 +1,573 @@
+diff --git a/public/index.html b/public/index.html
+index 028070080b126898529ffc793a7c29274c3d48ea..5a3cf93e374194f8c6caa0afec38f6978b9c6a52 100644
+--- a/public/index.html
++++ b/public/index.html
+@@ -527,6 +527,15 @@
+         <p class="runner-help" id="runner-desktop-help">允许 Work 任务查看和操作应用，必要时使用前台和鼠标键盘。离开网页后任务可以继续。取消勾选即撤销桌面授权，SSH 仍可使用。</p>
+         <div class="runner-form-foot"><label class="runner-check"><input id="runner-clear-password" type="checkbox" />清除已存密码，使用 SSH 密钥</label><div class="runner-actions"><button id="runner-save" class="btn small primary" type="submit">保存</button></div></div>
+       </form>
++      <section id="mac-setup" hidden aria-labelledby="mac-setup-title">
++        <h3 id="mac-setup-title">Mac 桌面权限</h3>
++        <p class="runner-help" id="mac-setup-state" role="status" aria-live="polite"></p>
++        <div class="runner-actions">
++          <button class="btn small primary" type="button" id="mac-setup-continue">继续设置</button>
++          <button class="btn small" type="button" id="mac-setup-refresh">刷新状态</button>
++          <button class="btn small" type="button" id="mac-setup-later">稍后设置</button>
++        </div>
++      </section>
+       <p id="runners-status" class="runner-help" role="status" aria-live="polite"></p>
+     </dialog>
+     <dialog id="settings-dialog" aria-labelledby="settings-title">
+diff --git a/public/runners.js b/public/runners.js
+index 9e3fb308a6c1ee6806c6f3dc7b8770c318cc721d..d3b09938ee0402fb57b64b39c1e0a409f656c4d4 100644
+--- a/public/runners.js
++++ b/public/runners.js
+@@ -7,12 +7,16 @@ export function initRunners({onOpen,onDesktop,desktopAvailable=()=>true}) {
+  const unavailable='当前服务未启用桌面助手。SSH 仍可使用，已有授权可撤销。';
+  const status=(message,error=false)=>{$('runners-status').textContent=message;$('runners-status').classList.toggle('error',error);};
+  const controls=()=>{for(const node of dialog.querySelectorAll('input,select,button'))if(node.id!=='runners-close')node.disabled=busy||!available||node===desktop&&!serviceReady&&!desktop.checked;};
+- const request=async body=>{const response=await fetch('/api/runners',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body)});const data=await response.json();if(!response.ok)throw new Error(response.status===404?'此 VM 尚未启用测试服务器配置，请更新 Host。':data.error||'操作失败');return data;};
+- function reset(){editing=null;allowOnSave=false;form.reset();desktop.checked=false;$('runner-password').value='';$('runner-save').textContent='保存';$('runner-password').placeholder='留空使用 VM 的 SSH 密钥';}
++ const request=async(body,signal)=>{const response=await fetch('/api/runners',{method:'POST',...(signal?{signal}:{}),headers:{'content-type':'application/json'},body:JSON.stringify(body)});const data=await response.json();if(!response.ok)throw new Error(response.status===404?'此 VM 尚未启用测试服务器配置，请更新 Host。':data.error||'操作失败');return data;};
++ let setupEpoch=0,stopWatch;
++ function cancelMac(){setupEpoch++;stopWatch?.();stopWatch=undefined;}
++ const macPanel=$('mac-setup');
++ function reset(){cancelMac();macPanel.hidden=true;editing=null;allowOnSave=false;form.reset();desktop.checked=false;$('runner-password').value='';$('runner-save').textContent='保存';$('runner-password').placeholder='留空使用 VM 的 SSH 密钥';}
+  function edit(row){editing=row.id;allowOnSave=false;desktop.checked=row.desktopAllowed===true;for(const key of fields)$('runner-'+key).value=row[key];$('runner-password').value='';$('runner-clear-password').checked=false;$('runner-password').placeholder=row.hasPassword?'已保存，留空保持原密码':'留空使用 VM 的 SSH 密钥';}
+  function render(){
+   const list=$('runners-list');list.replaceChildren();
+   if(rows.length===1&&Object.hasOwn(platforms,rows[0].platform))edit(rows[0]);
++  showMac(rows.length===1?rows[0]:null);
+   if(!rows.length){const empty=document.createElement('p');empty.className='runner-help';empty.textContent='尚未配置测试机，远程工具暂不可用。';list.append(empty);}
+   for(const row of rows){
+    const item=document.createElement('div');item.className='runner-row';
+@@ -52,10 +56,102 @@ export function initRunners({onOpen,onDesktop,desktopAvailable=()=>true}) {
+  $('runners-close').addEventListener('click',()=>dialog.close());
+  dialog.addEventListener('close',()=>{epoch++;reset();$('brand-menu-btn').focus();});
+  const currentRow=()=>rows.find(r=>r.id===editing);
++ function showMac(row,working=false,watching=false){
++  const visible=serviceReady&&row?.platform==='macos'&&row.desktopAllowed===true&&!!row.desktopVersion;
++  macPanel.hidden=!visible;
++  if(!visible)return;
++  const progress=row.macSetup??{},state=progress.state;
++  const steps={
++   accessibility:'请在这台 Mac 的「辅助功能」中允许 Cua Driver 控制电脑。',
++   screen:'请在这台 Mac 上为 Cua Driver 开启屏幕录制权限，并按系统提示操作。',
++   verify:'正在核对 Cua Driver 的权限。'
++  };
++  const messages={
++   ready:'这台 Mac 的桌面权限设置已完成。',
++   deferred:'已留到稍后设置。需要时可在这里继续。',
++   pending:steps[progress.step]??'请在这台 Mac 上完成 Cua Driver 的授权。',
++   unavailable:'暂时无法确认权限。请检查 Mac 的连接与登录状态，再刷新状态。',
++   not_started:'首次使用时，请在这台 Mac 上为 Cua Driver 开启辅助功能和屏幕录制权限。'
++  };
++  const hint=state!=='pending'?'':watching?' 本页将自动更新。':' 完成后可刷新状态。';
++  const message=working?'正在连接这台 Mac，核对 Cua Driver 的权限…':(messages[state]??messages.not_started)+hint;
++  if($('mac-setup-state').textContent!==message)$('mac-setup-state').textContent=message;
++  $('mac-setup-continue').hidden=working||state==='ready';
++  $('mac-setup-refresh').hidden=working;
++  $('mac-setup-later').hidden=state==='deferred'||state==='ready';
++ }
++ // This watcher exists only after an explicit setup action. Never start it
++ // when rendering the list. Schedule from each reply, not from a fixed interval.
++ function watchMac(row,valid){
++  let remaining=24,timer,active,stopped=false;
++  function pause(){
++   clearTimeout(timer);
++   active?.abort();active=undefined;
++  }
++  function stop(){
++   stopped=true;pause();
++   document.removeEventListener('visibilitychange',visibility);
++   if(stopWatch===stop)stopWatch=undefined;
++  }
++  function visibility(){
++   pause();
++   if(stopped||!valid()||macPanel.hidden)return stop();
++   if(!remaining){showMac(row);return stop();}
++   if(document.visibilityState==='visible')timer=setTimeout(check,5000);
++  }
++  async function check(){
++   if(stopped||!valid()||macPanel.hidden)return stop();
++   if(document.visibilityState!=='visible')return;
++   const controller=active=new AbortController();
++   remaining--;
++   let progress;
++   try{
++    const result=await request({action:'macSetup',operation:'status',id:row.id,desktopVersion:row.desktopVersion},controller.signal);
++    progress=result.macSetup;
++   }catch{/* A disconnected status check never restarts the assistant. */}
++   if(stopped||active!==controller)return;
++   active=undefined;
++   if(!valid())return stop();
++   row.macSetup=progress??{state:'unavailable'};
++   const again=remaining>0&&row.macSetup.state==='pending';
++   showMac(row,false,again);
++   if(again)visibility();else stop();
++  }
++  stopWatch=stop;
++  document.addEventListener('visibilitychange',visibility);
++  visibility();
++ }
++ async function setupMac(row,operation){
++  if(!dialog.open||!row||row!==currentRow()||changed(row)||!desktop.checked||
++     !serviceReady||row.platform!=='macos'||!row.desktopAllowed||!row.desktopVersion)return;
++  if(operation==='auto'&&row.macSetup)return;
++  cancelMac();
++  const attempt=setupEpoch,version=row.desktopVersion;
++  showMac(row,true);
++  const valid=()=>attempt===setupEpoch&&dialog.open&&currentRow()===row&&!changed(row)&&
++   row.desktopVersion===version&&row.desktopAllowed&&desktop.checked;
++  try{
++   const {macSetup}=await request({action:'macSetup',operation,id:row.id,desktopVersion:version});
++   if(valid()){
++    row.macSetup=macSetup??{state:'unavailable'};
++    const watching=operation!=='defer'&&row.macSetup.state==='pending';
++    showMac(row,false,watching);
++    if(watching)watchMac(row,valid);
++   }
++  }catch{
++   if(valid()){row.macSetup={state:'unavailable'};showMac(row);}
++  }
++ }
++ for(const [button,operation] of [['continue','start'],['refresh','status'],['later','defer']]){
++  $('mac-setup-'+button).addEventListener('click',()=>{if(!busy)void setupMac(currentRow(),operation);});
++ }
+  const changed=row=>fields.some(k=>$('runner-'+k).value.trim()!==String(row[k]))||
+   !!$('runner-password').value||$('runner-clear-password').checked;
+  form.addEventListener('input',event=>{
+-  if(!editing||event.target===desktop||!desktop.checked||!changed(currentRow()))return;
++  if(!editing||event.target===desktop)return;
++  if(!changed(currentRow())){showMac(currentRow());return;}
++  cancelMac();macPanel.hidden=true;
++  if(!desktop.checked)return;
+   if(currentRow().desktopAllowed&&!allowOnSave){
+    status('当前电脑仍已授权。保存连接改动后原授权将失效，取消勾选可立即撤销。');
+    return;
+@@ -66,6 +162,7 @@ export function initRunners({onOpen,onDesktop,desktopAvailable=()=>true}) {
+  desktop.addEventListener('change',()=>{
+   if(busy||!available)return;
+   const row=currentRow(),allowed=desktop.checked;
++  cancelMac();macPanel.hidden=true;
+   allowOnSave=false;
+   if(!row||changed(row)&&allowed){
+    allowOnSave=allowed;
+@@ -79,12 +176,12 @@ export function initRunners({onOpen,onDesktop,desktopAvailable=()=>true}) {
+     const {runner}=await request({action:'desktop',id:row.id,desktopAllowed:allowed,desktopVersion:row.desktopVersion});
+     if(runner?.id!==row.id||runner.desktopAllowed!==allowed)throw Error('未能核对桌面授权，请重新打开设置。');
+     return ()=>{
+-     Object.assign(row,runner);desktop.checked=allowed;
+-     if(!changed(row))render();
++     delete row.macSetup;Object.assign(row,runner);desktop.checked=allowed;
++     if(!changed(row)){render();if(allowed)void setupMac(row,'auto');}
+      status(allowed?'已允许 PI Coffee 操作这台电脑。':'已撤销桌面授权，SSH 配置保持不变。');
+     };
+    }catch(error){
+-    return ()=>{desktop.checked=!!row.desktopAllowed;status(error.message,true);};
++    return ()=>{desktop.checked=!!row.desktopAllowed;if(!changed(row))showMac(row);status(error.message,true);};
+    }
+   });
+  });
+@@ -96,10 +193,13 @@ export function initRunners({onOpen,onDesktop,desktopAvailable=()=>true}) {
+   $('runner-password').value='';
+   void perform(async()=>{
+    status('正在保存…');
+-   await request({action:'save',runner,...grant});
++   const saved=await request({action:'save',runner,...grant});
+    const list=await request({action:'list'});
+    return ()=>{
+-    rows=list.runners;reset();render();
++    rows=list.runners;serviceReady=list.deviceDesktopReady!==false;reset();render();
++    const current=currentRow();
++    if(saved.runner?.desktopAllowed===true&&saved.runner.id===current?.id&&saved.runner.desktopVersion===current?.desktopVersion)
++     void setupMac(current,'auto');
+     if(authorize&&!desktop.checked)status('已保存 SSH 连接，未能确认桌面授权。请核对当前 Host。',true);
+     else status(desktop.checked?'已保存，桌面授权已开启。':'已保存，桌面授权未开启。');
+    };
+diff --git a/src/host/runners.ts b/src/host/runners.ts
+index 3eb6a2c1a49430a9c33717ec9277d110b5003b0a..c55a493b65f6b32313db0a13d2906b4c9e51b3c8 100644
+--- a/src/host/runners.ts
++++ b/src/host/runners.ts
+@@ -7,6 +7,15 @@ import {runRunner, type RunnerOperation} from './runner-ssh.js';
+ export interface Runner {generation?:string;id:string;name:string;host:string;port:number;username:string;platform:'linux'|'macos'|'wsl'|'windows';workdir:string;credentialFile?:string;}
+ type RunnerView=Omit<Runner,'credentialFile'>&{hasPassword:boolean};
+ type DesktopDecision={id:string;revision:string;allowed:boolean;credential:string};
++type SetupMac=typeof import('@pi-coffee/desktop-provider').setupMac;
++type MacProgress={state:'ready'|'pending'|'deferred'|'not_started'|'unavailable';step?:'accessibility'|'screen'|'verify'};
++function publicMacProgress(value:unknown):MacProgress{
++ const v=value as Partial<MacProgress>|undefined;
++ const state=v?.state,step=v?.step;
++ if(state==='ready'||state==='deferred'||state==='not_started')return {state};
++ if(state==='pending')return {state,...(step==='accessibility'||step==='screen'||step==='verify'?{step}:{})};
++ return {state:'unavailable'};
++}
+ const desktopPlatform=(value:string)=>['windows','linux','macos'].includes(value);
+ const idPattern=/^[a-f0-9-]{36}$/;
+ const text=(value:unknown,max:number)=>typeof value==='string' && value.length<=max && !/[\x00-\x1f\x7f]/.test(value);
+@@ -77,19 +86,29 @@ export class RunnerManager {
+    return data;
+   }catch{return;}
+  }
++ // This receipt is display-only. It cannot mint or replace a desktop grant.
++ private macPath(row:Runner){return join(this.decisionRoot,'mac-setup-'+this.revision(row)+'.json');}
++ private async macProgress(row:Runner):Promise<MacProgress|undefined>{
++  try{return publicMacProgress(JSON.parse(await readFile(this.macPath(row),'utf8')));}
++  catch(e){return (e as NodeJS.ErrnoException).code==='ENOENT'?undefined:{state:'unavailable'};}
++ }
++ private macRequest?:AbortController;
++ private cancelMac(){this.macRequest?.abort();this.macRequest=undefined;}
+  private async webView(row:Runner,unique=true){
+   if(!unique||this.purpose!=='testing'||!desktopPlatform(row.platform))return view(row);
+   const decision=await this.decision(row);
+   // Rotate the edit tag even on revocation. A stale page must not be able to
+   // restore a grant by reusing the pre-approval form after the user opted out.
+   const desktopVersion=createHash('sha256').update(this.revision(row)+(decision?.id??'')).digest('hex');
+-  return {...view(row),desktopAllowed:decision?.allowed===true,desktopVersion};
++  const macSetup=row.platform==='macos'&&decision?.allowed?await this.macProgress(row):undefined;
++  return {...view(row),desktopAllowed:decision?.allowed===true,desktopVersion,...(macSetup?{macSetup}:{})};
+  }
+  private async decide(row:Runner,allowed:boolean){
+   try{
+    const decision:DesktopDecision={id:randomUUID(),revision:this.revision(row),allowed,
+     credential:allowed?await this.credentialStamp(row):''};
+    await this.atomic(this.permissionPath(row),JSON.stringify(decision));
++   this.cancelMac();
+   }catch{throw Error('未能保存桌面授权，请重新核对设置');}
+  }
+  // A new Host must never turn "continue" into consent for foreground input.
+@@ -193,10 +212,81 @@ export class RunnerManager {
+  }
+  // Only the authenticated /api/runners route calls this entrypoint. CLI,
+  // SSHME and registry requests cannot opt into it via their request body.
+- async handleWeb(input:Record<string,unknown>):Promise<unknown>{
++ async handleWeb(input:Record<string,unknown>,setup?:SetupMac):Promise<unknown>{
+   if(this.purpose!=='testing')throw Error('仅支持已配置的测试机');
++  if(input.action==='macSetup'){
++   if(!setup)throw Error('当前服务未启用 Mac 桌面设置。');
++   try{return await this.setupMac(input,setup);}
++   catch{throw Error('无法核对这台 Mac 的桌面授权，请重新打开设置。');}
++  }
+   return this.manage(input,true);
+  }
++ private async setupMac(input:Record<string,unknown>,setup:SetupMac){
++  const {id,desktopVersion,operation}=input;
++  if(Object.keys(input).some(k=>!['action','id','desktopVersion','operation'].includes(k))||
++     !['auto','start','status','defer'].includes(String(operation))||typeof operation!=='string')
++   throw Error('invalid_request');
++  const check=async()=>{
++   const rows=await this.rows(),row=rows[0];
++   if(rows.length!==1||row.platform!=='macos'||row.id!==id)throw Error('target_changed');
++   const state=await this.webView(row);
++   if(!('desktopVersion' in state)||!state.desktopAllowed||state.desktopVersion!==desktopVersion)
++    throw Error('grant_changed');
++   return {row,last:state.macSetup};
++  };
++  const start=await this.serial(async()=>{
++   const {row,last}=await check();
++   if(last&&(operation==='auto'||last.state==='ready'&&operation!=='status'))return {macSetup:last};
++   if(operation==='defer'){
++    this.cancelMac();
++    const macSetup:MacProgress={state:'deferred'};
++    await this.atomic(this.macPath(row),JSON.stringify(macSetup));
++    return {macSetup};
++   }
++   if(this.macRequest)return {macSetup:last??{state:'pending'}};
++   // Reserve the first attempt before any I/O. A reload, second tab or lost
++   // response never opens a second assistant without a new user action.
++   if(!last)await this.atomic(this.macPath(row),JSON.stringify({state:'pending'}));
++   const controller=this.macRequest=new AbortController();
++   return {controller,target:this.target(row)};
++  });
++  if(!start.controller)return {macSetup:start.macSetup};
++  const {controller,target}=start;
++  const signal=AbortSignal.any([controller.signal,AbortSignal.timeout(110000)]);
++  const current=async()=>!signal.aborted&&this.macRequest===controller&&await target.valid()&&
++    await this.serial(check).then(()=>true,()=>false)&&!signal.aborted&&this.macRequest===controller;
++  try{
++   let macSetup:MacProgress;
++   try{
++    if(!await current())throw Error('grant_changed');
++    if(operation!=='status'&&this.decisionRoot===this.root){
++     // The existing Runner handshake records a first host key and rejects a
++     // changed one. The provider itself always uses strict verification.
++     const probe=await target.runner.run({kind:'test',signal});
++     if(probe.code!==0||!probe.stdout.split(/\r?\n/).includes('coffee-runner-ready')||!await current())
++      throw Error('connection_unavailable');
++    }
++    macSetup=publicMacProgress(await setup({
++     action:operation==='status'?'status':'start',current,signal,assets:process.env.COFFEE_DESKTOP_ASSETS,
++     withConnection:async open=>{
++      if(!await current())throw Error('grant_changed');
++      // Release the Runner queue before awaiting the provider or current().
++      const c=await target.withConnection(({host,port,username,platform},knownHosts,password)=>
++       ({endpoint:{host,port,username,platform},knownHosts,password}));
++      if(!await current())throw Error('grant_changed');
++      return open(c.endpoint,c.knownHosts,c.password);
++     }
++    }));
++    if(signal.aborted)macSetup={state:'unavailable'};
++   }catch{macSetup={state:'unavailable'};}
++   return await this.serial(async()=>{
++    const {row}=await check();
++    if(this.macRequest!==controller)throw Error('grant_changed');
++    await this.atomic(this.macPath(row),JSON.stringify(macSetup));
++    return {macSetup};
++   });
++  }finally{if(this.macRequest===controller)this.cancelMac();}
++ }
+  private async manage(input:Record<string,unknown>,web:boolean):Promise<unknown>{
+   if(this.decisionRoot!==this.root&&!['list','desktop'].includes(String(input.action)))
+    throw Error('共享的连接清单只允许读取设备及管理本实例的桌面授权');
+@@ -260,7 +350,7 @@ export class RunnerManager {
+    }
+    if(input.action==='delete'){
+     const row=rows.find(r=>r.id===input.id);if(!row)throw new Error('Unknown runner');
+-    await this.persist(rows.filter(r=>r.id!==row.id));this.changes++;
++    await this.persist(rows.filter(r=>r.id!==row.id));this.changes++;this.cancelMac();
+     if(this.purpose==='testing')await rm(this.permissionPath(row),{force:true});
+     if(this.purpose==='sshme'){this.prepared=undefined;}
+     if(row.credentialFile)await rm(row.credentialFile,{force:true});return {ok:true};
+@@ -288,7 +378,7 @@ export class RunnerManager {
+     if(replacement)await this.atomic(replacement,String(r.password));
+     if(asked&&changed)await this.decide(row,input.desktopAllowed===true);
+     await this.persist([...rows.filter(item=>item.id!==id),row]);
+-    if(changed)this.changes++;
++    if(changed){this.changes++;this.cancelMac();}
+    }catch(error){
+     if(replacement)await rm(replacement,{force:true});
+     if(asked&&changed)await rm(this.permissionPath(row),{force:true});
+diff --git a/src/host/server.ts b/src/host/server.ts
+index 5d2afe248c53710f47fb5f94c08ca0360d50dbfd..b5092f464378770a39f61c0fcf6e49a946d43b97 100644
+--- a/src/host/server.ts
++++ b/src/host/server.ts
+@@ -726,7 +726,9 @@ export class HostServer {
+       try {
+         const personal=req.url==='/api/sshme';
+         const input=await readJson(req,personal?1024*1024:65536);
+-        const result=personal?await manager.forConversation(input.conversationId).handle(input):await manager.handleWeb(input);
++        const result=personal?await manager.forConversation(input.conversationId).handle(input):await manager.handleWeb(input,
++          input.action==='macSetup'&&this.options.desktopProvider?
++            async options=>(await import('@pi-coffee/desktop-provider')).setupMac(options):undefined);
+         if(!personal&&['desktop','delete','save'].includes(input.action))await this.coffee.revalidate(user??'');
+         json(res,200,!personal&&input.action==='list'?{...result as object,deviceDesktopReady:!!this.options.desktopProvider}:result);
+       }
+diff --git a/test/mac-setup-ui.test.ts b/test/mac-setup-ui.test.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..6e13bd002e4e54746d5808e32ef8ea4ee2439f02
+--- /dev/null
++++ b/test/mac-setup-ui.test.ts
+@@ -0,0 +1,98 @@
++// @vitest-environment jsdom
++import {it,expect,vi,afterEach} from 'vitest';
++import {readFileSync} from 'node:fs';
++import {initRunners} from '../public/runners.js';
++afterEach(()=>{document.getElementById('runners-close')?.click();vi.useRealTimers();vi.restoreAllMocks();vi.unstubAllGlobals()});
++const tick=()=>vi.isFakeTimers()?vi.advanceTimersByTimeAsync(0):new Promise(resolve=>setTimeout(resolve,0));
++const el=(id:string)=>document.getElementById(id) as HTMLInputElement;
++async function click(id:string){el(id).click();await tick()}
++function page(existing=false,granted=false,pending=0){
++ document.documentElement.innerHTML=readFileSync('public/index.html','utf8');
++ HTMLDialogElement.prototype.showModal=function(){this.setAttribute('open','')};
++ HTMLDialogElement.prototype.close=function(){this.removeAttribute('open');this.dispatchEvent(new Event('close'))};
++ let runner:any=existing?{id:'one',platform:'macos',name:'Studio',host:'work.invalid',username:'tester',port:22,workdir:'',desktopAllowed:granted,desktopVersion:granted?'active':'off'}:undefined;
++ const actions:string[]=[];
++ vi.stubGlobal('fetch',vi.fn(async(_url,init)=>{
++  const data=JSON.parse(init.body);
++  if(data.action==='save')runner={...data.runner,id:'one',desktopAllowed:data.desktopAllowed??runner?.desktopAllowed,desktopVersion:'active',macSetup:runner?.macSetup};
++  if(data.action==='desktop')runner={...runner,desktopAllowed:data.desktopAllowed,desktopVersion:'active'};
++  if(data.action==='macSetup'){
++   actions.push(data.operation);
++   expect(data).toEqual({action:'macSetup',id:'one',desktopVersion:'active',operation:data.operation});
++   runner.macSetup=data.operation==='defer'?{state:'deferred'}:data.operation==='status'&&pending--<=0?{state:'ready'}:
++      {state:'pending',step:data.operation==='auto'?'accessibility':'screen'};
++  }
++  return {ok:true,json:async()=>structuredClone({runner,runners:runner?[runner]:[],macSetup:runner?.macSetup})};
++ }));
++ initRunners({onOpen:vi.fn()});
++ return actions;
++}
++it('shows first-time steps after a new grant, suppresses reminders after defer and never starts on a list or unchanged save',async()=>{
++ const actions=page();
++ await click('runners-btn');
++ el('runner-platform').value='macos';el('runner-host').value='work.invalid';el('runner-name').value='Studio';el('runner-username').value='tester';
++ await click('runner-desktop');await click('runner-save');
++ expect(actions).toEqual(['auto']);
++ expect(el('mac-setup-state').textContent).toContain('辅助功能');
++ await click('mac-setup-later');await click('runners-close');await click('runners-btn');
++ expect(actions).toEqual(['auto','defer']);
++ await click('mac-setup-continue');
++ expect(el('mac-setup-state').textContent).toContain('屏幕');
++ await click('mac-setup-refresh');await click('runner-save');await click('runners-close');await click('runners-btn');
++ expect(el('mac-setup-state').textContent).toContain('已完成');
++ expect(actions).toEqual(['auto','defer','start','status']);
++});
++it('existing authorized Macs with no setup receipt start once on explicit save, never on opening the page',async()=>{
++ const actions=page(true,true);
++ await click('runners-btn');expect(actions).toEqual([]);
++ await click('runner-save');await click('runner-save');
++ expect(actions).toEqual(['auto']);
++});
++it('starts when an existing Mac is first granted access and hides setup on revocation',async()=>{
++ const actions=page(true);
++ await click('runners-btn');expect(actions).toEqual([]);
++ await click('runner-desktop');expect(actions).toEqual(['auto']);
++ await click('runner-desktop');
++ expect(el('mac-setup').hidden).toBe(true);
++ expect(actions).toEqual(['auto']);
++});
++it('follows Cua Driver progress every five seconds, pauses when hidden and stops once ready',async()=>{
++ vi.useFakeTimers();
++ const visibility=vi.spyOn(document,'visibilityState','get').mockReturnValue('visible');
++ const actions=page(true,false,1);
++ await click('runners-btn');await click('runner-desktop');
++ expect(el('mac-setup-state').textContent).toContain('Cua Driver');
++ await vi.advanceTimersByTimeAsync(4999);expect(actions).toEqual(['auto']);
++ await vi.advanceTimersByTimeAsync(1);expect(actions).toEqual(['auto','status']);
++ expect(el('mac-setup-state').textContent).toContain('屏幕');
++ visibility.mockReturnValue('hidden');document.dispatchEvent(new Event('visibilitychange'));
++ await vi.advanceTimersByTimeAsync(25000);expect(actions).toEqual(['auto','status']);
++ visibility.mockReturnValue('visible');document.dispatchEvent(new Event('visibilitychange'));
++ await vi.advanceTimersByTimeAsync(5000);expect(actions).toEqual(['auto','status','status']);
++ expect(el('mac-setup-state').textContent).toContain('已完成');
++ await vi.advanceTimersByTimeAsync(240000);expect(actions).toHaveLength(3);
++});
++it('caps pending checks and starts a fresh bounded watch only on an explicit action',async()=>{
++ vi.useFakeTimers();
++ vi.spyOn(document,'visibilityState','get').mockReturnValue('visible');
++ const actions=page(true,false,100);
++ await click('runners-btn');await click('runner-desktop');
++ await vi.advanceTimersByTimeAsync(300000);
++ expect(actions).toEqual(['auto',...Array(24).fill('status')]);
++ await click('mac-setup-refresh');
++ await vi.advanceTimersByTimeAsync(5000);
++ expect(actions).toHaveLength(27);
++ await click('mac-setup-later');await vi.advanceTimersByTimeAsync(20000);
++ expect(actions).toHaveLength(28);expect(actions.at(-1)).toBe('defer');
++ await click('mac-setup-continue');await vi.advanceTimersByTimeAsync(5000);
++ expect(actions.slice(-2)).toEqual(['start','status']);
++});
++it.each(['close','revoke','edit'])('stops status checks after %s, including a fresh list of pending settings',async operation=>{
++ vi.useFakeTimers();vi.spyOn(document,'visibilityState','get').mockReturnValue('visible');
++ const actions=page(true,false,5);
++ await click('runners-btn');await click('runner-desktop');
++ if(operation==='close'){await click('runners-close');await click('runners-btn')}
++ if(operation==='revoke')await click('runner-desktop');
++ if(operation==='edit'){el('runner-host').value='new.invalid';el('runner-host').dispatchEvent(new Event('input',{bubbles:true}))}
++ await vi.advanceTimersByTimeAsync(30000);expect(actions).toEqual(['auto']);
++});
+diff --git a/test/mac-setup.test.ts b/test/mac-setup.test.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..87c19fe388906de9a418cfc9dd5fa5379b6e7e62
+--- /dev/null
++++ b/test/mac-setup.test.ts
+@@ -0,0 +1,109 @@
++import {afterEach,expect,it,vi} from 'vitest';
++import {mkdtemp,rm} from 'node:fs/promises';
++import {tmpdir} from 'node:os';
++import {join} from 'node:path';
++import {RunnerManager} from '../src/host/runners.js';
++import {HostServer} from '../src/host/server.js';
++
++const setup=vi.hoisted(()=>vi.fn());
++vi.mock('@pi-coffee/desktop-provider',()=>({setupMac:setup}));
++const row={platform:'macos',name:'Mac',host:'example.invalid',username:'owner',port:22,password:'fixture-key',workdir:''};
++const cleanups:Array<()=>Promise<void>>=[];
++afterEach(async()=>{for(const cleanup of cleanups.splice(0).reverse())await cleanup();setup.mockReset()});
++async function fixture(platform='macos',allowed=true){
++ const root=await mkdtemp(join(tmpdir(),'mac-web-'));
++ cleanups.push(()=>rm(root,{force:true,recursive:true}));
++ const manager=new RunnerManager(root);
++ const probe=vi.spyOn(manager,'run').mockResolvedValue({code:0,stdout:'coffee-runner-ready\n',stderr:''});
++ const {runner}=await manager.handleWeb({action:'save',runner:{...row,platform},desktopAllowed:allowed}) as any;
++ const query=(operation:string)=>({action:'macSetup',id:runner.id,desktopVersion:runner.desktopVersion,operation});
++ const run=(op:string)=>manager.handleWeb(query(op),setup) as Promise<any>;
++ return {root,manager,runner,query,run,probe};
++}
++
++it('limits setup to an authenticated testing Web request with a live Mac grant',async()=>{
++ const {manager,root,query,runner}=await fixture();
++ const request=query('start');
++ await expect(manager.handle(request)).rejects.toThrow();
++ await expect(manager.handleWeb(request)).rejects.toThrow();
++ await expect(new RunnerManager(root,'sshme').handleWeb(request,setup)).rejects.toThrow();
++ await expect(manager.handleWeb({...request,host:'other.invalid'},setup)).rejects.toThrow();
++ await expect(manager.handleWeb({...request,id:'other'},setup)).rejects.toThrow();
++ await expect(manager.handleWeb({...request,desktopVersion:'stale'},setup)).rejects.toThrow();
++ for(const other of [await fixture('windows'),await fixture('linux'),await fixture('macos',false)])
++  await expect(other.run('start')).rejects.toThrow();
++ const factory={list:async()=>[],delete:async()=>false,create:async()=>{throw Error('no agent')}};
++ const provider={id:'desktop-runner',capabilities:[],open:vi.fn()};
++ const host=new HostServer({port:0,token:'test-token',factory,runners:manager,sshme:new RunnerManager(root,'sshme'),desktopProvider:provider as any});
++ await host.start();
++ cleanups.push(async()=>void await host.close());
++ const post=async(path:string,token='test-token')=>fetch('http://127.0.0.1:'+host.address().port+path,{
++  method:'POST',headers:{authorization:'Bearer '+token},body:JSON.stringify({...request,...(path==='/api/sshme'?{conversationId:'task'}:{})})});
++ expect((await post('/api/runners','wrong')).status).toBe(401);
++ expect((await post('/api/sshme')).ok).toBe(false);
++ expect(setup).not.toHaveBeenCalled();
++ setup.mockResolvedValueOnce({state:'pending',step:'screen',reason:'fixture-key',secret:runner.id});
++ const response=await post('/api/runners');
++ expect(response.status).toBe(200);
++ expect(await response.json()).toEqual({macSetup:{state:'pending',step:'screen'}});
++ expect(setup).toHaveBeenCalledTimes(1);
++ expect(provider.open).not.toHaveBeenCalled();
++});
++
++it('starts once, defers until continued, and restores completed state without network after a restart',async()=>{
++ const {run,manager,root,query}=await fixture();
++ setup.mockImplementationOnce(async({action,current,withConnection})=>{
++  expect(action).toBe('start');
++  expect(await current()).toBe(true);
++  const live=await withConnection(async(target:any,path:string,password:string)=>{
++   expect(target.host).toBe(row.host);
++   expect(path).toBe(join(root,'known_hosts'));
++   expect(password).toBe(row.password);
++   return current();
++  });
++  expect(live).toBe(true);
++  return {state:'pending',step:'accessibility'};
++ });
++ expect(await run('auto')).toEqual({macSetup:{state:'pending',step:'accessibility'}});
++ expect(await run('defer')).toEqual({macSetup:{state:'deferred'}});
++ expect(await run('auto')).toEqual({macSetup:{state:'deferred'}});
++ expect(setup).toHaveBeenCalledTimes(1);
++ setup.mockResolvedValueOnce({state:'pending',step:'verify'}).mockResolvedValueOnce({state:'ready'});
++ await run('start');await run('status');
++ const restarted=new RunnerManager(root);
++ expect(await restarted.handleWeb(query('auto'),setup)).toEqual({macSetup:{state:'ready'}});
++ expect((await manager.handleWeb({action:'list'}) as any).runners[0].macSetup).toEqual({state:'ready'});
++ expect(setup.mock.calls.map(([a])=>a.action)).toEqual(['start','start','status']);
++});
++
++it('checks the bound SSH target using the Runner test before installation and never enrolls on a status read',async()=>{
++ const {probe,run,runner}=await fixture();
++ probe.mockResolvedValueOnce({code:255,stdout:'',stderr:'private-key'});
++ expect(await run('auto')).toEqual({macSetup:{state:'unavailable'}});
++ expect(setup).not.toHaveBeenCalled();
++ expect(probe).toHaveBeenCalledWith(runner.id,expect.objectContaining({kind:'test',signal:expect.anything()}),expect.any(String));
++ setup.mockResolvedValue({state:'not_started'});
++ await run('status');
++ expect(probe).toHaveBeenCalledTimes(1);
++ expect(setup.mock.calls[0][0].action).toBe('status');
++ await run('start');
++ expect(probe).toHaveBeenCalledTimes(2);
++ expect(setup.mock.calls[1][0].action).toBe('start');
++});
++
++it('does not hold the runner queue during setup, ignores a stale completion after revocation and masks exceptions',async()=>{
++ const {run,manager,runner}=await fixture();
++ setup.mockRejectedValueOnce(Error('secret'));
++ expect(await run('auto')).toEqual({macSetup:{state:'unavailable'}});
++ let complete!:(r:any)=>void;
++ setup.mockImplementationOnce(()=>new Promise(resolve=>{complete=resolve}));
++ const pending=run('start');
++ await vi.waitFor(()=>expect(complete).toBeTypeOf('function'));
++ const grant=setup.mock.calls.at(-1)![0];
++ await manager.handleWeb({action:'desktop',id:runner.id,desktopVersion:runner.desktopVersion,desktopAllowed:false});
++ expect(await grant.current()).toBe(false);
++ await expect(grant.withConnection(()=>{throw Error('leaked')})).rejects.not.toThrow('leaked');
++ complete({state:'ready'});
++ await expect(pending).rejects.toThrow();
++ expect((await manager.handleWeb({action:'list'}) as any).runners[0].macSetup).toBeUndefined();
++});

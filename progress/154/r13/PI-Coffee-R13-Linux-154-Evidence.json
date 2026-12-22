@@ -1,0 +1,1905 @@
+{
+  "target": 154,
+  "os": "Debian 13 amd64",
+  "source": "Isolated driver diagnostics; not a production Web session",
+  "driver": "Cua Driver 0.84.1",
+  "driverArchiveSha256": "59ce8d6038857b7302a50a76ad61465b016dfe82d57122f0a139bbbe6b01f216",
+  "toolCount": 63,
+  "normalLoginUntouched": true,
+  "attempts": [
+    {
+      "name": "xfce2",
+      "actions": [
+        {
+          "id": 0,
+          "kind": "coffee_desktop.inspect",
+          "windowCounts": [
+            {
+              "ok": true,
+              "ms": 5,
+              "windows": 1
+            },
+            {
+              "ok": true,
+              "ms": 3,
+              "windows": 1
+            }
+          ]
+        },
+        {
+          "id": 1,
+          "kind": "coffee_desktop.inspect",
+          "ok": true,
+          "ms": 72,
+          "element_count": 2,
+          "truncated": false,
+          "permission": "view"
+        },
+        {
+          "id": 2,
+          "kind": "coffee_desktop.inspect",
+          "ok": true,
+          "ms": 58,
+          "element_count": 2,
+          "truncated": false,
+          "permission": "view"
+        },
+        {
+          "id": 3,
+          "kind": "coffee_desktop.inspect",
+          "ok": true,
+          "ms": 54,
+          "element_count": 2,
+          "truncated": false,
+          "permission": "control"
+        },
+        {
+          "id": 4,
+          "kind": "coffee_desktop.run",
+          "tool": "set_value",
+          "ok": true,
+          "ms": 54,
+          "effect": "confirmed",
+          "route": "accessibility",
+          "mode": "background"
+        },
+        {
+          "id": 5,
+          "kind": "coffee_desktop.inspect",
+          "ok": true,
+          "ms": 62,
+          "element_count": 2,
+          "truncated": false,
+          "permission": "control"
+        },
+        {
+          "id": 6,
+          "kind": "coffee_desktop.run",
+          "tool": "click",
+          "ok": true,
+          "ms": 68,
+          "effect": "unverifiable",
+          "route": "accessibility",
+          "mode": "background"
+        },
+        {
+          "id": 7,
+          "kind": "coffee_desktop.inspect",
+          "ok": true,
+          "ms": 150,
+          "image": {
+            "dim": [
+              456,
+              305
+            ],
+            "type": "image/png",
+            "bytes": 15546,
+            "sha256": "4fed6a57ee276f63c03184354dd00fa7f2199899b5913deb73fe6a5e7fa25c25"
+          },
+          "zoom": {
+            "ok": true,
+            "ms": 85,
+            "image": {
+              "dim": [
+                259,
+                109
+              ],
+              "type": "image/jpeg",
+              "bytes": 4763,
+              "sha256": "f56d5b2dd27534ee6444f8bc5808833cb3c086f6fe4f362a017aa0b0b14ebe71"
+            }
+          },
+          "element_count": 2,
+          "truncated": false,
+          "screenshot_frame_valid": true,
+          "permission": "control",
+          "requestedRegionSize": [
+            185,
+            78
+          ]
+        },
+        {
+          "id": 8,
+          "kind": "coffee_desktop.inspect",
+          "ok": true,
+          "ms": 62,
+          "element_count": 2,
+          "truncated": false,
+          "permission": "view"
+        },
+        {
+          "id": 9,
+          "kind": "coffee_desktop.inspect",
+          "ok": true,
+          "ms": 163,
+          "image": {
+            "dim": [
+              456,
+              305
+            ],
+            "type": "image/png",
+            "bytes": 15546,
+            "sha256": "4fed6a57ee276f63c03184354dd00fa7f2199899b5913deb73fe6a5e7fa25c25"
+          },
+          "element_count": 2,
+          "truncated": false,
+          "screenshot_frame_valid": true,
+          "permission": "control"
+        },
+        {
+          "id": 10,
+          "kind": "coffee_desktop.run",
+          "tool": "click",
+          "ok": true,
+          "ms": 360,
+          "effect": "unverifiable",
+          "route": "global_input",
+          "mode": "foreground"
+        },
+        {
+          "id": 11,
+          "kind": "coffee_desktop.inspect",
+          "ok": true,
+          "ms": 159,
+          "image": {
+            "dim": [
+              456,
+              305
+            ],
+            "type": "image/png",
+            "bytes": 15741,
+            "sha256": "df42db7637acfdd2b3a06e839630a65cce6c8b337a97fdfb17b3e6af72155b01"
+          },
+          "zoom": {
+            "ok": true,
+            "ms": 70,
+            "image": {
+              "dim": [
+                208,
+                103
+              ],
+              "type": "image/jpeg",
+              "bytes": 2796,
+              "sha256": "aae80086b1a6418ca0a01bf8491cfc8f8f823749d5dfb65e3ffe02409d1bccca"
+            }
+          },
+          "element_count": 2,
+          "truncated": false,
+          "screenshot_frame_valid": true,
+          "permission": "control",
+          "requestedRegionSize": [
+            155,
+            74
+          ]
+        },
+        {
+          "id": 12,
+          "kind": "fixture",
+          "app": "Mousepad"
+        },
+        {
+          "id": 13,
+          "kind": "coffee_desktop.inspect",
+          "windowCounts": [
+            {
+              "ok": true,
+              "ms": 4,
+              "windows": 1
+            }
+          ]
+        },
+        {
+          "id": 14,
+          "kind": "coffee_desktop.inspect",
+          "ok": true,
+          "ms": 239,
+          "element_count": 25,
+          "truncated": false,
+          "permission": "view"
+        },
+        {
+          "id": 15,
+          "kind": "fixture",
+          "app": "Kate"
+        },
+        {
+          "id": 16,
+          "kind": "coffee_desktop.inspect",
+          "windowCounts": []
+        },
+        {
+          "id": 17,
+          "kind": "status",
+          "liveAtRead": {
+            "Delta": true,
+            "Echo": true,
+            "Mousepad": true,
+            "Kate": false
+          }
+        },
+        {
+          "id": 18,
+          "kind": "coffee_desktop.inspect",
+          "ok": true,
+          "ms": 237,
+          "element_count": 25,
+          "truncated": false,
+          "permission": "control"
+        },
+        {
+          "id": 19,
+          "kind": "coffee_desktop.run",
+          "tool": "set_value",
+          "ok": true,
+          "ms": 44,
+          "effect": "confirmed",
+          "route": "accessibility",
+          "mode": "background"
+        },
+        {
+          "id": 20,
+          "kind": "coffee_desktop.inspect",
+          "ok": true,
+          "ms": 231,
+          "element_count": 25,
+          "truncated": false,
+          "permission": "control"
+        },
+        {
+          "id": 21,
+          "kind": "coffee_desktop.run",
+          "tool": "click",
+          "ok": true,
+          "ms": 249,
+          "effect": "unverifiable",
+          "route": "accessibility",
+          "mode": "background"
+        },
+        {
+          "id": 22,
+          "kind": "coffee_desktop.inspect",
+          "ok": true,
+          "ms": 229,
+          "element_count": 25,
+          "truncated": false,
+          "permission": "control"
+        },
+        {
+          "id": 23,
+          "kind": "coffee_desktop.run",
+          "tool": "press_key",
+          "ok": false,
+          "ms": 29,
+          "code": "background_unavailable",
+          "effect": "refused"
+        },
+        {
+          "id": 24,
+          "kind": "coffee_desktop.inspect",
+          "ok": true,
+          "ms": 247,
+          "element_count": 25,
+          "truncated": false,
+          "permission": "control"
+        },
+        {
+          "id": 25,
+          "kind": "status",
+          "liveAtRead": {
+            "Delta": true,
+            "Echo": true,
+            "Mousepad": true,
+            "Kate": false
+          }
+        },
+        {
+          "id": 26,
+          "kind": "coffee_desktop.run",
+          "tool": "click",
+          "ok": true,
+          "ms": 300,
+          "effect": "unverifiable",
+          "route": "accessibility",
+          "mode": "background"
+        },
+        {
+          "id": 27,
+          "kind": "coffee_desktop.inspect",
+          "ok": true,
+          "ms": 303,
+          "element_count": 40,
+          "truncated": false,
+          "permission": "control"
+        },
+        {
+          "id": 28,
+          "kind": "coffee_desktop.run",
+          "tool": "click",
+          "ok": true,
+          "ms": 239,
+          "effect": "unverifiable",
+          "route": "accessibility",
+          "mode": "background"
+        },
+        {
+          "id": 29,
+          "kind": "status",
+          "liveAtRead": {
+            "Delta": true,
+            "Echo": true,
+            "Mousepad": false,
+            "Kate": false
+          }
+        },
+        {
+          "id": 30,
+          "kind": "fixture",
+          "app": "Mousepad"
+        },
+        {
+          "id": 31,
+          "kind": "coffee_desktop.inspect",
+          "windowCounts": [
+            {
+              "ok": true,
+              "ms": 4,
+              "windows": 1
+            }
+          ]
+        },
+        {
+          "id": 32,
+          "kind": "coffee_desktop.inspect",
+          "ok": true,
+          "ms": 233,
+          "element_count": 25,
+          "truncated": false,
+          "permission": "view"
+        },
+        {
+          "id": 33,
+          "kind": "fixture",
+          "app": "Thunar"
+        },
+        {
+          "id": 34,
+          "kind": "coffee_desktop.inspect",
+          "windowCounts": []
+        },
+        {
+          "id": 35,
+          "kind": "coffee_desktop.inspect",
+          "ok": true,
+          "ms": 206,
+          "element_count": 25,
+          "truncated": false,
+          "permission": "control"
+        },
+        {
+          "id": 36,
+          "kind": "coffee_desktop.run",
+          "tool": "click",
+          "ok": true,
+          "ms": 299,
+          "effect": "unverifiable",
+          "route": "accessibility",
+          "mode": "background"
+        },
+        {
+          "id": 37,
+          "kind": "coffee_desktop.inspect",
+          "ok": true,
+          "ms": 278,
+          "element_count": 40,
+          "truncated": false,
+          "permission": "control"
+        },
+        {
+          "id": 38,
+          "kind": "coffee_desktop.run",
+          "tool": "click",
+          "ok": true,
+          "ms": 234,
+          "effect": "unverifiable",
+          "route": "accessibility",
+          "mode": "background"
+        },
+        {
+          "id": 39,
+          "kind": "status",
+          "liveAtRead": {
+            "Delta": true,
+            "Echo": true,
+            "Mousepad": false,
+            "Kate": false,
+            "Thunar": false
+          }
+        }
+      ],
+      "gtkAppEvents": [
+        {
+          "active": true
+        },
+        {
+          "active": false
+        },
+        {
+          "change": "04c44609a5d66e46e4c07a3423f04e5cdf79b6961a31b123a54992d386f25df2"
+        },
+        {
+          "commit": 1,
+          "sha256": "04c44609a5d66e46e4c07a3423f04e5cdf79b6961a31b123a54992d386f25df2"
+        },
+        {
+          "active": true
+        },
+        {
+          "pointer": "press",
+          "hit": true,
+          "round": 0
+        },
+        {
+          "pointer": "release",
+          "hit": true,
+          "round": 1
+        },
+        {
+          "active": false
+        }
+      ],
+      "files": [
+        {
+          "name": "LabNote.txt",
+          "bytes": 31,
+          "sha256": "cc6d9f2569b6c390a788ae918c08a5a8b56adee9c71bfed9ae39b9e6d96e907a"
+        },
+        {
+          "name": "receipt-Delta-1.txt",
+          "bytes": 15,
+          "sha256": "04c44609a5d66e46e4c07a3423f04e5cdf79b6961a31b123a54992d386f25df2"
+        }
+      ]
+    },
+    {
+      "name": "xfce3",
+      "actions": [
+        {
+          "id": 0,
+          "kind": "coffee_desktop.inspect",
+          "windowCounts": [
+            {
+              "ok": true,
+              "ms": 8,
+              "windows": 1
+            }
+          ]
+        },
+        {
+          "id": 1,
+          "kind": "coffee_desktop.inspect",
+          "ok": true,
+          "ms": 792,
+          "element_count": 139,
+          "truncated": false,
+          "permission": "view"
+        },
+        {
+          "id": 2,
+          "kind": "coffee_desktop.inspect",
+          "ok": true,
+          "ms": 1022,
+          "image": {
+            "dim": [
+              640,
+              480
+            ],
+            "type": "image/png",
+            "bytes": 52355,
+            "sha256": "ce2226e5c4238a6c496885da4b693d71d809f7dff79d2acffb4df6755aaf31f8"
+          },
+          "element_count": 139,
+          "truncated": false,
+          "screenshot_frame_valid": true,
+          "permission": "control"
+        },
+        {
+          "id": 3,
+          "kind": "coffee_desktop.run",
+          "tool": "click",
+          "ok": true,
+          "ms": 57,
+          "effect": "unverifiable",
+          "route": "global_input",
+          "mode": "foreground"
+        },
+        {
+          "id": 4,
+          "kind": "coffee_desktop.inspect",
+          "ok": true,
+          "ms": 939,
+          "image": {
+            "dim": [
+              640,
+              480
+            ],
+            "type": "image/png",
+            "bytes": 50048,
+            "sha256": "feddd3e7b23ee9b7cb0b7da5fd022558d6fe7239a54065ec1456900fbe89a6c1"
+          },
+          "zoom": {
+            "ok": true,
+            "ms": 88,
+            "image": {
+              "dim": [
+                136,
+                142
+              ],
+              "type": "image/jpeg",
+              "bytes": 3781,
+              "sha256": "44c7e84fe4ee16c79d36cc929a0e42cf3f1b8c492da9d6d38686211d39fd1439"
+            }
+          },
+          "element_count": 139,
+          "truncated": false,
+          "screenshot_frame_valid": true,
+          "permission": "control",
+          "requestedRegionSize": [
+            97,
+            101
+          ]
+        },
+        {
+          "id": 5,
+          "kind": "coffee_desktop.run",
+          "tool": "click",
+          "ok": true,
+          "ms": 868,
+          "effect": "unverifiable",
+          "route": "accessibility",
+          "mode": "background"
+        },
+        {
+          "id": 6,
+          "kind": "coffee_desktop.inspect",
+          "ok": true,
+          "ms": 1048,
+          "image": {
+            "dim": [
+              640,
+              480
+            ],
+            "type": "image/png",
+            "bytes": 57658,
+            "sha256": "e23e4090511fd2ee75c1bae97949f4e641b0c794113bec834979d355fd739c48"
+          },
+          "element_count": 155,
+          "truncated": false,
+          "screenshot_frame_valid": true,
+          "permission": "control"
+        },
+        {
+          "id": 7,
+          "kind": "coffee_desktop.run",
+          "tool": "click",
+          "ok": false,
+          "ms": 20,
+          "code": "background_unavailable",
+          "effect": "refused"
+        },
+        {
+          "id": 8,
+          "kind": "coffee_desktop.inspect",
+          "ok": true,
+          "ms": 974,
+          "element_count": 155,
+          "truncated": false,
+          "permission": "control"
+        },
+        {
+          "id": 9,
+          "kind": "coffee_desktop.run",
+          "tool": "hotkey",
+          "ok": false,
+          "ms": 44,
+          "code": "background_unavailable",
+          "effect": "refused"
+        },
+        {
+          "id": 10,
+          "kind": "coffee_desktop.inspect",
+          "windowCounts": [
+            {
+              "ok": true,
+              "ms": 3,
+              "windows": 1
+            }
+          ]
+        }
+      ],
+      "files": []
+    },
+    {
+      "name": "plasma1",
+      "actions": [
+        {
+          "id": 0,
+          "kind": "coffee_desktop.inspect",
+          "windowCounts": [
+            {
+              "ok": true,
+              "ms": 11,
+              "windows": 1
+            }
+          ]
+        },
+        {
+          "id": 1,
+          "kind": "fixture",
+          "app": "Kate"
+        },
+        {
+          "id": 2,
+          "kind": "coffee_desktop.inspect",
+          "windowCounts": [
+            {
+              "ok": true,
+              "ms": 5,
+              "windows": 1
+            }
+          ]
+        },
+        {
+          "id": 3,
+          "kind": "coffee_desktop.inspect",
+          "ok": true,
+          "ms": 4261,
+          "image": {
+            "dim": [
+              820,
+              566
+            ],
+            "type": "image/png",
+            "bytes": 48252,
+            "sha256": "7a2ce07f572bf5094ecda2f284465db7cdd6b1018f4190cad9caaa5684023530"
+          },
+          "element_count": 62,
+          "truncated": false,
+          "screenshot_frame_valid": true,
+          "permission": "view"
+        },
+        {
+          "id": 4,
+          "kind": "coffee_desktop.inspect",
+          "ok": true,
+          "ms": 73,
+          "element_count": 2,
+          "truncated": false,
+          "permission": "control"
+        },
+        {
+          "id": 5,
+          "kind": "coffee_desktop.run",
+          "tool": "set_value",
+          "ok": true,
+          "ms": 45,
+          "effect": "confirmed",
+          "route": "accessibility",
+          "mode": "background"
+        },
+        {
+          "id": 6,
+          "kind": "coffee_desktop.inspect",
+          "ok": true,
+          "ms": 152,
+          "image": {
+            "dim": [
+              456,
+              305
+            ],
+            "type": "image/png",
+            "bytes": 15976,
+            "sha256": "c3f59a6fac71dd3125928ab9bdeecd6cfb5f896735c6faf8179379fc969dcf41"
+          },
+          "element_count": 2,
+          "truncated": false,
+          "screenshot_frame_valid": true,
+          "permission": "control"
+        },
+        {
+          "id": 7,
+          "kind": "coffee_desktop.run",
+          "tool": "click",
+          "ok": true,
+          "ms": 375,
+          "effect": "unverifiable",
+          "route": "global_input",
+          "mode": "foreground"
+        },
+        {
+          "id": 8,
+          "kind": "coffee_desktop.inspect",
+          "ok": true,
+          "ms": 174,
+          "image": {
+            "dim": [
+              456,
+              305
+            ],
+            "type": "image/png",
+            "bytes": 16149,
+            "sha256": "a52a3d7be6f22bf6464e7c5a065aef1bba252e8a315686b9c9658c2bdf0511c3"
+          },
+          "zoom": {
+            "ok": true,
+            "ms": 66,
+            "image": {
+              "dim": [
+                193,
+                102
+              ],
+              "type": "image/jpeg",
+              "bytes": 3146,
+              "sha256": "0f29e4d3933604efd3fc957535691571053eab03c4eeb39d30a6b42162074450"
+            }
+          },
+          "element_count": 2,
+          "truncated": false,
+          "screenshot_frame_valid": true,
+          "permission": "control",
+          "requestedRegionSize": [
+            142,
+            73
+          ]
+        },
+        {
+          "id": 9,
+          "kind": "coffee_desktop.inspect",
+          "ok": true,
+          "ms": 4158,
+          "element_count": 62,
+          "truncated": false,
+          "permission": "control"
+        },
+        {
+          "id": 10,
+          "kind": "coffee_desktop.run",
+          "tool": "set_value",
+          "ok": true,
+          "ms": 68,
+          "effect": "confirmed",
+          "route": "accessibility",
+          "mode": "background"
+        },
+        {
+          "id": 11,
+          "kind": "coffee_desktop.inspect",
+          "ok": true,
+          "ms": 4129,
+          "element_count": 65,
+          "truncated": false,
+          "permission": "control"
+        },
+        {
+          "id": 12,
+          "kind": "coffee_desktop.run",
+          "tool": "click",
+          "ok": true,
+          "ms": 82,
+          "effect": "unverifiable",
+          "route": "accessibility",
+          "mode": "background"
+        },
+        {
+          "id": 13,
+          "kind": "coffee_desktop.inspect",
+          "ok": true,
+          "ms": 4413,
+          "element_count": 65,
+          "truncated": false,
+          "permission": "control"
+        },
+        {
+          "id": 14,
+          "kind": "coffee_desktop.run",
+          "tool": "hotkey",
+          "ok": true,
+          "ms": 220,
+          "effect": "unverifiable",
+          "route": "global_input",
+          "mode": "foreground"
+        },
+        {
+          "id": 15,
+          "kind": "status",
+          "liveAtRead": {
+            "Delta": true,
+            "Kate": true
+          }
+        },
+        {
+          "id": 16,
+          "kind": "coffee_desktop.inspect",
+          "windowCounts": [
+            {
+              "ok": true,
+              "ms": 4,
+              "windows": 1
+            }
+          ]
+        }
+      ],
+      "gtkAppEvents": [
+        {
+          "active": true
+        },
+        {
+          "active": false
+        },
+        {
+          "change": "c746fbf0856ba32f77b46452f631079cb0b161c9cddcb11e4e7267a3b2ba38bd"
+        },
+        {
+          "active": true
+        },
+        {
+          "pointer": "press",
+          "hit": true,
+          "round": 0
+        },
+        {
+          "pointer": "release",
+          "hit": true,
+          "round": 1
+        },
+        {
+          "active": false
+        }
+      ],
+      "files": [
+        {
+          "name": "QtNote.txt",
+          "bytes": 26,
+          "sha256": "58a2beaee3c2c25295fb3f73178f6092bd7b6c05fd0961ed952bb54b4e6c9965"
+        }
+      ]
+    },
+    {
+      "name": "gnomex1",
+      "actions": [
+        {
+          "id": 0,
+          "kind": "coffee_desktop.inspect",
+          "windowCounts": [
+            {
+              "ok": true,
+              "ms": 10,
+              "windows": 1
+            }
+          ]
+        },
+        {
+          "id": 1,
+          "kind": "coffee_desktop.inspect",
+          "ok": true,
+          "ms": 54,
+          "element_count": 2,
+          "truncated": false,
+          "permission": "control"
+        },
+        {
+          "id": 2,
+          "kind": "coffee_desktop.run",
+          "tool": "set_value",
+          "ok": true,
+          "ms": 40,
+          "effect": "confirmed",
+          "route": "accessibility",
+          "mode": "background"
+        },
+        {
+          "id": 3,
+          "kind": "coffee_desktop.inspect",
+          "ok": true,
+          "ms": 73,
+          "image": {
+            "dim": [
+              456,
+              305
+            ],
+            "type": "image/png",
+            "bytes": 14833,
+            "sha256": "da4e7a9da4ed9d2091c6d419a989df7a11038d30321297614902ce73a4fc5ba4"
+          },
+          "element_count": 2,
+          "truncated": false,
+          "screenshot_frame_valid": true,
+          "permission": "control"
+        },
+        {
+          "id": 4,
+          "kind": "coffee_desktop.inspect",
+          "ok": true,
+          "ms": 84,
+          "image": {
+            "dim": [
+              456,
+              305
+            ],
+            "type": "image/png",
+            "bytes": 14833,
+            "sha256": "da4e7a9da4ed9d2091c6d419a989df7a11038d30321297614902ce73a4fc5ba4"
+          },
+          "element_count": 2,
+          "truncated": false,
+          "screenshot_frame_valid": true,
+          "permission": "control"
+        },
+        {
+          "id": 5,
+          "kind": "coffee_desktop.run",
+          "tool": "click",
+          "ok": true,
+          "ms": 378,
+          "effect": "unverifiable",
+          "route": "global_input",
+          "mode": "foreground"
+        },
+        {
+          "id": 6,
+          "kind": "coffee_desktop.inspect",
+          "ok": true,
+          "ms": 81,
+          "image": {
+            "dim": [
+              456,
+              305
+            ],
+            "type": "image/png",
+            "bytes": 14833,
+            "sha256": "da4e7a9da4ed9d2091c6d419a989df7a11038d30321297614902ce73a4fc5ba4"
+          },
+          "zoom": {
+            "ok": true,
+            "ms": 9,
+            "image": {
+              "dim": [
+                202,
+                98
+              ],
+              "type": "image/jpeg",
+              "bytes": 3237,
+              "sha256": "5ba11fec338c07161a0a54f15aa3573aa2b9806eacbf6a24c53ea70115f7e3d2"
+            }
+          },
+          "element_count": 2,
+          "truncated": false,
+          "screenshot_frame_valid": true,
+          "permission": "control",
+          "requestedRegionSize": [
+            150,
+            70
+          ]
+        }
+      ],
+      "gtkAppEvents": [
+        {
+          "change": "292ce6835cce2a3b368e5eccf6939bae6f2803124517350c76021c5b8540af12"
+        }
+      ],
+      "files": []
+    },
+    {
+      "name": "gnomew1",
+      "actions": [
+        {
+          "id": 0,
+          "kind": "coffee_desktop.inspect",
+          "windowCounts": [
+            {
+              "ok": true,
+              "ms": 33,
+              "windows": 1
+            }
+          ]
+        },
+        {
+          "id": 1,
+          "kind": "coffee_desktop.inspect",
+          "ok": true,
+          "ms": 71,
+          "element_count": 3,
+          "truncated": false,
+          "permission": "view"
+        },
+        {
+          "id": 2,
+          "kind": "coffee_desktop.inspect",
+          "ok": true,
+          "ms": 87,
+          "element_count": 3,
+          "truncated": false,
+          "permission": "control"
+        },
+        {
+          "id": 3,
+          "kind": "coffee_desktop.run",
+          "tool": "set_value",
+          "ok": true,
+          "ms": 85,
+          "effect": "confirmed",
+          "route": "accessibility",
+          "mode": "background"
+        },
+        {
+          "id": 4,
+          "kind": "coffee_desktop.inspect",
+          "ok": true,
+          "ms": 82,
+          "element_count": 3,
+          "truncated": false,
+          "permission": "control"
+        },
+        {
+          "id": 5,
+          "kind": "coffee_desktop.run",
+          "tool": "click",
+          "ok": true,
+          "ms": 129,
+          "effect": "unverifiable",
+          "route": "accessibility",
+          "mode": "background"
+        },
+        {
+          "id": 6,
+          "kind": "coffee_desktop.inspect",
+          "ok": true,
+          "ms": 89,
+          "element_count": 3,
+          "truncated": false,
+          "permission": "view"
+        },
+        {
+          "id": 7,
+          "kind": "coffee_desktop.inspect",
+          "ok": true,
+          "ms": 77,
+          "element_count": 3,
+          "truncated": false,
+          "screenshot_frame_valid": false,
+          "screenshotError": "surface_identity_unproven",
+          "permission": "view"
+        },
+        {
+          "id": 8,
+          "kind": "coffee_desktop.inspect",
+          "ok": true,
+          "ms": 76,
+          "element_count": 3,
+          "truncated": false,
+          "permission": "control"
+        },
+        {
+          "id": 9,
+          "kind": "coffee_desktop.run",
+          "tool": "click",
+          "ok": true,
+          "ms": 160,
+          "effect": "unverifiable",
+          "route": "accessibility",
+          "mode": "background"
+        },
+        {
+          "id": 10,
+          "kind": "status",
+          "liveAtRead": {
+            "Delta": false
+          }
+        }
+      ],
+      "gtkAppEvents": [
+        {
+          "change": "3c5c62b7324c138c14b3507071347a483f60b7760fb40f43df2f468b0bda6f33"
+        },
+        {
+          "commit": 1,
+          "sha256": "3c5c62b7324c138c14b3507071347a483f60b7760fb40f43df2f468b0bda6f33"
+        },
+        {
+          "done": true
+        }
+      ],
+      "files": [
+        {
+          "name": "receipt-Delta-1.txt",
+          "bytes": 18,
+          "sha256": "3c5c62b7324c138c14b3507071347a483f60b7760fb40f43df2f468b0bda6f33"
+        }
+      ]
+    },
+    {
+      "name": "kwinw1",
+      "actions": [
+        {
+          "id": 0,
+          "kind": "coffee_desktop.inspect",
+          "windowCounts": [
+            {
+              "ok": true,
+              "ms": 52,
+              "windows": 1
+            }
+          ]
+        },
+        {
+          "id": 1,
+          "kind": "coffee_desktop.inspect",
+          "ok": true,
+          "ms": 93,
+          "element_count": 2,
+          "truncated": false,
+          "screenshot_frame_valid": false,
+          "screenshotError": "surface_identity_unproven",
+          "permission": "view"
+        },
+        {
+          "id": 2,
+          "kind": "coffee_desktop.inspect",
+          "ok": true,
+          "ms": 97,
+          "element_count": 2,
+          "truncated": false,
+          "permission": "control"
+        },
+        {
+          "id": 3,
+          "kind": "coffee_desktop.run",
+          "tool": "set_value",
+          "ok": true,
+          "ms": 114,
+          "effect": "confirmed",
+          "route": "accessibility",
+          "mode": "background"
+        },
+        {
+          "id": 4,
+          "kind": "coffee_desktop.inspect",
+          "ok": true,
+          "ms": 59,
+          "element_count": 2,
+          "truncated": false,
+          "permission": "control"
+        },
+        {
+          "id": 5,
+          "kind": "coffee_desktop.run",
+          "tool": "click",
+          "ok": true,
+          "ms": 176,
+          "effect": "unverifiable",
+          "route": "accessibility",
+          "mode": "background"
+        },
+        {
+          "id": 6,
+          "kind": "coffee_desktop.inspect",
+          "ok": true,
+          "ms": 77,
+          "element_count": 2,
+          "truncated": false,
+          "permission": "view"
+        },
+        {
+          "id": 7,
+          "kind": "fixture",
+          "app": "Kate"
+        },
+        {
+          "id": 8,
+          "kind": "coffee_desktop.inspect",
+          "windowCounts": [
+            {
+              "ok": true,
+              "ms": 43,
+              "windows": 1
+            }
+          ]
+        },
+        {
+          "id": 9,
+          "kind": "coffee_desktop.inspect",
+          "ok": true,
+          "ms": 3803,
+          "element_count": 62,
+          "truncated": false,
+          "permission": "control"
+        },
+        {
+          "id": 10,
+          "kind": "coffee_desktop.run",
+          "tool": "set_value",
+          "ok": true,
+          "ms": 160,
+          "effect": "confirmed",
+          "route": "accessibility",
+          "mode": "background"
+        },
+        {
+          "id": 11,
+          "kind": "coffee_desktop.inspect",
+          "ok": true,
+          "ms": 4027,
+          "element_count": 65,
+          "truncated": false,
+          "permission": "control"
+        },
+        {
+          "id": 12,
+          "kind": "coffee_desktop.run",
+          "tool": "click",
+          "ok": true,
+          "ms": 185,
+          "effect": "unverifiable",
+          "route": "accessibility",
+          "mode": "background"
+        },
+        {
+          "id": 13,
+          "kind": "coffee_desktop.inspect",
+          "ok": true,
+          "ms": 3878,
+          "element_count": 65,
+          "truncated": false,
+          "permission": "view"
+        }
+      ],
+      "gtkAppEvents": [
+        {
+          "change": "d42f1b4aeb75ed2c393e4afc00f34498aad35a0d96270d77c5fb03deff56d9f5"
+        },
+        {
+          "commit": 1,
+          "sha256": "d42f1b4aeb75ed2c393e4afc00f34498aad35a0d96270d77c5fb03deff56d9f5"
+        }
+      ],
+      "files": [
+        {
+          "name": "QtNote.txt",
+          "bytes": 30,
+          "sha256": "8ebfdd3b96b40f89b4facb3e10ed47a8066f1a8a393fbebfe0ef9796e4d18eb4"
+        },
+        {
+          "name": "receipt-Delta-1.txt",
+          "bytes": 16,
+          "sha256": "d42f1b4aeb75ed2c393e4afc00f34498aad35a0d96270d77c5fb03deff56d9f5"
+        }
+      ]
+    },
+    {
+      "name": "gnomew2",
+      "actions": [
+        {
+          "id": 0,
+          "kind": "coffee_desktop.inspect",
+          "windowCounts": [
+            {
+              "ok": true,
+              "ms": 93,
+              "windows": 1
+            }
+          ]
+        },
+        {
+          "id": 1,
+          "kind": "coffee_desktop.inspect",
+          "ok": true,
+          "ms": 248,
+          "image": {
+            "dim": [
+              456,
+              342
+            ],
+            "type": "image/png",
+            "bytes": 12126,
+            "sha256": "9d53cbc5e40dd558d82d09e5d3417a9d6ffc1a85836d520636f1ad2e8b707dc7"
+          },
+          "element_count": 3,
+          "truncated": false,
+          "screenshot_frame_valid": true,
+          "permission": "view"
+        },
+        {
+          "id": 2,
+          "kind": "coffee_desktop.inspect",
+          "ok": true,
+          "ms": 200,
+          "image": {
+            "dim": [
+              456,
+              342
+            ],
+            "type": "image/png",
+            "bytes": 12126,
+            "sha256": "cbad01fd81e048801cf67fa9502e1ce4ac076a25d91b9c06359453a2b494627b"
+          },
+          "element_count": 3,
+          "truncated": false,
+          "screenshot_frame_valid": true,
+          "permission": "control"
+        },
+        {
+          "id": 3,
+          "kind": "coffee_desktop.run",
+          "tool": "click",
+          "ok": false,
+          "ms": 269,
+          "code": "foreground_unavailable",
+          "effect": "none"
+        },
+        {
+          "id": 4,
+          "kind": "coffee_desktop.inspect",
+          "ok": true,
+          "ms": 203,
+          "image": {
+            "dim": [
+              456,
+              342
+            ],
+            "type": "image/png",
+            "bytes": 12126,
+            "sha256": "c23b5ab266f80c4eeef3114e6842104c4479272f70dca37bcf551eb1e31b9960"
+          },
+          "zoom": {
+            "ok": true,
+            "ms": 95,
+            "image": {
+              "dim": [
+                201,
+                109
+              ],
+              "type": "image/jpeg",
+              "bytes": 3148,
+              "sha256": "6455fb628798e44beb6512d009a59c1b8b095fccad33b74e0a95c632289a2ba4"
+            }
+          },
+          "element_count": 3,
+          "truncated": false,
+          "screenshot_frame_valid": true,
+          "permission": "control",
+          "requestedRegionSize": [
+            153,
+            78
+          ]
+        },
+        {
+          "id": 5,
+          "kind": "coffee_desktop.run",
+          "tool": "click",
+          "ok": true,
+          "ms": 359,
+          "effect": "unverifiable",
+          "route": "accessibility",
+          "mode": "background"
+        },
+        {
+          "id": 6,
+          "kind": "status",
+          "liveAtRead": {
+            "Delta": false
+          }
+        }
+      ],
+      "gtkAppEvents": [
+        {
+          "done": true
+        }
+      ],
+      "files": []
+    },
+    {
+      "name": "gnomew3",
+      "actions": [
+        {
+          "id": 0,
+          "kind": "coffee_desktop.inspect",
+          "windowCounts": [
+            {
+              "ok": true,
+              "ms": 107,
+              "windows": 1
+            }
+          ]
+        },
+        {
+          "id": 1,
+          "kind": "coffee_desktop.inspect",
+          "ok": true,
+          "ms": 155,
+          "element_count": 3,
+          "truncated": false,
+          "permission": "control"
+        },
+        {
+          "id": 2,
+          "kind": "coffee_desktop.run",
+          "tool": "bring_to_front",
+          "ok": true,
+          "ms": 302
+        },
+        {
+          "id": 3,
+          "kind": "coffee_desktop.inspect",
+          "ok": true,
+          "ms": 243,
+          "image": {
+            "dim": [
+              456,
+              342
+            ],
+            "type": "image/png",
+            "bytes": 13283,
+            "sha256": "f1aa6f5aba68aa984d56eef68eaed0163709417b95d86a7f671bc8734354b60a"
+          },
+          "element_count": 3,
+          "truncated": false,
+          "screenshot_frame_valid": true,
+          "permission": "control"
+        },
+        {
+          "id": 4,
+          "kind": "coffee_desktop.run",
+          "tool": "click",
+          "ok": false,
+          "ms": 12279,
+          "code": "foreground_timeout",
+          "effect": "none"
+        },
+        {
+          "id": 5,
+          "kind": "coffee_desktop.inspect",
+          "ok": true,
+          "ms": 162,
+          "image": {
+            "dim": [
+              456,
+              342
+            ],
+            "type": "image/png",
+            "bytes": 13283,
+            "sha256": "433f9e8232abd3021ebb6f07643f5b4c44c1fa88bc882bfb03b299e06f35bef3"
+          },
+          "element_count": 3,
+          "truncated": false,
+          "screenshot_frame_valid": true,
+          "permission": "view"
+        }
+      ],
+      "gtkAppEvents": [],
+      "files": []
+    },
+    {
+      "name": "gnomex2",
+      "actions": [
+        {
+          "id": 0,
+          "kind": "coffee_desktop.inspect",
+          "windowCounts": [
+            {
+              "ok": true,
+              "ms": 7,
+              "windows": 1
+            }
+          ]
+        },
+        {
+          "id": 1,
+          "kind": "fixture",
+          "app": "Editor"
+        },
+        {
+          "id": 2,
+          "kind": "coffee_desktop.inspect",
+          "windowCounts": [
+            {
+              "ok": true,
+              "ms": 3,
+              "windows": 1
+            }
+          ]
+        },
+        {
+          "id": 3,
+          "kind": "coffee_desktop.inspect",
+          "ok": true,
+          "ms": 55,
+          "element_count": 2,
+          "truncated": false,
+          "permission": "control"
+        },
+        {
+          "id": 4,
+          "kind": "coffee_desktop.run",
+          "tool": "bring_to_front",
+          "ok": true,
+          "ms": 4
+        },
+        {
+          "id": 5,
+          "kind": "coffee_desktop.inspect",
+          "ok": true,
+          "ms": 76,
+          "image": {
+            "dim": [
+              456,
+              305
+            ],
+            "type": "image/png",
+            "bytes": 14832,
+            "sha256": "dea2e1ef9f3a7a772d1bde34d96b69d997f441a6e4b44adfc3b81c9263fe6d59"
+          },
+          "element_count": 2,
+          "truncated": false,
+          "screenshot_frame_valid": true,
+          "permission": "control"
+        },
+        {
+          "id": 6,
+          "kind": "coffee_desktop.inspect",
+          "ok": true,
+          "ms": 568,
+          "image": {
+            "dim": [
+              822,
+              642
+            ],
+            "type": "image/png",
+            "bytes": 21871,
+            "sha256": "fb97b5ed13322c48e29a23915f19e123127e4b29a31f4ed2a8c1efdb80ae307f"
+          },
+          "element_count": 12,
+          "truncated": false,
+          "screenshot_frame_valid": true,
+          "permission": "control"
+        },
+        {
+          "id": 7,
+          "kind": "coffee_desktop.run",
+          "tool": "set_value",
+          "ok": true,
+          "ms": 76,
+          "effect": "confirmed",
+          "route": "accessibility",
+          "mode": "background"
+        },
+        {
+          "id": 8,
+          "kind": "coffee_desktop.inspect",
+          "ok": true,
+          "ms": 493,
+          "image": {
+            "dim": [
+              822,
+              642
+            ],
+            "type": "image/png",
+            "bytes": 21871,
+            "sha256": "fb97b5ed13322c48e29a23915f19e123127e4b29a31f4ed2a8c1efdb80ae307f"
+          },
+          "element_count": 13,
+          "truncated": false,
+          "screenshot_frame_valid": true,
+          "permission": "control"
+        },
+        {
+          "id": 9,
+          "kind": "coffee_desktop.run",
+          "tool": "click",
+          "ok": true,
+          "ms": 75,
+          "effect": "unverifiable",
+          "route": "accessibility",
+          "mode": "background"
+        },
+        {
+          "id": 10,
+          "kind": "coffee_desktop.inspect",
+          "ok": true,
+          "ms": 479,
+          "element_count": 13,
+          "truncated": false,
+          "permission": "control"
+        },
+        {
+          "id": 11,
+          "kind": "coffee_desktop.inspect",
+          "windowCounts": [
+            {
+              "ok": true,
+              "ms": 4,
+              "windows": 1
+            }
+          ]
+        },
+        {
+          "id": 12,
+          "kind": "coffee_desktop.inspect",
+          "ok": true,
+          "ms": 524,
+          "image": {
+            "dim": [
+              822,
+              642
+            ],
+            "type": "image/png",
+            "bytes": 21871,
+            "sha256": "fb97b5ed13322c48e29a23915f19e123127e4b29a31f4ed2a8c1efdb80ae307f"
+          },
+          "element_count": 13,
+          "truncated": false,
+          "screenshot_frame_valid": true,
+          "permission": "control"
+        },
+        {
+          "id": 13,
+          "kind": "coffee_desktop.run",
+          "tool": "bring_to_front",
+          "ok": true,
+          "ms": 5
+        },
+        {
+          "id": 14,
+          "kind": "coffee_desktop.inspect",
+          "ok": true,
+          "ms": 500,
+          "image": {
+            "dim": [
+              822,
+              642
+            ],
+            "type": "image/png",
+            "bytes": 21871,
+            "sha256": "fb97b5ed13322c48e29a23915f19e123127e4b29a31f4ed2a8c1efdb80ae307f"
+          },
+          "element_count": 13,
+          "truncated": false,
+          "screenshot_frame_valid": true,
+          "permission": "control"
+        },
+        {
+          "id": 15,
+          "kind": "coffee_desktop.run",
+          "tool": "hotkey",
+          "ok": false,
+          "ms": 22,
+          "code": "foreground_unavailable",
+          "effect": "none"
+        }
+      ],
+      "gtkAppEvents": [],
+      "files": [
+        {
+          "name": "GNote.txt",
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
+      ]
+    },
+    {
+      "name": "xfce4",
+      "actions": [
+        {
+          "id": 0,
+          "kind": "coffee_desktop.inspect",
+          "windowCounts": [
+            {
+              "ok": true,
+              "ms": 10,
+              "windows": 1
+            }
+          ]
+        },
+        {
+          "id": 1,
+          "kind": "coffee_desktop.inspect",
+          "ok": true,
+          "ms": 933,
+          "image": {
+            "dim": [
+              640,
+              480
+            ],
+            "type": "image/png",
+            "bytes": 52191,
+            "sha256": "b2723dbe859f3675f4720302a35085f3b70f48a8fc1c7be2f52ae265886f7281"
+          },
+          "element_count": 139,
+          "truncated": false,
+          "screenshot_frame_valid": true,
+          "permission": "control"
+        },
+        {
+          "id": 2,
+          "kind": "coffee_desktop.run",
+          "tool": "set_value",
+          "ok": true,
+          "ms": 18,
+          "effect": "confirmed",
+          "route": "accessibility",
+          "mode": "background"
+        },
+        {
+          "id": 3,
+          "kind": "coffee_desktop.inspect",
+          "ok": true,
+          "ms": 797,
+          "element_count": 139,
+          "truncated": false,
+          "permission": "control"
+        },
+        {
+          "id": 4,
+          "kind": "coffee_desktop.run",
+          "tool": "click",
+          "ok": false,
+          "ms": 26,
+          "code": "background_unavailable",
+          "effect": "refused"
+        },
+        {
+          "id": 5,
+          "kind": "coffee_desktop.inspect",
+          "ok": true,
+          "ms": 808,
+          "image": {
+            "dim": [
+              640,
+              480
+            ],
+            "type": "image/png",
+            "bytes": 53289,
+            "sha256": "71c24cb1152db14d48b09ad759e252d930c5cfa694c6108740613ce69c9fc596"
+          },
+          "element_count": 139,
+          "truncated": false,
+          "screenshot_frame_valid": true,
+          "permission": "control"
+        },
+        {
+          "id": 6,
+          "kind": "coffee_desktop.run",
+          "tool": "click",
+          "ok": true,
+          "ms": 107,
+          "effect": "unverifiable",
+          "route": "global_input",
+          "mode": "foreground"
+        },
+        {
+          "id": 7,
+          "kind": "coffee_desktop.inspect",
+          "ok": true,
+          "ms": 839,
+          "image": {
+            "dim": [
+              640,
+              480
+            ],
+            "type": "image/png",
+            "bytes": 53308,
+            "sha256": "9843a6fa61bc88d51dcc3b6e88470ac4ec2a50bee87a78338655bbcd5b54babc"
+          },
+          "zoom": {
+            "ok": true,
+            "ms": 94,
+            "image": {
+              "dim": [
+                500,
+                47
+              ],
+              "type": "image/jpeg",
+              "bytes": 8473,
+              "sha256": "d9ea2438ef1e8c4381598955d42dade737e964d4800bf6491623d6ca642390b9"
+            }
+          },
+          "element_count": 139,
+          "truncated": false,
+          "screenshot_frame_valid": true,
+          "permission": "control",
+          "requestedRegionSize": [
+            438,
+            39
+          ]
+        },
+        {
+          "id": 8,
+          "kind": "coffee_desktop.run",
+          "tool": "press_key",
+          "ok": true,
+          "ms": 58,
+          "effect": "unverifiable",
+          "route": "global_input",
+          "mode": "foreground"
+        },
+        {
+          "id": 9,
+          "kind": "coffee_desktop.inspect",
+          "ok": true,
+          "ms": 865,
+          "image": {
+            "dim": [
+              640,
+              480
+            ],
+            "type": "image/png",
+            "bytes": 50091,
+            "sha256": "9c59bbc21965ae141fc0c2c2c754f7657701a648861849ee428d00db6ead84fe"
+          },
+          "element_count": 139,
+          "truncated": false,
+          "screenshot_frame_valid": true,
+          "permission": "control"
+        },
+        {
+          "id": 10,
+          "kind": "coffee_desktop.run",
+          "tool": "hotkey",
+          "ok": true,
+          "ms": 95,
+          "effect": "confirmed",
+          "route": "global_input",
+          "mode": "foreground"
+        },
+        {
+          "id": 11,
+          "kind": "coffee_desktop.inspect",
+          "windowCounts": [
+            {
+              "ok": true,
+              "ms": 3,
+              "windows": 0
+            }
+          ]
+        },
+        {
+          "id": 12,
+          "kind": "status",
+          "liveAtRead": {
+            "Thunar": true
+          }
+        }
+      ],
+      "files": []
+    }
+  ],
+  "outsideTargetChanges": 0,
+  "mousepadReopen": {
+    "processChanged": true,
+    "xidReused": true,
+    "contentsMatch": true
+  },
+  "businessVerification": {
+    "xfce2": true,
+    "kwinw1": true,
+    "plasma1": true
+  }
+}

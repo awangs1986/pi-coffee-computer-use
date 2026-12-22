@@ -1,0 +1,596 @@
+diff --git a/public/index.html b/public/index.html
+index 60d17d51b895020bfd484ae03042e5d7472a2931..028070080b126898529ffc793a7c29274c3d48ea 100644
+--- a/public/index.html
++++ b/public/index.html
+@@ -510,17 +510,18 @@
+     </dialog>
+     <dialog id="runners-dialog" class="runners-dialog" aria-labelledby="runners-title">
+       <div class="runner-heading"><h2 id="runners-title">配置测试服务器</h2><button id="runners-close" type="button" class="icon-btn" aria-label="关闭测试服务器配置">✕</button></div>
+-      <p class="runner-help">当前账号的 Work 任务共用这台 Windows 电脑，需要 Linux 时可使用其 WSL。Agent 按需调用远程工具，普通问答不会连接，Chat 不使用此配置。</p>
++      <p class="runner-help">当前账号的 Work 任务共用一台测试机。WSL 沿用 Windows 连接。Agent 按需调用远程工具，普通问答不会连接，Chat 不使用此配置。</p>
+       <div id="runners-list" class="runners-list"></div>
+       <form id="runner-form" autocomplete="off">
+-        <h3 id="runner-form-title">Windows 电脑</h3>
++        <h3 id="runner-form-title">测试机</h3>
+         <div class="runner-fields">
+-          <label class="runner-wide">名称<input id="runner-name" required maxlength="80" placeholder="例如 Windows 测试电脑" /></label>
++          <label>名称<input id="runner-name" required maxlength="80" placeholder="例如 开发机" /></label>
++          <label>系统<select id="runner-platform" required><option value="windows">Windows</option><option value="linux">Linux</option><option value="macos">macOS</option></select></label>
+           <label>SSH 地址<input id="runner-host" required maxlength="253" placeholder="IP 或主机名" /></label>
+           <label>端口<input id="runner-port" type="number" min="1" max="65535" value="22" required /></label>
+           <label>用户名<input id="runner-username" required maxlength="64" autocomplete="off" /></label>
+           <label>密码<input id="runner-password" type="password" maxlength="4096" autocomplete="new-password" placeholder="留空使用 VM 的 SSH 密钥" /></label>
+-          <label class="runner-wide">Windows 工作目录（可选）<input id="runner-workdir" maxlength="1024" placeholder="例如 C:/coffee；WSL 可通过 /mnt/c/coffee 访问" /></label>
++          <label class="runner-wide">工作目录（可选）<input id="runner-workdir" maxlength="1024" placeholder="例如 C:/coffee 或 /tmp/coffee" /></label>
+         </div>
+         <label class="runner-check"><input id="runner-desktop" type="checkbox" aria-describedby="runner-desktop-help" /><strong>允许 PI Coffee 操作这台电脑</strong></label>
+         <p class="runner-help" id="runner-desktop-help">允许 Work 任务查看和操作应用，必要时使用前台和鼠标键盘。离开网页后任务可以继续。取消勾选即撤销桌面授权，SSH 仍可使用。</p>
+diff --git a/public/runners.js b/public/runners.js
+index f17cf2c97b015df76220e770e29838bfd27b58d6..9e3fb308a6c1ee6806c6f3dc7b8770c318cc721d 100644
+--- a/public/runners.js
++++ b/public/runners.js
+@@ -1,22 +1,23 @@
+ // User-scoped metadata only; Host owns SSH, credentials and native instructions.
+ export function initRunners({onOpen,onDesktop,desktopAvailable=()=>true}) {
+  const $=id=>document.getElementById(id),dialog=$('runners-dialog'),form=$('runner-form');
+- const desktop=$('runner-desktop'),fields=['name','host','port','username','workdir'];
++ const desktop=$('runner-desktop'),fields=['name','host','port','username','platform','workdir'];
++ const platforms={windows:'Windows + WSL',linux:'Linux',macos:'macOS'};
+  let rows=[],editing=null,busy=false,epoch=0,available=false,allowOnSave=false,serviceReady=true;
+- const unavailable='当前服务未启用 Windows 桌面助手。SSH 仍可使用，已有授权可撤销。';
++ const unavailable='当前服务未启用桌面助手。SSH 仍可使用，已有授权可撤销。';
+  const status=(message,error=false)=>{$('runners-status').textContent=message;$('runners-status').classList.toggle('error',error);};
+  const controls=()=>{for(const node of dialog.querySelectorAll('input,select,button'))if(node.id!=='runners-close')node.disabled=busy||!available||node===desktop&&!serviceReady&&!desktop.checked;};
+  const request=async body=>{const response=await fetch('/api/runners',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body)});const data=await response.json();if(!response.ok)throw new Error(response.status===404?'此 VM 尚未启用测试服务器配置，请更新 Host。':data.error||'操作失败');return data;};
+- function reset(){editing=null;allowOnSave=false;form.reset();desktop.checked=false;$('runner-password').value='';$('runner-form-title').textContent='Windows 电脑';$('runner-save').textContent='保存';$('runner-password').placeholder='留空使用 VM 的 SSH 密钥';}
+- function edit(row){editing=row.id;allowOnSave=false;desktop.checked=row.desktopAllowed===true;for(const key of fields)$('runner-'+key).value=row[key];$('runner-password').value='';$('runner-clear-password').checked=false;$('runner-password').placeholder=row.hasPassword?'已保存，留空保持原密码':'留空使用 VM 的 SSH 密钥';$('runner-form-title').textContent='Windows 电脑';}
++ function reset(){editing=null;allowOnSave=false;form.reset();desktop.checked=false;$('runner-password').value='';$('runner-save').textContent='保存';$('runner-password').placeholder='留空使用 VM 的 SSH 密钥';}
++ function edit(row){editing=row.id;allowOnSave=false;desktop.checked=row.desktopAllowed===true;for(const key of fields)$('runner-'+key).value=row[key];$('runner-password').value='';$('runner-clear-password').checked=false;$('runner-password').placeholder=row.hasPassword?'已保存，留空保持原密码':'留空使用 VM 的 SSH 密钥';}
+  function render(){
+   const list=$('runners-list');list.replaceChildren();
+-  const windows=rows.find(r=>r.platform==='windows');if(windows)edit(windows);
++  if(rows.length===1&&Object.hasOwn(platforms,rows[0].platform))edit(rows[0]);
+   if(!rows.length){const empty=document.createElement('p');empty.className='runner-help';empty.textContent='尚未配置测试机，远程工具暂不可用。';list.append(empty);}
+   for(const row of rows){
+    const item=document.createElement('div');item.className='runner-row';
+    const info=document.createElement('div'),title=document.createElement('strong'),detail=document.createElement('span');
+-   title.textContent=row.name;detail.textContent=`${row.username}@${row.host}:${row.port} · ${row.platform==='windows'?'Windows + WSL':'旧配置'} · ${row.hasPassword?'密码':'SSH 密钥'}`;
++   title.textContent=row.name;detail.textContent=`${row.username}@${row.host}:${row.port} · ${platforms[row.platform]??'旧配置'} · ${row.hasPassword?'密码':'SSH 密钥'}`;
+    info.append(title,detail);item.append(info);
+    const actions=document.createElement('div');actions.className='runner-actions';
+    for(const [action,label] of [['test','测试连接'],['delete','清除配置']]){
+@@ -89,7 +90,7 @@ export function initRunners({onOpen,onDesktop,desktopAvailable=()=>true}) {
+  });
+  form.addEventListener('submit',event=>{
+   event.preventDefault();if(busy||!available)return;
+-  const runner={...(editing?{id:editing}:{}),name:$('runner-name').value.trim(),host:$('runner-host').value.trim(),port:Number($('runner-port').value),username:$('runner-username').value.trim(),platform:'windows',workdir:$('runner-workdir').value.trim(),password:$('runner-password').value,clearPassword:$('runner-clear-password').checked};
++  const runner={...(editing?{id:editing}:{}),name:$('runner-name').value.trim(),host:$('runner-host').value.trim(),port:Number($('runner-port').value),username:$('runner-username').value.trim(),platform:$('runner-platform').value,workdir:$('runner-workdir').value.trim(),password:$('runner-password').value,clearPassword:$('runner-clear-password').checked};
+   const row=currentRow(),authorize=desktop.checked&&allowOnSave;
+   const grant=authorize?{desktopAllowed:true,...(row?{desktopVersion:row.desktopVersion}:{})}:{};
+   $('runner-password').value='';
+diff --git a/src/host/desktop-authority.ts b/src/host/desktop-authority.ts
+index 16f9d8a7e614716d807e9c0f5263b9ab4a735db3..ca3ae367e7fa1d48d089384b26da6ffe909e4a43 100644
+--- a/src/host/desktop-authority.ts
++++ b/src/host/desktop-authority.ts
+@@ -6,6 +6,8 @@ export interface DesktopAuthority {
+  runnerRoot:string;
+  grantId:string;
+  mode:Mode;
++ platform?:TurnDecision['platform'];
++ withConnection?:TurnDecision['withConnection'];
+  saveTarget?:TurnDecision['saveTarget'];
+  current():Promise<boolean>;
+  stopped():void;
+@@ -18,6 +20,7 @@ export type ManagedProvider=DesktopProvider & {
+  deliversReminders?:boolean;
+  subscribe?:(listener:WithdrawalListener)=>()=>void;
+  accepts?:(scope:string,task:string)=>boolean;
++ pendingStop?:(binding:DesktopBinding)=>Promise<void>;
+  lastStop?:(binding:DesktopBinding)=>Promise<unknown>;
+  shutdown?:()=>Promise<void>;
+ };
+diff --git a/src/host/desktop-r10.ts b/src/host/desktop-r10.ts
+index 052011674c714cdd25cb069926eb23672e0d642c..f52ef471a0c5fc087eb422c547217d811458f77d 100644
+--- a/src/host/desktop-r10.ts
++++ b/src/host/desktop-r10.ts
+@@ -12,18 +12,57 @@ export type InitializeTurn=(binding:DesktopBinding,grant:DesktopAuthority)=>
+ interface Options {
+  root:string;transfer?:TransferServer;tasks?:readonly string[];
+  initializeTurn?:InitializeTurn;
++ windowsEnabled?:boolean;
+  processSnapshot?:DesktopOptions['processSnapshot'];
+  onReminder?:DesktopOptions['onReminder'];
+ }
+
++// This is an observation journal only. The device provider arbitrates
++// ownership, unresolved writes and recovery. A missing close is never success.
++type Stop={confirmed:boolean;displayReturned?:boolean;lastOperation?:unknown;eventId?:string;reportUnavailable?:boolean;reason?:'stop_unknown'};
++export function stopReceipts(root:string){
++ const directory=join(root,'stop-receipts');
++ const location=(b:DesktopBinding)=>join(directory,createHash('sha256')
++  .update(JSON.stringify([b.scope,b.task,b.generation,b.target.purpose,b.target.revision])).digest('hex')+'.json');
++ const writes=new Map<string,Promise<void>>();
++ const read=async(path:string):Promise<Stop&{turn:string;at:number}|undefined>=>{
++  try{return JSON.parse(await readFile(path,'utf8'));}
++  catch(error){if((error as NodeJS.ErrnoException).code!=='ENOENT')throw error;}
++ };
++ const write=(b:DesktopBinding,receipt:Stop)=>{
++  const path=location(b);
++  const task=(writes.get(path)??Promise.resolve()).catch(()=>{}).then(async()=>{
++   if(receipt.reason==='stop_unknown'){
++    if(b.signal.aborted||!await b.current())throw Error('binding_changed');
++   }else{
++    const previous=await read(path);
++    if(previous&&previous.turn!==b.turn)return;
++   }
++   await mkdir(directory,{recursive:true,mode:0o700});
++   const temp=path+'.'+randomUUID();
++   await writeFile(temp,JSON.stringify({turn:b.turn,at:Date.now(),...receipt}),{mode:0o600,flag:'wx',flush:true});
++   await rename(temp,path);
++  }).finally(()=>{if(writes.get(path)===task)writes.delete(path);});
++  writes.set(path,task);return task;
++ };
++ return {
++  pendingStop:(b:DesktopBinding)=>write(b,{confirmed:false,reason:'stop_unknown',displayReturned:false,lastOperation:{status:'effect_unknown'}}),
++  finish:write,
++  async lastStop(b:DesktopBinding){
++   const receipt=await read(location(b));
++   if(!receipt)return;
++   const {turn,...safe}=receipt;
++   return safe;
++  }
++ };
++}
++
+ // Selection is stable for this process. Changing the allowlist is an operator
+ // decision at a drained boundary, never an implicit retry on a second provider.
+-export async function createV2DesktopProvider({root,tasks,initializeTurn,processSnapshot,onReminder}:Options):Promise<ManagedProvider>{
++export async function createV2DesktopProvider({root,tasks,windowsEnabled=true,initializeTurn,processSnapshot,onReminder}:Options):Promise<ManagedProvider>{
+  const {createDesktopProvider,createReports}=await import('@pi-coffee/desktop-provider');
+  const listeners=new Set<WithdrawalListener>();
+- const directory=join(root,'stop-receipts');
+- const location=(b:DesktopBinding)=>join(directory,createHash('sha256')
+-  .update(JSON.stringify([b.scope,b.task,b.generation])).digest('hex')+'.json');
++ const receipts=stopReceipts(root);
+  const allowed=tasks&&new Set(tasks);
+  const accepts=(scope:string,task:string)=>!allowed||(!scope.includes('/')&&!task.includes('/')&&allowed.has(scope+'/'+task));
+  const provider=await createDesktopProvider({
+@@ -32,45 +71,37 @@ export async function createV2DesktopProvider({root,tasks,initializeTurn,process
+    if(!accepts(b.scope,b.task))return;
+    const grant=await resolveAuthorizedWindowsTurn(b);
+    if(!grant)return;
+-   const {prepareDisplay,saveTarget}=await initializeTurn?.(b,grant)??{};
++   const windows=!grant.platform||grant.platform==='windows';
++   if(windows&&!windowsEnabled)return;
++   const {prepareDisplay,saveTarget}=windows?await initializeTurn?.(b,grant)??{}:{};
+    if(await resolveAuthorizedWindowsTurn(b)!==grant)return;
+    return {...grant,prepareDisplay,saveTarget:saveTarget??grant.saveTarget,stopped:()=>retireTurn(b)};
+   },
+   async onStop(binding,{confirmed,lastOperation,displayReturned,eventId,reportUnavailable}){
+    retireTurn(binding);
+-   await mkdir(directory,{recursive:true,mode:0o700});
+-   const path=location(binding),temp=path+'.'+randomUUID();
+    const last=lastOperation&&{id:lastOperation.id,status:lastOperation.status,progress:lastOperation.progress};
+-   await writeFile(temp,JSON.stringify({turn:binding.turn,confirmed,displayReturned,eventId,reportUnavailable,at:Date.now(),lastOperation:last}),
+-    {mode:0o600,flag:'wx',flush:true});
+-   await rename(temp,path);
++   await receipts.finish(binding,{confirmed,displayReturned,eventId,reportUnavailable,lastOperation:last});
+    const value=last?.status;
+    const outcome:DesktopWithdrawal['outcome']=!last?'none':
+     value==='delivered'||value==='verified'||value==='refused'?value:'effect_unknown';
+    for(const notify of listeners)notify(binding,{confirmed,outcome});
+   }
+  });
+- if(provider.version!=='0.10.0')throw Error('desktop_provider_version_mismatch');
++ if(provider.version!=='0.11.0')throw Error('desktop_provider_version_mismatch');
+  return {...provider,accepts,reports:createReports(root),deliversReminders:!!onReminder,
+   subscribe(listener){listeners.add(listener);return ()=>listeners.delete(listener);},
+-  async lastStop(b){
+-  const data=await readFile(location(b),'utf8').catch(error=>{
+-   if(error.code!=='ENOENT')throw error;
+-  });
+-  if(!data)return;
+-  const {confirmed,at,lastOperation,displayReturned,eventId,reportUnavailable}=JSON.parse(data);
+-  return {confirmed,at,lastOperation,displayReturned,eventId,reportUnavailable};
+- }};
++  pendingStop:receipts.pendingStop,lastStop:receipts.lastStop};
+ }
+
+ export async function configuredDesktopProvider(root:string,transfer?:TransferServer,initializeTurn?:InitializeTurn,onReminder?:DesktopOptions['onReminder']){
+- if(!process.env.COFFEE_DESKTOP_ASSETS||process.env.PI_COFFEE_DESKTOP_SSH==='off')return;
++ const windowsEnabled=!!process.env.COFFEE_DESKTOP_ASSETS;
++ if(!windowsEnabled&&!process.env.PI_COFFEE_DESKTOP_POSIX_FILE||process.env.PI_COFFEE_DESKTOP_SSH==='off')return;
+  const tasks=process.env.PI_COFFEE_DESKTOP_TASKS?.split(',').map(s=>s.trim()).filter(Boolean);
+  try{
+   const file=process.env.PI_COFFEE_DESKTOP_DISPLAY_FILE;
+-  if(!initializeTurn&&file)initializeTurn=registeredDisplays(file,process.env.PI_COFFEE_DESKTOP_RDP_RUNTIME,
++  if(windowsEnabled&&!initializeTurn&&file)initializeTurn=registeredDisplays(file,process.env.PI_COFFEE_DESKTOP_RDP_RUNTIME,
+    await import('@pi-coffee/desktop-provider'));
+-  return await createV2DesktopProvider({root,transfer,tasks,initializeTurn,onReminder});
++  return await createV2DesktopProvider({root,transfer,tasks,initializeTurn,onReminder,windowsEnabled});
+  }
+  catch{console.warn('[pi-coffee] desktop_provider_unavailable: remote command and file tools remain available');}
+ }
+diff --git a/src/host/runners.ts b/src/host/runners.ts
+index 415ba4f5302323882f6ee54b9f50eb3eadb30246..3eb6a2c1a49430a9c33717ec9277d110b5003b0a 100644
+--- a/src/host/runners.ts
++++ b/src/host/runners.ts
+@@ -7,6 +7,7 @@ import {runRunner, type RunnerOperation} from './runner-ssh.js';
+ export interface Runner {generation?:string;id:string;name:string;host:string;port:number;username:string;platform:'linux'|'macos'|'wsl'|'windows';workdir:string;credentialFile?:string;}
+ type RunnerView=Omit<Runner,'credentialFile'>&{hasPassword:boolean};
+ type DesktopDecision={id:string;revision:string;allowed:boolean;credential:string};
++const desktopPlatform=(value:string)=>['windows','linux','macos'].includes(value);
+ const idPattern=/^[a-f0-9-]{36}$/;
+ const text=(value:unknown,max:number)=>typeof value==='string' && value.length<=max && !/[\x00-\x1f\x7f]/.test(value);
+ function validate(input:unknown):Omit<Runner,'id'|'credentialFile'>{
+@@ -65,7 +66,7 @@ export class RunnerManager {
+   return [file.dev,file.ino,file.ctimeNs,file.mtimeNs].join('/');
+  }
+  private async decision(row:Runner):Promise<DesktopDecision|undefined>{
+-  if(this.purpose!=='testing'||row.platform!=='windows')return;
++  if(this.purpose!=='testing'||!desktopPlatform(row.platform))return;
+   const path=this.permissionPath(row);
+   try{
+    const info=await lstat(path);
+@@ -77,7 +78,7 @@ export class RunnerManager {
+   }catch{return;}
+  }
+  private async webView(row:Runner,unique=true){
+-  if(!unique||this.purpose!=='testing'||row.platform!=='windows')return view(row);
++  if(!unique||this.purpose!=='testing'||!desktopPlatform(row.platform))return view(row);
+   const decision=await this.decision(row);
+   // Rotate the edit tag even on revocation. A stale page must not be able to
+   // restore a grant by reusing the pre-approval form after the user opted out.
+@@ -103,7 +104,7 @@ export class RunnerManager {
+    if(!['view','background','control'].includes(old))throw Error('Invalid task restriction');
+    const mode=release?'control':old==='view'||requested==='view'?'view':
+     old==='background'||requested==='background'?'background':'control';
+-   if(old!==mode)await this.atomic(path,JSON.stringify(mode));
++   if(old!==mode){await mkdir(this.decisionRoot,{recursive:true,mode:0o700});await this.atomic(path,JSON.stringify(mode));}
+    return mode;
+   });
+  }
+@@ -169,9 +170,12 @@ export class RunnerManager {
+  }
+  private async persist(runners:Runner[]){
+   const cli=fileURLToPath(new URL('./runner-cli.js',import.meta.url));
++  const native=this.purpose==='testing'&&runners.length===1&&['linux','macos'].includes(runners[0].platform);
+   await this.atomic(this.configPath,JSON.stringify({version:1,
+-   usage:{command:[process.execPath,cli,'--config',this.configPath],operations:['list','exec <id> [--env windows|wsl] -- <shell command>','upload <id> <local path> <absolute remote path>','download <id> <absolute remote path> <local path>'],notes:this.purpose==='sshme'
++   usage:{command:[process.execPath,cli,'--config',this.configPath],operations:['list',native?'exec <id> -- <shell command>':'exec <id> [--env windows|wsl] -- <shell command>','upload <id> <local path> <absolute remote path>','download <id> <absolute remote path> <local path>'],notes:this.purpose==='sshme'
+     ? 'This connection is exclusively for explicit assistance on the Web user computer; it is independent of test servers. Use the command array without concatenating unquoted shell arguments. Use the CLI to keep credentials out of command arguments. Match the confirmed endpoint and platform before each operation. Linux and macOS exec use the native POSIX shell; omit --env. Windows exec uses PowerShell; optionally use --env wsl for its default WSL distribution. WSL has no separate SSH endpoint. Upload/download use absolute native SFTP paths. Remote changes persist. Existing SSH agent/default keys are used when no password is stored.'
++    : native
++    ? 'Use the selected POSIX target for tests and native file operations. Omit --env. Do not use SSH for desktop input. Use the CLI to keep credentials out of command arguments.'
+     : 'Read this file when remote testing is needed. Execute the command array without concatenating unquoted shell arguments. Use the CLI so credentials stay out of command arguments. One Windows computer provides both environments through the same Windows SSH connection. exec defaults to PowerShell; for Linux use exec <id> --env wsl -- <command>, which invokes wsl.exe and sh in the Windows SSH user’s default distribution. WSL needs no separate IP, credentials or SSH daemon. Test WSL readiness before Linux work. Upload/download use Windows SFTP paths; WSL accesses them through /mnt/c. Remote changes persist. Existing SSH agent/default keys are used when no password is stored.'},
+    runners},null,2)+'\n');
+  }
+@@ -190,7 +194,7 @@ export class RunnerManager {
+  // Only the authenticated /api/runners route calls this entrypoint. CLI,
+  // SSHME and registry requests cannot opt into it via their request body.
+  async handleWeb(input:Record<string,unknown>):Promise<unknown>{
+-  if(this.purpose!=='testing')throw Error('仅支持 Windows 测试机');
++  if(this.purpose!=='testing')throw Error('仅支持已配置的测试机');
+   return this.manage(input,true);
+  }
+  private async manage(input:Record<string,unknown>,web:boolean):Promise<unknown>{
+@@ -249,7 +253,7 @@ export class RunnerManager {
+    };
+    if(input.action==='desktop'){
+     const row=rows[0];
+-    if(!row||row.id!==input.id)throw Error('请确认当前 Windows 测试机');
++    if(!row||row.id!==input.id)throw Error('请确认当前测试机');
+     await verifyEdit(row);
+     await this.decide(row,input.desktopAllowed===true);
+     return {runner:await this.webView(row)};
+@@ -262,7 +266,7 @@ export class RunnerManager {
+     if(row.credentialFile)await rm(row.credentialFile,{force:true});return {ok:true};
+    }
+    const value=validate(input.runner),r=input.runner as Record<string,unknown>;
+-   if(this.purpose==='testing'&&value.platform!=='windows')throw new Error('请配置 Windows 电脑；Linux 通过这台电脑的 WSL 运行');
++   if(this.purpose==='testing'&&!desktopPlatform(value.platform))throw new Error('请选择 Windows、Linux 或 macOS。WSL 使用 Windows 连接。');
+    if(this.purpose==='sshme'&&!['windows','linux','macos'].includes(value.platform))throw new Error('Choose Windows, Linux or macOS');
+    if(r.password!==undefined&&(!text(r.password,4096)))throw new Error('Invalid SSH password');
+    if(r.clearPassword!==undefined&&typeof r.clearPassword!=='boolean')throw new Error('Invalid password option');
+diff --git a/src/host/tool-registry/desktop.ts b/src/host/tool-registry/desktop.ts
+index e8ddb63a2c4f864688585ba711695c3c8accced4..3e1c5a56a8b5caf69e88e1a94e4c780ab7adcb79 100644
+--- a/src/host/tool-registry/desktop.ts
++++ b/src/host/tool-registry/desktop.ts
+@@ -31,6 +31,7 @@ export class DesktopTurn {
+  private view?:string;
+  private busy=false;
+  private pending=false;
++ private journaled=false;
+  private watchable=false;
+  constructor(private provider:DesktopProvider,private binding:DesktopBinding,private mode:Level){}
+  async invoke(name:DesktopCapability['name'],args:Params,signal:AbortSignal,operationId:string):Promise<Params>{
+@@ -62,6 +63,12 @@ export class DesktopTurn {
+      ...(detail?.reportUnavailable===true?{reportUnavailable:true}:{})};
+    }
+    if(signal.aborted||!await b.current())return refused('desktop_permission_changed');
++   if(!this.journaled&&this.provider.pendingStop){
++    try{await this.provider.pendingStop(b);}
++    catch{return refused('stop_receipt_unavailable');}
++    this.journaled=true;
++    if(signal.aborted||!await b.current())return refused('desktop_permission_changed');
++   }
+    const reply=await session.invoke({name,arguments:args,operationId,signal});
+    const r=reply.result;
+    // The device cannot attest a disk write. Only the provider's positive,
+diff --git a/src/host/tool-registry/service.ts b/src/host/tool-registry/service.ts
+index c680b9fe0f89f8f07d609cd96ce8828e364bc178..aeacd96622ba9ee17bf31081aed1859e474a21ae 100644
+--- a/src/host/tool-registry/service.ts
++++ b/src/host/tool-registry/service.ts
+@@ -125,7 +125,10 @@ export class CoffeeTools {
+     if(ch.turn===turn&&result&&'reminder' in result&&result.reminder&&
+        (!ch.provider?.deliversReminders||'notificationFailed' in result&&result.notificationFailed))
+      ch.notice={target:targetId(turn.target),text:result.reminder};
+-   }finally{if(ch.turn===turn)this.end(scope,task);}
++   }finally{
++    if(ch.turn===turn)this.end(scope,task);
++    await this.stopping.get(key(scope,task));
++   }
+   })();
+  }
+  end(scope:string,task:string){
+@@ -174,16 +177,19 @@ export class CoffeeTools {
+   if(ch.notice?.target!==targetId(selected)||personal)delete ch.notice;
+   if(steer&&targetId(prior?.target)!==targetId(selected))throw Error('target_changed');
+   const id=key(scope,task);
+-  const grant=ch.provider&&selected?.windows&&!personal?await b.manager?.desktopPermission():undefined;
++  const grant=ch.provider&&selected?.purpose==='testing'&&selected.platform!=='wsl'&&!personal?
++   await b.manager?.desktopPermission():undefined;
+   await this.stopping.get(id);
+   if(ch.version!==version||this.channels.get(key(scope,task))!==ch)throw Error('turn_changed');
+   const documentOwner=grant&&grant.revision===selected?.revision?JSON.stringify([grant.id,grant.revision]):undefined;
+   if(ch.document?.owner!==documentOwner)delete ch.document;
+   const release=!steer&&!automatedConversationRequest(requestId)&&/^(解除(?:只读|后台|桌面操作)限制|恢复前台控制|allow foreground control)[。！! ]*$/i.test(text.trim());
+-  const mode=grant&&b.manager?await b.manager.desktopLimit(id,desktopLimit(text),release):'view';
++  // Preserve explicit restrictions before a device, provider or grant exists.
++  // An assistance request never changes the testing task's input ceiling.
++  const mode=!personal&&b.manager?await b.manager.desktopLimit(id,desktopLimit(text),release&&!queuedTarget):'view';
+   if(ch.version!==version||this.channels.get(id)!==ch)throw Error('turn_changed');
+   const turn:Turn=ch.turn={id:randomUUID(),cancel:new AbortController(),target:selected,reports:personal?undefined:ch.provider?.reports};
+-  if(grant&&selected&&selected.revision===grant.revision&&ch.provider&&b.manager){
++  if(grant&&selected&&selected.platform!=='wsl'&&selected.revision===grant.revision&&ch.provider&&b.manager){
+    if(/^(停止|停下|别动了|暂停|stop|pause)[。！! ]*$/i.test(text.trim()))return;
+    let stopped=false;
+    const current=async()=>!stopped&&ch.turn===turn&&await b.current()&&await selected.valid()&&await grant.current()&&ch.turn===turn&&!stopped;
+@@ -193,6 +199,16 @@ export class CoffeeTools {
+     signal:turn.cancel.signal,current};
+    turn.documentOwner=documentOwner;
+    authorize(binding,{runnerRoot:b.manager.root,grantId:grant.id,mode,current,stopped:()=>{stopped=true;},
++    platform:selected.platform,
++    withConnection:selected.windows?undefined:async open=>{
++     if(!await current())throw Error('binding_changed');
++     // Do not hold the runner's serialization queue across network I/O.
++     // Recheck the turn after reading credentials and pass only routing fields.
++     const connection=await selected.withConnection(({host,username,port,platform},knownHosts,password)=>
++      ({target:{host,username,port,platform},knownHosts,password}));
++     if(!await current())throw Error('binding_changed');
++     return open(connection.target,connection.knownHosts,connection.password);
++    },
+     saveTarget:async()=>await current()&&ch.document?.owner===documentOwner?ch.document?.spec:undefined});
+    turn.desktop=new DesktopTurn(ch.provider,binding,mode);
+   }
+diff --git a/test/desktop-r10.test.ts b/test/desktop-r10.test.ts
+index 1fd55a5c43d77339da07a0d1a1e0197a54dccdc9..3eb1eac8db7dbcae7416dd1c6d0cc8893ce72d02 100644
+--- a/test/desktop-r10.test.ts
++++ b/test/desktop-r10.test.ts
+@@ -8,7 +8,7 @@ import {createV2DesktopProvider} from '../src/host/desktop-r10.js';
+ import {desktopDirectory,type DesktopBinding} from '../src/host/desktop-provider.js';
+ import {RunnerManager} from '../src/host/runners.js';
+
+-it('loads the installable R12 package only for selected tasks and keeps withdrawal separate from SSH',async()=>{
++it('loads the installable R13 package only for selected tasks and keeps withdrawal separate from SSH',async()=>{
+  const root=await mkdtemp(join(tmpdir(),'r10-v2-'));
+  const manager=new RunnerManager(join(root,'runners'));
+  const options={root:join(root,'desktop'),tasks:['first/job']};
+@@ -16,7 +16,7 @@ it('loads the installable R12 package only for selected tasks and keeps withdraw
+  try{
+   const notices:any[]=[];
+   const unsubscribe=provider.subscribe!((b,notice)=>notices.push([b.task,notice]));
+-  expect(desktopDirectory(provider)).toMatchObject({version:'0.10.0',availability:'registered'});
++  expect(desktopDirectory(provider)).toMatchObject({version:'0.11.0',availability:'registered'});
+   expect(provider.accepts?.('first','job')).toBe(true);
+   expect(provider.accepts?.('second','job')).toBe(false);
+   expect(provider.accepts?.('first','second')).toBe(false);
+diff --git a/test/r13-desktop.test.ts b/test/r13-desktop.test.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..2bb6bd70ed506128ff7f317b619abc68b422437d
+--- /dev/null
++++ b/test/r13-desktop.test.ts
+@@ -0,0 +1,144 @@
++import {it} from 'vitest';
++import assert from 'node:assert/strict';
++import {mkdtemp,rm} from 'node:fs/promises';
++import {tmpdir} from 'node:os';
++import {join} from 'node:path';
++import {RunnerManager} from '../src/host/runners.js';
++
++const row={name:'Desk',host:'example.invalid',port:22,username:'fixture',workdir:''};
++for(const platform of ['linux','macos','windows'])it('accepts one authorized '+platform+' device, never WSL or personal desktop grants',async()=>{
++ const root=await mkdtemp(join(tmpdir(),'desktop-platform-'));
++ try{
++  const manager=new RunnerManager(root);
++  await assert.rejects(manager.handleWeb({action:'save',runner:{...row,platform:'wsl'}}));
++  const {runner:saved}=await manager.handleWeb({action:'save',runner:{...row,platform},desktopAllowed:true}) as any;
++  const grant=await manager.desktopPermission();
++  assert.equal(saved.desktopAllowed,true);
++  assert.equal((await manager.boundTarget())?.platform,platform);
++  assert.ok(await grant?.current());
++  assert.equal(await new RunnerManager(root,'sshme').desktopPermission(),undefined);
++  await manager.handleWeb({action:'desktop',id:saved.id,desktopAllowed:false,desktopVersion:saved.desktopVersion});
++  assert.equal(await grant!.current(),false);
++ }finally{await rm(root,{force:true,recursive:true});}
++});
++
++import {createServer} from 'node:http';
++import {once} from 'node:events';
++import {randomUUID} from 'node:crypto';
++import {CoffeeTools} from '../src/host/tool-registry/service.js';
++import {resolveAuthorizedWindowsTurn,type DesktopAuthority,type ManagedProvider} from '../src/host/desktop-authority.js';
++async function channel(root:string,provider?:ManagedProvider){
++ const manager=new RunnerManager(root);
++ const tools=new CoffeeTools(provider);
++ const server=createServer((req,res)=>{void tools.handle(req,res)});
++ server.listen(0,'127.0.0.1');await once(server,'listening');
++ const url='http://127.0.0.1:'+(server.address() as any).port+'/coffee-tools';
++ const ctx={scope:'owner',task:'work',engine:'pi' as const,generation:'run',manager,workspace:root,current:async()=>true};
++ const endpoint=tools.open(url,ctx);
++ const request=async(tool:string,args:object)=>(await fetch(url,{method:'POST',headers:{authorization:'Bearer '+endpoint.token},
++  body:JSON.stringify({tool,args})})).json() as Promise<any>;
++ const call=async(query:string,args:object={})=>{
++  const found=(await request('search',{query})).matches[0];
++  assert.equal(found.name,query);
++  return request('call',{handle:found.handle,arguments:args});
++ };
++ const begin=(text:string)=>tools.begin(ctx.scope,ctx.task,text,randomUUID());
++ return {manager,begin,call,settle:()=>tools.settle(ctx.scope,ctx.task),close:async()=>{await tools.close();server.closeAllConnections();server.close();}};
++}
++function fake(open:ManagedProvider['open']):ManagedProvider {
++ return {id:'desktop-runner',version:'0.11.0',capabilities:[
++  {name:'desktop.inspect',description:'Inspect',effect:'observe',inputSchema:{type:'object',properties:{requestControl:{type:'boolean'}},additionalProperties:false}},
++  {name:'desktop.status',description:'Status',effect:'read',inputSchema:{type:'object',properties:{},additionalProperties:false}}
++ ],open};
++}
++it('keeps restrictions made before a device exists across a Host restart and later authorization',async()=>{
++ const tmp=await mkdtemp(join(tmpdir(),'desktop-new-')),root=join(tmp,'private');
++ try{
++  const before=await channel(root);
++  try{await before.begin('只看，不要编辑');}finally{await before.close();}
++  const after=await channel(root,fake(async()=>{throw Error('must not open');}));
++  try{
++   await after.manager.handleWeb({action:'save',runner:{...row,platform:'windows'},desktopAllowed:true});
++   await after.begin('继续');
++   assert.equal((await after.call('desktop.status')).access,'view');
++   assert.equal((await after.call('desktop.inspect',{requestControl:true})).reason,'view_only');
++  }finally{await after.close();}
++ }finally{await rm(tmp,{recursive:true,force:true});}
++});
++
++for(const platform of ['linux','macos'])it('binds a private '+platform+' connection to the authorized turn, revoked on replacement',async()=>{
++ const root=await mkdtemp(join(tmpdir(),'desktop-bind-'));
++ let privateGrant:DesktopAuthority|undefined;
++ const host=await channel(root,fake(async binding=>{
++  privateGrant=await resolveAuthorizedWindowsTurn(binding);
++  return {async invoke(){return {status:'ok',result:{status:'observed',access:'view'}}},async close(){}};
++ }));
++ try{
++  const {runner:saved}=await host.manager.handleWeb({action:'save',runner:{...row,platform,password:'fixture-only'},desktopAllowed:true}) as any;
++  await host.begin('不要打扰鼠标');
++  const result=await host.call('desktop.inspect');
++  assert.equal(result.status,'observed');
++  assert.equal(privateGrant?.platform,platform);
++  assert.equal(privateGrant?.mode,'background');
++  assert.doesNotMatch(JSON.stringify(result),/fixture-only|known_hosts|example.invalid/);
++  const connect=privateGrant!.withConnection!;
++  const seen=await connect((r,knownHosts,password)=>[r.host,knownHosts,password]);
++  assert.deepEqual(seen,[row.host,join(root,'known_hosts'),'fixture-only']);
++  assert.deepEqual(await connect(r=>Object.keys(r).sort()),['host','platform','port','username']);
++  assert.equal(await connect(async()=>privateGrant!.current()),true);
++  await host.manager.handleWeb({action:'save',runner:{...saved,host:'changed.invalid',clearPassword:true}});
++  await assert.rejects(connect(()=>{throw Error('released secret');}),/target_changed|binding_changed/);
++ }finally{await host.close();await rm(root,{recursive:true,force:true});}
++});
++
++import {stopReceipts} from '../src/host/desktop-r10.js';
++import type {DesktopBinding} from '../src/host/desktop-provider.js';
++it('remembers interrupted stop across restart, scoped to the target, without stale overwrite',async()=>{
++ const root=await mkdtemp(join(tmpdir(),'desktop-stop-'));
++ const binding:DesktopBinding={scope:'owner',task:'work',generation:'one',runtimeId:'host',engine:'pi',
++  turn:randomUUID(),target:{purpose:'testing',alias:'desk',revision:'A'},signal:new AbortController().signal,current:async()=>true};
++ try{
++  const receipts=stopReceipts(root);
++  await receipts.pendingStop(binding);
++  await receipts.finish(binding,{confirmed:true,displayReturned:true});
++  const newer={...binding,turn:randomUUID()};
++  await receipts.pendingStop(newer);
++  await receipts.finish(binding,{confirmed:true,displayReturned:true});
++  const restored=stopReceipts(root);
++  assert.equal((await restored.lastStop(newer))?.reason,'stop_unknown');
++  assert.equal((await restored.lastStop(newer))?.confirmed,false);
++  assert.equal(await restored.lastStop({...newer,target:{...newer.target,revision:'B'}}),undefined);
++  await restored.finish(newer,{confirmed:false,displayReturned:false});
++  assert.equal((await restored.lastStop(newer))?.confirmed,false);
++ }finally{await rm(root,{recursive:true,force:true});}
++});
++it('journals before dispatch and settles only after asynchronous desktop return',async()=>{
++ const root=await mkdtemp(join(tmpdir(),'desktop-return-')),calls:string[]=[];
++ const host=await channel(root,{...fake(async()=>({
++  async invoke(){calls.push('invoke');return {status:'ok',result:{status:'observed'}};},
++  async close(){await new Promise(resolve=>setImmediate(resolve));calls.push('returned');}
++ })),async pendingStop(){calls.push('pending');}});
++ try{
++  await host.manager.handleWeb({action:'save',runner:{...row,platform:'linux'},desktopAllowed:true});
++  await host.begin('inspect');
++  await host.call('desktop.inspect');
++  await host.call('desktop.inspect');
++  await host.settle();
++  assert.deepEqual(calls,['pending','invoke','invoke','returned']);
++ }finally{await host.close();await rm(root,{recursive:true,force:true});}
++});
++
++it('keeps the platform selector in saved rows and describes native POSIX tooling',async()=>{
++ const {readFile}=await import('node:fs/promises');
++ const html=await readFile('public/index.html','utf8');
++ const choices=html.match(/<select id="runner-platform"[^>]*>([\s\S]*?)<\/select>/)?.[1]??'';
++ assert.deepEqual([...choices.matchAll(/value="(\w+)"/g)].map(m=>m[1]),['windows','linux','macos']);
++ const root=await mkdtemp(join(tmpdir(),'desktop-usage-'));
++ try{
++  const manager=new RunnerManager(root);
++  await manager.handleWeb({action:'save',runner:{...row,platform:'linux'}});
++  const config=JSON.parse(await readFile(manager.configPath,'utf8'));
++  assert.doesNotMatch(config.usage.operations.join(' '),/--env/);
++  assert.doesNotMatch(config.usage.notes,/wsl\.exe/i);
++ }finally{await rm(root,{recursive:true,force:true});}
++});
+diff --git a/test/runners-http.test.ts b/test/runners-http.test.ts
+index 7207b4ee37533801ed24abcf43cc9cfd02e2f2f5..dbe665554135aff7142ced5fa4400e6875834884 100644
+--- a/test/runners-http.test.ts
++++ b/test/runners-http.test.ts
+@@ -45,10 +45,19 @@ it('rejects option injection, unknown ids, invalid fields and cross-site Web cha
+  const r=await fetch(url+'/api/runners',{method:'POST',headers:{origin:url,'content-type':'application/json'},body:JSON.stringify({action:'save',runner:input})});expect(r.status).toBe(200);
+  expect((await call({action:'list'})).body.runners).toHaveLength(1);
+ });
+-it('accepts only one Windows computer and describes WSL through the same SSH endpoint',async()=>{
++it.each(['linux','macos'])('saves a native %s test computer without a WSL probe',async platform=>{
++ const {call,manager}=await setup();
++ const saved=await call({action:'save',runner:{...input,platform,workdir:'/tmp'}});
++ expect(saved.status).toBe(200);
++ expect(saved.body.runner).toMatchObject({platform,desktopAllowed:false});
++ const id=saved.body.runner.id;
++ const run=vi.spyOn(manager('alice'),'run').mockResolvedValue({code:0,stdout:'coffee-runner-ready\n',stderr:''});
++ expect((await call({action:'test',id})).body.ok).toBe(true);
++ expect(run.mock.calls).toEqual([[id,{kind:'test'}]]);
++});
++it('accepts only one computer and describes WSL through the Windows SSH endpoint',async()=>{
+  const {call,manager}=await setup();const windows={...input,platform:'windows',workdir:'C:/work'};
+  expect((await call({action:'save',runner:{...windows,platform:'wsl',workdir:'/tmp'}})).status).toBe(409);
+- expect((await call({action:'save',runner:{...windows,platform:'linux',workdir:'/tmp'}})).status).toBe(409);
+  const first=await call({action:'save',runner:windows});expect(first.status).toBe(200);
+  expect((await call({action:'save',runner:{...windows,name:'second'}})).status).toBe(409);
+  const update=await call({action:'save',runner:{...windows,id:first.body.runner.id,name:'same computer'}});expect(update.status).toBe(200);
+diff --git a/test/runners-ui.test.ts b/test/runners-ui.test.ts
+index 54391b35e148cc71cd7338255917d3555e3d38d7..9d531a20c578adec4d01041fd4930b44d476e546 100644
+--- a/test/runners-ui.test.ts
++++ b/test/runners-ui.test.ts
+@@ -21,10 +21,18 @@ it('opens from the Logo menu, saves/tests/edits/deletes without exposing a saved
+  const fill=(id:string,value:string)=>{(document.getElementById(id) as HTMLInputElement).value=value;};
+  fill('runner-name','Test <server>');fill('runner-host','localhost');fill('runner-username','tester');fill('runner-password','fixture-secret');
+  document.getElementById('runner-form')!.dispatchEvent(new Event('submit',{cancelable:true}));await tick();
+- expect(document.getElementById('runner-platform')).toBeNull();expect(calls.find(c=>c.action==='save').runner.platform).toBe('windows');expect(calls.find(c=>c.action==='save').runner.password).toBe('fixture-secret');expect(document.body.textContent).not.toContain('fixture-secret');expect((document.getElementById('runner-password') as HTMLInputElement).value).toBe('');
++ const platform=document.getElementById('runner-platform') as HTMLSelectElement;
++ expect(platform.value).toBe('windows');expect([...platform.options].map(item=>item.value)).toEqual(['windows','linux','macos']);
++ expect(calls.find(c=>c.action==='save').runner.platform).toBe('windows');expect(calls.find(c=>c.action==='save').runner.password).toBe('fixture-secret');expect(document.body.textContent).not.toContain('fixture-secret');expect((document.getElementById('runner-password') as HTMLInputElement).value).toBe('');
+  expect(document.querySelector('#runners-list server')).toBeNull();expect(document.querySelector('#runners-list')!.textContent).toContain('Test <server>');
+  (document.querySelector('[data-runner-action="test"]') as HTMLButtonElement).click();await tick();expect(document.getElementById('runners-status')!.textContent).toBe('连接成功');
+  expect((document.getElementById('runner-password') as HTMLInputElement).value).toBe('');
+  fill('runner-name','Changed');document.getElementById('runner-form')!.dispatchEvent(new Event('submit',{cancelable:true}));await tick();expect(calls.filter(c=>c.action==='save').at(-1).runner.id).toBe('runner-1');expect(rows).toHaveLength(1);
++ for(const next of ['linux','macos']){
++  fill('runner-platform',next);
++  document.getElementById('runner-form')!.dispatchEvent(new Event('submit',{cancelable:true}));await tick();
++  expect(calls.filter(c=>c.action==='save').at(-1).runner.platform).toBe(next);
++  expect(platform.value).toBe(next);
++ }
+  (document.querySelector('[data-runner-action="delete"]') as HTMLButtonElement).click();await tick();expect(calls.at(-2)).toMatchObject({action:'delete',id:'runner-1'});expect(document.querySelector('#runners-list')!.textContent).toContain('尚未配置');
+ });

@@ -1,5 +1,7 @@
 # 153 测试交接卡
 
+本卡的 153 范围对应 Windows。R13 Linux 使用用户另行授权的 154，详见[独立报告](progress/154/r13-development/README.md)。两边的桌面、授权和证据各自独立。macOS 停在实机前。
+
 **153 是用户已授权访问的专用 Windows 测试机。** 自 2026-12-22 起，按用户决定取消全部 A/B 对照。123 上的 Agent 经候选桌面助手控制 153。153 本地 Codex 已卸载，无需安装、启动或登录。沿用本对话已给的访问、命令、文件与 RDP 桌面恢复授权。默认入口若绑定 151，核对或准备只指向 153 的候选通道。
 
 **153 在线但断开或锁定时**，可以核对设备与会话后正常用 RDP 接回原登录，事后核实原登录、外壳及保护状态。日常开发和单项恢复诊断直接使用既有授权，无需个人 /sshme，无需用户先做一次人工关窗。真实 G1 的关窗记录单独采集。
@@ -50,6 +52,6 @@
 
 - 123 只做模型控制与调度。按任务隔离旧链路，可复用已获准的 CLI 和登录。核实合并后的工具清单、实际接收模块、命令、文件和 GUI 的目标、助手版本及同一试次回执。线上 151 配置保持原样。上一轮[独立候选记录](archive/history/153-AB-isolated-5c6f820/153-isolation.md)只证明有过此做法，不能证明本次配置已生效。
 - 若只看到 151，不向它发送 inspect。记录缺少的是专用绑定、候选接收方、服务、退出观察还是认证结果。未发起 RDP 时不报认证失败。已知主动锁屏时，当前候选的关窗试验仍须按实际限制停止，单列为尚不支持该初态。按[产品工作流](WORKFLOW.md)，有适用许可的主动和自动锁屏恢复是待验目标。用户明确停止、接管、撤权、身份不明或未决输入时停止后续动作。不得伪造关窗事实、代答审批或改写运行配置。
-- 所有 GUI 样本与实验取证都在 153。共享 Linux Host 和 WSL 不跑测试。先在正确通道用 coffee_desktop.inspect 指定 window，有歧义按返回的 ID 选窗。修改前携带 requestControl 并核实控制权。每步检查回执，不重放效果未知的输入。禁止 SSH 输入模拟或脚本代做 GUI。本对话的 153 授权覆盖日常开发所需的远程访问。正式模型批次按其测试范畴和费用授权执行。
+- Windows GUI 样本与实验取证都在 153。共享 Linux Host 和 WSL 不跑测试。先在正确通道用 coffee_desktop.inspect 指定 window，有歧义按返回的 ID 选窗。修改前携带 requestControl 并核实控制权。每步检查回执，不重放效果未知的输入。禁止 SSH 输入模拟或脚本代做 GUI。本对话的 153 授权覆盖日常开发所需的远程访问。正式模型批次按其测试范畴和费用授权执行。
 
 以下均为历史参考，不再作为验收或计分要求。[旧计分手册](sources/server/docs/testing/tool-registry-153.md)、 [V2.2 隔离规则](archive/history/153-AB-framework-v2.2/02-contract.md)、[题目清单](archive/history/153-AB-framework-v2.2/protocol/01-questions.md)、[顺序表](archive/history/153-AB-framework-v2.2/protocol/03-schedule.csv)和[B 组历史试次](archive/history/153-Codex-MCP-20261219/report.md)。

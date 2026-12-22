@@ -16,13 +16,15 @@ compile_guide() {
 }
 compile_guide -framework Foundation StateTests.m -o "$dest/test-state"
 "$dest/test-state"
+compile_guide -framework Cocoa -framework QuartzCore DragTests.m -o "$dest/test-drag"
+"$dest/test-drag"
 compile_guide -Os -arch arm64 -arch x86_64 -framework Cocoa -framework QuartzCore Guide.m -o "$app/Contents/MacOS/CoffeeSetup"
 /usr/bin/codesign --force --sign - --timestamp=none "$app"
 /usr/bin/codesign --verify --strict --deep "$app"
 /usr/bin/lipo -archs "$app/Contents/MacOS/CoffeeSetup"
 cd "$dest"
 export COPYFILE_DISABLE=1
-archive="PI-Coffee-Mac-Setup-0.11.1.tar.gz"
+archive="PI-Coffee-Mac-Setup-0.11.2.tar.gz"
 /usr/bin/tar --no-xattrs -czf "$archive" "PI Coffee Setup.app"
 /usr/bin/shasum -a 256 "$archive" "PI Coffee Setup.app/Contents/MacOS/CoffeeSetup"
 wc -c "$archive"

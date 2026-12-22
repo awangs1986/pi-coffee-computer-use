@@ -16,9 +16,9 @@ const linux={
   binary:'a2c1c2de1b92851b8a90d68b5a36c6731638a1ce0b6b6557e81b4b77a7112e23'
 };
 const guideRelease=Object.freeze({
-  version:'0.11.1',bytes:44715,
-  sha256:'7285262e48f8d6d2794fa4635cb760b158a90c704d0a1c2a05a4be2c303b0189',
-  binary:'e1986d5d454407f271e5012bde93e1324933fcb7bfd4c6956f5bbdf9c3358592'
+  version:'0.11.2',bytes:46342,
+  sha256:'9ad5e9b3bf5f452150cdcf68fd260ad3897890efb10bf841785d3fbdde12c26b',
+  binary:'54bd9f0c39f4e2a6cdcf1da27d638c67f014b68f81c2de0ca3901d1c5fde5bc3'
 });
 const digest=b=>createHash('sha256').update(b).digest('hex');
 const quote=s=>"'"+s.replaceAll("'","'\\''")+"'";

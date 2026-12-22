@@ -93,7 +93,7 @@ test('a changed host or a revoked grant cannot continue deployment or publish re
 
 const base='/Users/test/.pi-coffee-desktop-r13/';
 const driver=base+'driver-'+macRelease.sha256+'/cua-macos/'+macRelease.version+'/cua-driver';
-const guide=base+'guide-0.11.1/PI Coffee Setup.app';
+const guide=base+'guide-0.11.2/PI Coffee Setup.app';
 test('explicit start launches only the setup entry and suppresses private fields',async t=>{
   const calls=ssh(t,(_,n)=>[{stdout:'Darwin\nx86_64\n'},{stdout:JSON.stringify({driver,guide})},
     {stdout:'{"state":"pending","step":"accessibility","reason":"desktop_locked","guideOpened":true,"pid":704}'}][n-1]??{code:22});
@@ -114,7 +114,7 @@ test('missing and corrupt archives stay local, and a foreign guide path cannot b
   const calls=ssh(t,c=>({stdout:c.command.includes('uname -s')?'Darwin\narm64\n':JSON.stringify(reply)}));
   const start=()=>run({action:'start',assets});
   assert.equal((await start()).reason,'deployment_asset_missing');
-  await writeFile(join(assets,'PI-Coffee-Mac-Setup-0.11.1.tar.gz'),'unverified bytes');
+  await writeFile(join(assets,'PI-Coffee-Mac-Setup-0.11.2.tar.gz'),'unverified bytes');
   assert.equal((await start()).reason,'deployment_asset_mismatch');
   reply={driver,guide:'/Applications/PI Coffee Setup.app'};
   assert.equal((await start()).reason,'deployment_failed');
@@ -139,5 +139,5 @@ test('a pinned guide can be uploaded to a Mac with a cached driver and is not re
   assert.equal((await start()).state,'pending');
   assert.equal((await start()).state,'pending');
   assert.equal(launches,2);
-  assert.deepEqual(calls.map(c=>c.bytes).filter(Boolean),[44715]);
+  assert.deepEqual(calls.map(c=>c.bytes).filter(Boolean),[46342]);
 });

@@ -12,6 +12,8 @@
 
 ## R13.1 Mac 首次设置
 
+0.11.2 在初版 0d38b59 基础上修复原生拖动手势冲突，新增 AppKit 回归。请配套 0.11.2 的向导、依赖包和依赖锁。
+
 在 19ccebc 上新增 [AppKit 原生向导](tools/r13/mac-guide/)、[设备端](tools/r13/device/mac-setup.mjs)、[Host 与 Web](tools/r13/v2/mac-setup.md)。从 42d0e85 使用完整补丁即可还原 V2。向导随离线制品单独分发。构建见 [Mac 说明](tools/r13/MAC.md)，[105 现场](progress/105/r13.1/README.md)列出未验收范围。
 
 ## R13 候选

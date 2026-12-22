@@ -26,7 +26,7 @@ test('R13 builds from the pinned R12, keeps a single bundled ws, validates packe
   {skip:!base||!npm},t=>{
   const out=join(target(t),'output');
   const report=JSON.parse(run(base,out));
-  assert.equal(report.version,'0.11.1');
+  assert.equal(report.version,'0.11.2');
   assert.equal(report.installed,true);
   assert.match(report.sha256,/^[a-f0-9]{64}$/);
   const sum=readFileSync(join(out,'package/FILES.sha256'),'utf8');

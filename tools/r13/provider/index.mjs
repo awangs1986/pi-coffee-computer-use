@@ -7,7 +7,7 @@ import {currentCheckpoint,recordClosure,wasClosed,confirmReopen,verifyReopenedTe
 import {open,readFile,mkdir,writeFile,rename} from 'node:fs/promises';
 import {join} from 'node:path';
 const hash=parts=>createHash('sha256').update(JSON.stringify(parts)).digest('hex');
-const version='0.11.1';
+const version='0.11.2';
 const unknown=()=>({status:'effect_unknown',reason:'receipt_unavailable',result:{status:'effect_unknown',dispatch:'unknown',canReplay:false}});
 const refused=reason=>({status:'refused',reason,result:{status:'refused',reason,dispatch:'not_sent',canReplay:false}});
 const reason=e=>/^[a-z][a-z_0-9]{1,63}$/.test(e?.message)?e.message:'desktop_unavailable';

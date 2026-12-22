@@ -26,8 +26,13 @@ static NSButton *button(NSView *view,NSString *name,NSRect frame,id target,SEL a
 @interface AppTile : NSView <NSDraggingSource>
 @property(strong) NSURL *bundle;
 @property(strong) NSImage *icon;
+@property NSPoint downPoint;
+@property BOOL armed;
 @end
 @implementation AppTile
+// The entire tile (including its labels) owns the gesture, even while
+// System Settings is the key window. Never delegate it to window motion.
+- (BOOL)mouseDownCanMoveWindow {return NO;}
 - (BOOL)acceptsFirstMouse:(NSEvent *)event {return YES;}
 - (NSView *)hitTest:(NSPoint)point {return [super hitTest:point]?self:nil;}
 - (void)resetCursorRects {[self addCursorRect:self.bounds cursor:NSCursor.openHandCursor];}
@@ -38,7 +43,15 @@ static NSButton *button(NSView *view,NSString *name,NSRect frame,id target,SEL a
     [self.icon drawInRect:NSMakeRect(13,12,48,48)];
 }
 - (void)mouseDown:(NSEvent *)event {
-    if(!self.bundle)return;
+    self.armed=self.bundle.isFileURL && self.icon && event.type==NSEventTypeLeftMouseDown;
+    self.downPoint=event.locationInWindow;
+}
+- (void)mouseUp:(NSEvent *)event {self.armed=NO;}
+- (void)mouseDragged:(NSEvent *)event {
+    if(!self.armed || event.type!=NSEventTypeLeftMouseDragged || self.hiddenOrHasHiddenAncestor)return;
+    NSPoint now=event.locationInWindow;
+    if(hypot(now.x-self.downPoint.x,now.y-self.downPoint.y)<3.0)return;
+    self.armed=NO;
     NSDraggingItem *item=[[NSDraggingItem alloc] initWithPasteboardWriter:self.bundle];
     NSPoint at=[self convertPoint:event.locationInWindow fromView:nil];
     [item setDraggingFrame:NSMakeRect(at.x-24,at.y-24,48,48) contents:self.icon];
@@ -72,7 +85,8 @@ static NSButton *button(NSView *view,NSString *name,NSRect frame,id target,SEL a
     self.panel.titleVisibility=NSWindowTitleHidden;
     self.panel.titlebarAppearsTransparent=YES;
     self.panel.releasedWhenClosed=NO;
-    self.panel.movableByWindowBackground=YES;
+    self.panel.movable=YES;
+    self.panel.movableByWindowBackground=NO;
     self.panel.delegate=self;
     self.panel.collectionBehavior=NSWindowCollectionBehaviorMoveToActiveSpace|NSWindowCollectionBehaviorFullScreenAuxiliary;
     NSView *v=self.panel.contentView;
@@ -103,8 +117,6 @@ static NSButton *button(NSView *view,NSString *name,NSRect frame,id target,SEL a
     self.openSettings.keyEquivalent=@"\r";
     NSRect screen=NSScreen.mainScreen.visibleFrame;
     [self.panel setFrameTopLeftPoint:NSMakePoint(NSMaxX(screen)-440, NSMidY(screen)+193)];
-    [self.panel makeKeyAndOrderFront:nil];
-    [NSApp activate];
 }
 - (void)open:(id)sender {
     if(self.phase==Completed){[self finish:sender];return;}
@@ -148,10 +160,11 @@ static NSButton *button(NSView *view,NSString *name,NSRect frame,id target,SEL a
     self.recheck.hidden=!authorizing && next!=Verifying && next!=Interrupted;
     self.reveal.hidden=!authorizing;
     self.later.hidden=next==Completed;
+    if(!authorizing)self.tile.armed=NO;
     self.tile.hidden=!authorizing;
     self.checking=NO; self.recheck.enabled=YES;
     self.openSettings.title=next==Completed?@"完成":@"打开系统设置";
-    self.hint.stringValue=@"拖到系统设置的应用列表 ↑";
+    self.hint.stringValue=@"按住这张卡片，拖到系统设置的列表";
     self.notice.stringValue=@"";
     self.step.stringValue=@"";
     self.detail.stringValue=@"";
@@ -161,7 +174,7 @@ static NSButton *button(NSView *view,NSString *name,NSRect frame,id target,SEL a
         self.lastStep=control?@"accessibility":@"screen";
         self.headline.stringValue=control?@"允许操作应用":@"允许查看窗口";
         self.reason.stringValue=control?@"让桌面助手在你指定的应用中点击和输入。请在系统设置中打开 Cua Driver 旁的开关。":@"让桌面助手查看窗口画面并核对操作结果。请在录屏设置中打开 Cua Driver 旁的开关。";
-        self.detail.stringValue=@"列表里找不到？把上方图标拖进去。若无法拖入，点列表下方的 ＋，再点「显示应用」，将选中的应用拖进选择框。";
+        self.detail.stringValue=@"找不到 Cua Driver？请拖入上方图标。若列表不接收，点 ＋ 和「显示应用」，把选中的应用拖进选择框。";
         self.notice.stringValue=@"等待系统确认 · 已开启可重新检测";
     }else if(next==WaitingForUnlock){
         self.headline.stringValue=@"解锁后继续设置";
@@ -265,6 +278,8 @@ static NSButton *button(NSView *view,NSString *name,NSRect frame,id target,SEL a
        folder.st_uid!=getuid() || (folder.st_mode & 0777)!=0700){[NSApp terminate:nil];return;}
     self.statusPath=[base stringByAppendingPathComponent:@"guide-status.json"];
     [self makeWindow];
+    [self.panel makeKeyAndOrderFront:nil];
+    [NSApp activate];
     [self render:@{@"state":@"checking"}];
     [self startProbe];
 }

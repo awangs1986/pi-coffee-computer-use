@@ -4,7 +4,7 @@
 
 ## 发布前放入的文件
 
-R13.1 的 Mac 首次设置还需同目录的 `PI-Coffee-Mac-Setup-0.11.1.tar.gz`，长度 44715 字节，SHA-256 为 `7285262e48f8d6d2794fa4635cb760b158a90c704d0a1c2a05a4be2c303b0189`。桌面包内的 provider/deploy.mjs 固定了压缩包与可执行文件摘要。仅在首次设置或用户继续时准备向导，状态查询不会重复传包。对已就绪的连接，日常桌面工具不依赖该向导窗口。
+R13.1 的 Mac 首次设置还需同目录的 `PI-Coffee-Mac-Setup-0.11.2.tar.gz`，长度 46342 字节，SHA-256 为 `9ad5e9b3bf5f452150cdcf68fd260ad3897890efb10bf841785d3fbdde12c26b`。桌面包内的 provider/deploy.mjs 固定了压缩包与可执行文件摘要。仅在首次设置或用户继续时准备向导，状态查询不会重复传包。对已就绪的连接，日常桌面工具不依赖该向导窗口。
 
 按目标选择一组。已有符合条件的系统 Node 时可以省去 Node 压缩包。文件名采用官方原名，下载后对照 [Node 22.23.5 摘要](https://nodejs.org/dist/v22.23.5/SHASUMS256.txt) 和 [Cua Driver 0.84.1 发行页](https://github.com/trycua/cua/releases/tag/cua-driver-rs-v0.84.1)。完整摘要固定在 [部署模块](provider/deploy.mjs) 和 [Mac 模块](device/mac.mjs)。
 

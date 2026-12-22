@@ -1,17 +1,17 @@
 # R13.1 对 PI Coffee V2 的接入与验收
 
-**当前入口为 [Mac 首次设置](mac-setup.md)。** 基线为 PI-COFFEEV2 的 42d0e85de84191234bd33a0530cdf170b34185a6。完整补丁 `PI-Coffee-R13.1-V2-42d0e85.patch` 内含新版 0.11.1、依赖锁、Web、Host 及新增测试。应用后无需下面的 R13 历史补丁。构建前按 [制品说明](../DEPLOY.md) 在 Host 配置向导和相应 Mac 官方原包，启动或授权由用户在 Web 端设置。未改现网或 V2 原仓。
+**当前入口为 [Mac 首次设置](mac-setup.md)。** 基线为 PI-COFFEEV2 的 42d0e85de84191234bd33a0530cdf170b34185a6。完整补丁 `PI-Coffee-R13.1.1-V2-42d0e85.patch` 内含新版 0.11.2、依赖锁、Web、Host 及新增测试。应用后无需下面的 R13 历史补丁。构建前按 [制品说明](../DEPLOY.md) 在 Host 配置向导和相应 Mac 官方原包，启动或授权由用户在 Web 端设置。未改现网或 V2 原仓。
 
 ```sh
-git apply --check /path/to/PI-Coffee-R13.1-V2-42d0e85.patch
-git apply /path/to/PI-Coffee-R13.1-V2-42d0e85.patch
+git apply --check /path/to/PI-Coffee-R13.1.1-V2-42d0e85.patch
+git apply /path/to/PI-Coffee-R13.1.1-V2-42d0e85.patch
 npm ci --offline --ignore-scripts --no-audit --no-fund
 npm run lint
 npm run build
 npm test -- test/mac-setup.test.ts test/mac-setup-ui.test.ts test/r13-desktop.test.ts test/desktop-r10.test.ts test/coffee-tools.test.ts test/runner-desktop-permission.test.ts test/runners-http.test.ts test/runners-ui.test.ts test/runner-guidance.test.ts test/runner-native.test.ts test/runner-only.test.ts test/runner-ssh.test.ts
 ```
 
-仅用仓库源码还原时，从 42d0e85 开始，将 tools/r12/v2 的 src、test、docs 置入对应位置，再依次应用 tools/r12/v2/host-server.patch、本目录的 host.patch、mac-setup.patch、0.11.1-from-42d0e85-package.patch。将 src/host/desktop-r10.ts、test/desktop-r10.test.ts 和 test/r13-desktop.test.ts 的 0.11.0 版本更新到 0.11.1。将交付的 0.11.1 安装包放在 vendor/pi-coffee-desktop-provider-0.11.1.tgz。自行重打包时须按实际制品更新锁文件的 SHA-512。0.11.1 从同一份 R12 原包构建。Mac 原生向导单独交付。
+仅用仓库源码还原时，从 42d0e85 开始，将 tools/r12/v2 的 src、test、docs 置入对应位置，再依次应用 tools/r12/v2/host-server.patch、本目录的 host.patch、mac-setup.patch、0.11.2-from-42d0e85-package.patch。将 src/host/desktop-r10.ts、test/desktop-r10.test.ts 和 test/r13-desktop.test.ts 的 0.11.0 版本更新到 0.11.2。将交付的 0.11.2 安装包放在 vendor/pi-coffee-desktop-provider-0.11.2.tgz。自行重打包时须按实际制品更新锁文件的 SHA-512。0.11.2 从同一份 R12 原包构建。Mac 原生向导单独交付。
 
 # 归档 · R13 0.11.0 基线
 

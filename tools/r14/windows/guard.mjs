@@ -84,5 +84,10 @@ export async function openGuard({signal}={}){
     if(typeof result!=='string'||!/^\d{15,20}$/.test(result))throw Error('process_unknown');
     return result;
   }
-  return {current:()=>current(),guard,birth,close};
+  async function processInfo(pid,parent){
+    const ids=parent===undefined?[pid]:[pid,parent];
+    if(!ids.every(x=>Number.isInteger(x)&&x>0&&x<=0x7fffffff))throw Error('invalid_process');
+    return exchange([0,...ids],parent===undefined?3000:7000);
+  }
+  return {current:()=>current(),guard,birth,processInfo,close};
 }

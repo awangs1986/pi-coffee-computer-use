@@ -2,11 +2,11 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createDesktop} from './desktop.mjs';
 
-function fixture(mode='background'){
+function fixture(mode='background',options={}){
  const windows=[1,2].map(window_id=>({pid:42,window_id,title:'Draft',app_name:'Editor'}));
  const state={windows,birth:'original',foreground:2,writes:[],text:'',serial:0};
  const guard=async({window_id})=>state.windows.some(w=>w.window_id===window_id)?
-  {birth:state.birth,owner:0,focused:window_id===state.foreground,foreground:state.foreground,layout:'100%'}:null;
+  {birth:state.birth,owner:state.owners?.[window_id]??0,focused:window_id===state.foreground,foreground:state.foreground,layout:'100%'}:null;
  async function call(name,args){
   if(name==='list_windows')return {windows:state.windows};
   if(name==='get_window_state')return {pid:42,window_id:args.window_id,truncated:!!state.partial,elements:[
@@ -21,6 +21,15 @@ function fixture(mode='background'){
   if(state.failure)return state.failure;
   if(name==='set_value')state.text=args.value;
   if(name==='click'&&args.element_token==='do')state.text='Updated';
+  if(name==='hotkey'&&args.keys.join('+')==='ctrl+shift+s'){
+   state.windows.push({pid:42,window_id:3,title:'Save a copy'});
+   state.foreground=3;
+   state.owners={3:args.window_id};
+  }
+  if(name==='press_key'&&args.key==='enter'&&args.window_id===3){
+   state.windows=state.windows.filter(w=>w.window_id!==3);
+   state.foreground=2;
+  }
   if(name==='type_text')state.text+=args.text;
   if(name==='click'&&args.capture_id||name==='drag'||name==='scroll')state.picture='green';
   if(name==='hotkey'&&args.keys.join('+')==='alt+f4')state.windows=state.windows.filter(w=>w.window_id!==args.window_id);
@@ -30,7 +39,7 @@ function fixture(mode='background'){
   }
   return {effect:'unverifiable'};
  }
- const d=createDesktop({call,guard,mode,current:async()=>true,supports:()=>true,crop:image=>image});
+ const d=createDesktop({call,guard,mode,current:async()=>true,supports:()=>true,crop:image=>image,...options});
  return {...d,state};
 }
 
@@ -157,4 +166,92 @@ test('Close only the selected document and preserve restored tabs',async()=>{
  state.partial=true;
  assert.equal((await close(await control(),'Alt+F4')).reason,'multiple_tabs');
  assert.equal(state.writes.length,1);
+});
+
+test('R14.1 foreground fallback is offered only for definite background refusal and a control grant',async()=>{
+ for(const mode of ['control','background']){
+  const {inspect,run,state}=fixture(mode);
+  const window=(await inspect({window:'Draft'})).windows[0].id;
+  await inspect({window});
+  const attempt=async effect=>{
+   state.failure={error:true,code:'background_unavailable',effect};
+   const a=await inspect({window,requestControl:true});
+   return run({base:a.view,steps:[{op:'set',ref:a.controls[0].id,value:'new'}]});
+  };
+  const denied=await attempt('refused');
+  assert.equal(denied.dispatch,'not_sent');
+  assert.equal(denied.route,mode==='control'?'foreground':'blocked');
+  assert.equal(state.writes.length,1);
+  const uncertain=await attempt('unverifiable');
+  assert.equal(uncertain.status,'effect_unknown');
+  assert.notEqual(uncertain.route,'foreground');
+  assert.equal(state.writes.length,2);
+ }
+});
+
+test('R14.1 WGC recovers only a read-only window crop, never reuses a Cua frame',async()=>{
+ const {inspect,run,state}=fixture('control',{extensions:{
+  wgc:{capture:async w=>({...w,image:{data:'native',mimeType:'image/png'}})}
+ }});
+ const window=(await inspect({window:'Draft'})).windows[1].id;
+ await inspect({window});
+ const q={window,requestControl:true,region:{x:22,y:18,width:90,height:60}};
+ state.picture='valid';
+ const before=await inspect(q);
+ state.picture='';
+ const after=await inspect(q);
+ assert.equal(after.visual.source,'wgc');
+ assert.equal(after.visual.clickable,false);
+ assert.equal(after.image.data,'native');
+ assert(!after.frame);
+ const steps=[{op:'click',frame:before.frame,x:1,y:1},{op:'waitChange'}];
+ assert.equal((await run({base:after.view,steps})).dispatch,'not_sent');
+ assert.equal(state.writes.length,0);
+});
+
+test('R14.1 an owned dialog gets its own view and closing it cannot prove parent closure',async()=>{
+ const {inspect,run,state}=fixture('control');
+ const window=(await inspect({window:'Draft'})).windows[1].id;
+ await inspect({window});
+ const a=await inspect({window,requestControl:true});
+ const opened=await run({base:a.view,steps:[{op:'key',key:'Ctrl+Shift+S'}]});
+ assert.equal(opened.effect,'dialog_requested');
+ assert.equal((await inspect({window,requestControl:true})).reason,'dialog_active');
+ const child=await inspect({window:opened.dialogWindowId});
+ assert.equal(child.parentWindowId,window);
+ assert.equal(child._target.parent.window_id,2);
+ const dialog=await inspect({window:child.windowId,requestControl:true});
+ const result=await run({base:dialog.view,steps:[{op:'key',key:'Enter'}]});
+ assert.equal(result.effect,'dialog_closed');
+ assert.equal(result.parentWindowId,window);
+ assert.equal(state.windows.length,2);
+});
+
+test('R14.1 optional UIA requires a quiesced writer and a fresh native reference',async()=>{
+ const events=[];
+ let text='';
+ const uia={
+  inspect:async w=>{events.push('inspect');return {...w,controls:[{id:'own',role:'edit',enabled:true,
+   is_password:false,value:text,actions:['set']}]};},
+  dispatch:async(w,step)=>{events.push(step.ref);text=step.value;return {dispatch:'sent'};},
+  stop:async()=>{events.push('stop');return true}
+ };
+ const d=fixture('control',{extensions:{uia},quiesce:async()=>{events.push('quiesce');return true}});
+ const window=(await d.inspect({window:'Draft'})).windows[0].id;
+ await d.inspect({window});
+ const control=()=>d.inspect({window,requestControl:true});
+ const set=a=>d.run({base:a.view,steps:[{op:'set',ref:a.controls[0].id,value:'Done'}]});
+ d.state.failure={error:true,code:'background_unavailable',effect:'refused'};
+ const first=await control();
+ assert.equal((await set(first)).route,'uia');
+ assert.deepEqual(events,[]);
+ const native=await control();
+ assert.equal(native.executor,'uia');
+ assert.notEqual(native.controls[0].id,first.controls[0].id);
+ const result=await set(native);
+ assert.equal(result.executor,'uia');
+ assert.equal(result.effect,'value_readback');
+ assert.equal(d.state.writes.length,1);
+ assert.equal(await d.stop(),true);
+ assert.deepEqual(events,['quiesce','inspect','own','inspect','stop']);
 });

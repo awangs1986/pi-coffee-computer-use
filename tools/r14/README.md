@@ -1,6 +1,10 @@
-# R14 · Windows 0.9.2 RC2
+# R14.1 · Windows 0.9.3 开发候选
 
-当前交付为 [Windows 上线候选说明](RELEASE.md) 和 [151 真机记录](../../progress/151/r14/README.md)。Windows 包独立使用 Cua，Provider 0.13.0 接回现有 Work 和显示管理。见[开发清单](PLAN.md)、[构建器](build.mjs)、[Windows 工作进程](windows/worker.mjs)、[Host 会话](provider/session.mjs)和[设备摘要](provider/pins.json)。只在候选测试入口启用，未动正式服务。
+本版 [P0–P6](PLAN-14.1.md) 见[接入说明](DEVELOPMENT-14.1.md)、[151 验证](../../progress/151/r14.1/README.md)与[设备摘要](provider/pins.json)。Cua 是默认执行器，WGC 和特殊 UIA 先预留接口。P7 尚未执行。
+
+## 历史 · R14 Windows 0.9.2 RC2
+
+RC2 的 [Windows 上线候选说明](RELEASE.md)、[151 真机记录](../../progress/151/r14/README.md)和[开发清单](PLAN.md)对应提交 `c67860f`。Provider 0.13.0 接回既有 Work 和显示管理，未动正式服务。
 
 ## 历史 · Windows 0.9.1 只读加速预览
 

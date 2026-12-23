@@ -1,4 +1,4 @@
-# Private, read-only window identity probe. Input is [] or [pid,hwnd].
+# Private, read-only window and process identity probe.
 $ErrorActionPreference='Stop'
 $ProgressPreference='SilentlyContinue'
 [Console]::InputEncoding=New-Object Text.UTF8Encoding($false)
@@ -91,6 +91,31 @@ while ($null -ne ($line=[Console]::ReadLine())) {
   if ($line.Length -gt 40) { break }
   if (![CoffeeGuard]::Current()) { [Console]::WriteLine('false'); break }
   if ($line -eq '[]') { [Console]::WriteLine('true'); continue }
+  if ($line -match '^\[0,([1-9][0-9]{0,9})(?:,([1-9][0-9]{0,9}))?\]$') {
+    $childId=[int]$Matches[1]
+    $parentId=[int]$Matches[2]
+    $proc=$null
+    try {
+      try { $proc=[Diagnostics.Process]::GetProcessById($childId) }
+      catch [ArgumentException] { [Console]::WriteLine('null'); continue }
+      if ($parentId) {
+        $null=$proc.Handle
+        # Only new launches need an ownership check. A Work sample may also
+        # include session 0 command processes registered by the trusted Host.
+        $row=Get-CimInstance Win32_Process -Filter "ProcessId=$childId" -Property ParentProcessId
+        if ($row.ParentProcessId -ne $parentId -or $proc.SessionId -ne [Diagnostics.Process]::GetCurrentProcess().SessionId) {
+          throw 'unowned'
+        }
+      }
+      $record=[pscustomobject]@{pid=$childId;sessionId=$proc.SessionId;
+        createdAt=$proc.StartTime.ToUniversalTime().Ticks.ToString([Globalization.CultureInfo]::InvariantCulture);
+        workingSetMB=[math]::Ceiling($proc.WorkingSet64/1MB)}
+      if ($proc.HasExited) { [Console]::WriteLine('null') }
+      else { [Console]::WriteLine((ConvertTo-Json -Compress -InputObject $record)) }
+    } catch { [Console]::WriteLine('{"error":"process_unknown"}') }
+    finally { if ($proc) { $proc.Dispose() } }
+    continue
+  }
   if ($line -match '^\[([1-9][0-9]{0,9})\]$') {
     try {
       $proc=[Diagnostics.Process]::GetProcessById([int]$Matches[1])

@@ -4,7 +4,7 @@ import {isAbsolute,join} from 'node:path';
 import {boundTransport,createChannel} from '../../r13/provider/transport.mjs';
 
 const sha=x=>typeof x==='string'&&/^[0-9a-f]{64}$/.test(x);
-const file='coffee-092.zip',version='0.9.2';
+const file='coffee-093.zip',version='0.9.3';
 
 // Only the two package digests enter these fixed PowerShell programs. ZIP
 // bytes use stdin. Window names, input and credentials never enter argv.

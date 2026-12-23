@@ -14,7 +14,7 @@ async function fixture(mode='control'){
   async request(name,args){
    calls.push([name,args]);
    switch(name){
-    case 'open':return {platform:'windows',assistantVersion:'0.9.2',driverVersion:'0.84.1',executor:'cua'};
+    case 'open':return {platform:'windows',instance:'sample',assistantVersion:'0.9.3',driverVersion:'0.84.1',executor:'cua'};
     case 'inspect':return {status:'observed',access:args.requestControl?'control':'view',view:'v',windowId:'w',
       controls:[{enabled:true,actions:['set','invoke']}]};
     case 'run':return {status:'verified',dispatch:'sent'};

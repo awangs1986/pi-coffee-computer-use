@@ -4,12 +4,16 @@ param([ValidatePattern('^[0-9a-f]{32}$')][string]$Launch)
 $ErrorActionPreference='Stop'
 $ProgressPreference='SilentlyContinue'
 if ($Launch) {
+  . "$PSScriptRoot\session.ps1"
+  $login=Get-CoffeeSession
+  if ($login.Reason -or !$login.Login -or !$login.Instance) { exit 4 }
+  $instance=Get-CoffeeDigest ($login.Login+'/'+$login.Instance)
   $start=New-Object Diagnostics.ProcessStartInfo
   $start.FileName=Join-Path $PSScriptRoot 'node.exe'
   $start.WorkingDirectory=$PSScriptRoot
   $start.UseShellExecute=$false
   $start.CreateNoWindow=$true
-  $start.Arguments='"worker.mjs" "\\.\pipe\coffee-r14-'+$Launch+'"'
+  $start.Arguments='"worker.mjs" "\\.\pipe\coffee-r14-'+$Launch+'" "'+$instance+'"'
   foreach ($key in @('NODE_OPTIONS','NODE_PATH','NODE_COMPILE_CACHE')) {
     $start.EnvironmentVariables.Remove($key)
   }

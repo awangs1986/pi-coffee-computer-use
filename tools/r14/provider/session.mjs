@@ -1,8 +1,7 @@
 // R14 Windows branch of the portable Provider. Device-side Work owns the
 // dispatch fence and the file witness. Trusted operations are never MCP tools.
-import {createHash} from 'node:crypto';
-import {mkdir,readFile,unlink,writeFile} from 'node:fs/promises';
-import {join} from 'node:path';
+import {hostHistory} from './history.mjs';
+import {resourceBridge} from './resources.mjs';
 const refused=reason=>({status:'refused',reason,result:{status:'refused',reason,dispatch:'not_sent',canReplay:false}});
 const unknown=()=>({status:'effect_unknown',reason:'receipt_unavailable',
  result:{status:'effect_unknown',dispatch:'unknown',canReplay:false}});
@@ -15,52 +14,8 @@ const fields={
 const identity=b=>JSON.stringify([b.scope,b.task,b.generation,b.turn,b.engine,b.runtimeId,
  b.target.purpose,b.target.alias,b.target.revision]);
 const validId=id=>typeof id==='string'&&id.trim()!==''&&id.length<=256;
-const hash=value=>createHash('sha256').update(JSON.stringify(value)).digest('hex');
-// Reserve a delivery before entering the transport. Lost replies keep the
-// device fenced across turns. A summary never contains transport arguments.
-function hostHistory(root,{scope,task,generation,target}){
- const dir=join(root,'cua-receipts',hash([scope,target.purpose,target.revision]));
- const pending=join(dir,'pending'),latest=join(dir,hash([scope,task])+'.latest');
- const key=(id,kind='run')=>hash([task,generation,id,kind]);
- const read=path=>readFile(path,'utf8').catch(e=>{if(e.code!=='ENOENT')throw e});
- const append=(path,data)=>writeFile(path,data,{mode:0o600,flag:'wx',flush:true});
- async function lookup(id){
-  try{
-   const {id:original,status,progress,dispatch}=JSON.parse(await read(join(dir,key(id))));
-   const reopened=progress==='waiting_reopen'&&await read(join(dir,key(id)+'.reopened'))==='verified';
-   return envelope({id:original,status,progress:reopened?'reopened':progress,dispatch});
-  }catch{return unknown()}
- }
- async function write(id,args,send,kind='run'){
-  const token=key(id,kind),file=join(dir,token),digest=hash(args);
-  try{
-   await mkdir(dir,{recursive:true,mode:0o700});
-   await append(pending,token);
-  }catch(e){return e.code==='EEXIST'?unknown():refused('receipt_unavailable')}
-  try{
-   const prior=await read(file+'.intent');
-   if(prior){
-    const reply=prior===digest&&kind==='run'?await lookup(id):refused('operation_conflict');
-    await unlink(pending);
-    return reply;
-   }
-   await append(file+'.intent',digest);
-   await writeFile(latest,token,{mode:0o600,flush:true});
-   const reply=await send();
-   const {id:original,status,progress,dispatch}=reply.result;
-   await append(file,JSON.stringify({id:original??id,status,progress,dispatch}));
-   if(dispatch==='not_sent'||dispatch==='sent'&&['verified','delivered'].includes(status))await unlink(pending);
-   return reply;
-  }catch{return unknown()}
- }
- async function current(id){
-  try{return await read(latest)===key(id)&&await read(pending)===undefined}catch{return false}
- }
- const reopened=id=>append(join(dir,key(id)+'.reopened'),'verified');
- return {lookup,write,current,reopened};
-}
 function envelope(raw){
- const {image,_target,spec,...result}=raw;
+ const {image,_target,_launches,spec,token,...result}=raw;
  const status=['observed','delivered','verified'].includes(result.status)?'ok':result.status;
  return {status,reason:result.reason,result:{...result,canReplay:false},...(image?{image}:{})};
 }
@@ -69,6 +24,10 @@ function hints(result,mode,last){
  if(last?.status==='effect_unknown')return hint('blocked','resolve_previous_outcome');
  if(mode==='view')return hint('observe','view_only',['inspect']);
  if(result.access!=='control')return hint('control','inspect_selected_id_with_request_control',['inspect']);
+ if(result.launchRef&&mode==='control')return hint('launch','observed_installation',['launch']);
+ if(result.route==='foreground'&&mode==='control')
+  return hint('foreground',result.fallbackReason??'background_unavailable',result.commands??[]);
+ if(result.route==='blocked'||result.route==='foreground')return hint('blocked','background_unavailable');
  const actions=['set','invoke','select'].filter(name=>result.controls?.some(c=>c.enabled&&c.actions?.includes(name)));
  if(actions.length)return hint('background','semantic_control',actions);
  if(mode==='background')return hint('blocked','background_unavailable');
@@ -76,7 +35,7 @@ function hints(result,mode,last){
   hint('observe','inspect_again',['inspect']);
 }
 
-export async function openWindows({binding,grant,options={},work,onClose,connect}){
+export async function openWindows({binding,grant,options={},work,onClose,connect,resources}){
  const {mode,grantId,documentExecutable}=grant;
  if(documentExecutable!=null&&(typeof documentExecutable!=='string'||
     !/^[a-z]:[\\/][^:*?"<>|\x00-\x1f]+\.exe$/i.test(documentExecutable)||
@@ -88,8 +47,12 @@ export async function openWindows({binding,grant,options={},work,onClose,connect
     !['control','view','background'].includes(mode)||(grant.platform??'windows')!=='windows')
   throw Error('invalid_binding');
  const signature=identity(snapshot),lifetime=new AbortController();
- const history=options.root&&hostHistory(options.root,snapshot);
+ const history=options.root&&hostHistory(options.root,snapshot,{envelope,unknown,refused});
+ const bridge=resourceBridge({work,binding:snapshot,resources,options,authorized});
  let seat,client,connecting,status,busy=false,closing,last;
+ let originalInstance,workerId,previousWorker,interrupted,fatal,lastCheck=0;
+ const transient=new Set(['desktop_session_changed','desktop_locked','desktop_session_locked',
+  'driver_disconnected','driver_timeout','transport_closed','guard_unavailable']);
  async function authorized(){
   try{
    return !signal.aborted&&signal===binding.signal&&identity(binding)===signature&&
@@ -114,11 +77,51 @@ export async function openWindows({binding,grant,options={},work,onClose,connect
   if(!await displayValid())throw Error('desktop_session_changed');
   client=await connect({grant,signal:abort,valid,authorized,assets:options.assets??process.env.COFFEE_DESKTOP_ASSETS});
   if(!await valid())throw Error('binding_changed');
+  if(originalInstance&&seat?.newLogin)throw Error('login_changed');
   const hello=await client.request('open',{mode,binding:{scope,task,generation,target:{purpose,revision}},
+   ...(originalInstance?{expectedInstance:originalInstance}:{}),...(previousWorker?{previousWorker}:{}),
    ...(mode==='control'&&documentExecutable?{documentExecutable}:{})},abort);
-  if(hello?.platform!=='windows'||hello.assistantVersion!=='0.9.2'||hello.driverVersion!=='0.84.1'||hello.executor!=='cua')
+  if(hello?.platform!=='windows'||hello.assistantVersion!=='0.9.3'||hello.driverVersion!=='0.84.1'||hello.executor!=='cua')
    throw Error('driver_version_mismatch');
-  status={platform:'windows',assistantVersion:hello.assistantVersion,driverVersion:hello.driverVersion,executor:'cua'};
+  if(!hello.instance||originalInstance&&hello.instance!==originalInstance)throw Error('login_changed');
+  originalInstance=hello.instance;workerId=hello.workerId;previousWorker=undefined;
+  status={platform:'windows',assistantVersion:hello.assistantVersion,driverVersion:hello.driverVersion,
+   executor:'cua',capabilities:hello.capabilities};
+ }
+ // Retire the old writer before asking for a fresh view. A lost stop reply
+ // requires a matching durable device receipt, never a guessed timeout.
+ async function restart(){
+  if(!await valid())throw Error('binding_changed');
+  if(!originalInstance)throw Error('login_changed');
+  const old=client,display=seat;
+  client=seat=connecting=status=undefined;
+  let stopped=false;
+  try{stopped=(await old.request('close',{}))?.confirmed===true}catch{}
+  finally{old?.destroy()}
+  if(display?.ready&&!await display.release().catch(()=>false))throw Error('display_return_unconfirmed');
+  if(!stopped&&mode!=='view'){
+   if(!workerId)throw Error('stop_unknown');
+   previousWorker=workerId;
+  }
+  if(!await valid())throw Error('binding_changed');
+  connecting=start();
+  await connecting;
+  interrupted=undefined;
+ }
+ async function recover(id){
+  if(!history||mode==='view')return;
+  const op=await history.pendingOperation(id);
+  if(!op||op.blocked)return op;
+  const spec=await target(op.id);
+  const ask=ack=>client.request('reconcile',{id:op.id,kind:op.kind,spec,ack});
+  const evidence=await history.settle(op,ask,displayValid);
+  if(!evidence)return {blocked:true};
+  last={id:op.id,status:evidence.status,progress:evidence.progress};
+  return {...last,settled:true,dispatch:evidence.dispatch};
+ }
+ async function collect(raw){
+  if(raw?._launches?.length)try{await bridge.collect(raw._launches)}catch{raw.resourceWarning='registration_failed'}
+  return raw;
  }
  async function target(id){
   const spec=await grant.saveTarget?.(binding,id);
@@ -134,7 +137,8 @@ export async function openWindows({binding,grant,options={},work,onClose,connect
   const live=async()=>!requestSignal?.aborted&&await valid()&&!requestSignal?.aborted;
   if(!await live())return refused('binding_changed');
   if(name==='desktop.status')return {status:'ok',result:{status:'observed',state:status?'connected':'unverified',
-    ...status,access:mode,lastOperation:last}};
+    ...status,access:mode,lastOperation:last,...(fatal||interrupted?{state:'interrupted',reason:fatal??interrupted}:{})}};
+  if(fatal)return refused(fatal);
   const write=name==='desktop.run';
   if(!write&&(typeof a.window!=='string'||!a.window.trim()))return refused('window_required');
   if(a.requestControl!==undefined&&typeof a.requestControl!=='boolean')return refused('invalid_arguments');
@@ -144,44 +148,60 @@ export async function openWindows({binding,grant,options={},work,onClose,connect
   if(write&&(!validId(operationId)||!Array.isArray(a.steps)||!a.steps.length))return refused('invalid_arguments');
   if(write&&mode==='background'&&a.steps.some(s=>!['set','invoke','select','wait','check'].includes(s?.op)))
    return refused('background_only');
+  let restarted=false;
   if(!status){
    try{await (connecting??=start())}
    catch(e){await close().catch(()=>{});return refused(code(e))}
   }
-  if(write){
-   a.operationId=operationId;
-   const first=a.steps[0];
-   const chord=first?.op==='keys'?first.keys?.[0]:first?.op==='key'?first.key:undefined;
-   if(/^ctrl\+s$/i.test(chord??'')){
-    a.spec=await target(operationId);
-    if(!a.spec)return refused('file_target_required');
+  if(!await displayValid())interrupted='desktop_session_changed';
+  if(interrupted){
+   if(write||a.requestControl)return refused('inspect_first');
+   try{await restart();restarted=true}catch(e){return refused(fatal=code(e))}
+  }
+  if(write)a.operationId=operationId;
+  const spec=await target(operationId);
+  if(spec)a.spec=spec;
+  let reconciliation;
+  if(!write&&!a.requestControl&&history){
+   try{reconciliation=await recover()}catch(e){
+    if(transient.has(e.message))interrupted=e.message;
+    reconciliation={blocked:true};
    }
+   if(reconciliation?.blocked)last={status:'effect_unknown'};
   }
-  if(!await displayValid()){
-   abort();
-   return refused('desktop_session_changed');
-  }
+  if(a.requestControl&&last?.status==='effect_unknown')return refused('pending_receipt');
   if(!await live())return refused('binding_changed');
   const send=async()=>{
    if(!await live())return refused('binding_changed');
    try{
-    const raw=await client.request(write?'run':'inspect',a,requestSignal);
+    let raw;
+    try{
+     raw=await client.request(write?'run':'inspect',a,requestSignal);
+     if(write&&transient.has(raw.reason))interrupted=raw.reason;
+     if(!write&&transient.has(raw.reason))throw Error(raw.reason);
+    }catch(e){
+     if(!transient.has(e.message)||!await live())throw e;
+     interrupted=e.message;
+     if(write||a.requestControl||restarted)throw e;
+     try{await restart();restarted=true}catch(error){fatal=code(error);throw error}
+     if(!await live())return refused('binding_changed');
+     raw=await client.request('inspect',a,requestSignal);
+    }
+    await collect(raw);
     if(!await live())return write?unknown():refused('binding_changed');
     const reply=envelope(raw);
-    if(!write&&raw.status==='observed')reply.result.guidance=hints(raw,mode,last);
+    if(!write){
+     if(raw.status==='observed')reply.result.guidance=hints(raw,mode,last);
+     if(restarted)reply.result.reconnected=true;
+     if(reconciliation)reply.result.reconciliation=reconciliation;
+    }
     return reply;
    }catch(e){return write?unknown():refused(code(e))}
   };
   return write&&history?history.write(operationId,a,send):send();
  }
- async function sample(){
-  const summary=await client.request('resources',{});
-  if(summary.reminder&&options.onReminder&&await authorized()){
-   try{await options.onReminder(binding,summary.reminder)}catch{summary.notificationFailed=true}
-  }
-  return summary;
- }
- async function host(name,id,{openedPath,ref}={}){
+ const sample=(stage='finish')=>bridge.sample(client,stage);
+ async function host(name,id,{openedPath,ref,stage}={}){
   const verify=name==='verifyReopenedText';
   const fail=reason=>verify?false:refused(reason);
   if(busy)return fail('desktop_busy');
@@ -192,30 +212,33 @@ export async function openWindows({binding,grant,options={},work,onClose,connect
    return await valid()?summary:fail('binding_changed');
   }
   if(!status)return fail('inspect_first');
+  if((fatal||interrupted)&&name!=='receipt')return fail(fatal??'inspect_first');
   if(name==='reopen'&&mode!=='control')return fail('foreground_required');
   if(name==='reopen'&&last?.status==='effect_unknown')return fail('pending_receipt');
   busy=true;
   try{
    if(!await valid())return fail('binding_changed');
    if(name==='resources'){
-    const summary=await sample();
+    const summary=await sample(stage);
     return await valid()?summary:fail('binding_changed');
    }
+   if(name==='reconcile')return await recover(id)??{settled:false};
    const args={id};
    if(name!=='receipt'){
     args.spec=await target(id);
-    if(!args.spec||!await displayValid())return fail('file_target_required');
+    if(!await displayValid())return fail('desktop_session_changed');
     if(verify){
-     if(!ref||typeof args.spec.expectedText!=='string'||args.spec.path!==openedPath)return false;
+     if(!ref||!openedPath||args.spec&&args.spec.path!==openedPath)return false;
+     args.spec??={path:openedPath};
      args.ref=ref;
     }
    }
    if(name==='reopen'&&history)return await history.write(id,args,async()=>{
     if(!await valid())return refused('binding_changed');
-    const raw=await client.request(name,args);
+    const raw=await collect(await client.request(name,args));
     return await valid()?envelope(raw):unknown();
    },'reopen');
-   const raw=await client.request(name,args);
+   const raw=await collect(await client.request(name,args));
    if(!await valid())return name==='reopen'?unknown():fail('binding_changed');
    if(verify){
     const confirmed=raw===true||raw?.verified===true;
@@ -226,14 +249,17 @@ export async function openWindows({binding,grant,options={},work,onClose,connect
       (raw.dispatch==='not_sent'||raw.status==='verified'&&raw.dispatch==='sent'))
     last={id,status:raw.status,progress:raw.progress};
    return envelope(raw);
-  }catch{return verify?false:name==='resources'?refused('probe_unavailable'):unknown()}
+  }catch{
+   if(name==='receipt'&&history&&await valid())return history.lookup(id);
+   return verify?false:name==='resources'?refused('probe_unavailable'):unknown();
+  }
   finally{busy=false}
  }
  const abort=()=>{void close().catch(()=>{})};
  function close(){
   return closing??=Promise.resolve().then(async()=>{
    signal.removeEventListener('abort',abort);
-   const receipt={confirmed:!client,lastOperation:last};
+   const receipt={confirmed:!client&&!previousWorker,lastOperation:last};
    try{
     if(!client)lifetime.abort();
     if(status&&!busy&&!signal.aborted&&options.onReminder&&await authorized())
@@ -243,7 +269,9 @@ export async function openWindows({binding,grant,options={},work,onClose,connect
     };
     const early=client&&!status?stop():null;
     await connecting?.catch(()=>{});
-    if(client)receipt.confirmed=await (early??stop());
+    if(client)receipt.confirmed=await (early??stop())&&!previousWorker;
+    if(fatal==='stop_unknown')receipt.confirmed=false;
+    if(fatal==='display_return_unconfirmed')receipt.displayReturned=false;
    }finally{
     lifetime.abort();
     try{client?.destroy()}catch{receipt.confirmed=false}
@@ -269,8 +297,13 @@ export async function openWindows({binding,grant,options={},work,onClose,connect
    try{
     let reply;
     try{reply=await perform(req)}catch(e){reply=refused(code(e))}
+    reply.phase??=req.name==='desktop.run'?'dispatch':req.name==='desktop.inspect'?'inspect':'status';
     if(req.name==='desktop.run'&&last?.status!=='effect_unknown')
      last={id:req.operationId,status:reply.result.status,progress:reply.result.progress};
+    if(resources&&status&&!interrupted&&!fatal&&req.name!=='desktop.status'&&Date.now()-lastCheck>30000&&await valid()){
+     lastCheck=Date.now();
+     await sample('pressure').catch(()=>{reply.result.resourceWarning='probe_unavailable'});
+    }
     try{
      const logged=await work.record({name:req.name,operationId:req.operationId},reply);
      if(logged)reply.result.eventId=logged.eventId;
@@ -280,6 +313,7 @@ export async function openWindows({binding,grant,options={},work,onClose,connect
   },
   close,
   receipt:id=>host('receipt',id),
+  reconcile:id=>host('reconcile',id),
   async resumeReceipt(id){
    const last=history&&validId(id)&&await valid()?await history.lookup(id):unknown();
    const ready=!busy&&last.status==='ok'&&last.result.status==='verified'&&last.result.dispatch==='sent'&&
@@ -290,7 +324,7 @@ export async function openWindows({binding,grant,options={},work,onClose,connect
   reopen:id=>host('reopen',id),
   verifyReopenedText:(id,args)=>host('verifyReopenedText',id,args),
   confirmReopen:async()=>false,
-  checkResources:()=>host('resources')
+  checkResources:stage=>host('resources',undefined,{stage})
  };
  if(!await valid())throw Error('binding_changed');
  signal.addEventListener('abort',abort,{once:true});

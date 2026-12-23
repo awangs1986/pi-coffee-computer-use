@@ -1,6 +1,7 @@
 // The Cua channel and the guard are bound to one interactive Windows login.
 // Only Cua observes application content or sends input. Native window identity
 // is checked independently of Cua's UIA element and screenshot tokens.
+import {createExecutor,pixels} from './executor.mjs';
 import {createHash,randomBytes} from 'node:crypto';
 import {setTimeout as sleep} from 'node:timers/promises';
 
@@ -9,7 +10,6 @@ const refuse=(reason,extra)=>({status:'refused',dispatch:'not_sent',reason,...ex
 const code=e=>/^[a-z][a-z0-9_]{0,60}$/.test(e?.message)?e.message:'desktop_unavailable';
 const norm=x=>String(x??'').normalize('NFKC').trim().toLowerCase();
 const target=({pid,window_id})=>({pid,window_id});
-const positive=n=>Number.isSafeInteger(n)&&n>0;
 const same=(a,b)=>a.pid===b.pid&&a.window_id===b.window_id;
 const label=e=>String(e.label||e.name||'');
 const elements=s=>[...(s.elements??[]),...(s.observations??[])].filter(e=>
@@ -19,7 +19,6 @@ const elements=s=>[...(s.elements??[]),...(s.observations??[])].filter(e=>
 const value=e=>!e.value_truncated&&(e.is_password===false||!/edit/i.test(e.role))?e.value:undefined;
 const measure=(e,v)=>typeof v==='boolean'?(e.checked??e.selected??value(e)):
  value(e)??(/^(?:text|static|label)$/i.test(e.role)?label(e):undefined);
-const pixels=['click','doubleClick','drag','scroll'];
 const tabItem=e=>/^tab[ _-]?item$/i.test(e.role);
 
 // Inspect the full UIA snapshot, before query filtering or pagination. Only
@@ -45,51 +44,32 @@ function locate(state,el){
  return candidates.length===1?candidates[0]:undefined;
 }
 
-function actions(el,supports,foreground){
- if(!el.element_token||el.enabled===false)return [];
- const out=[];
- const offers=rx=>Array.isArray(el.actions)&&el.actions.some(a=>rx.test(a?.name??a));
- const text=/edit|^text$|text.?box|text.?field|text.?area|document|entry/i.test(el.role);
- if(!el.read_only&&!el.is_read_only){
-  if(supports('set_value')&&(text||/spin|slider/i.test(el.role)||offers(/^(set.?value|set)$/i)))out.push('set');
-  if(foreground&&text&&supports('type_text'))out.push('type');
- }
- if(supports('click')){
-  if(offers(/^select$/i)&&el.selected===false)out.push('select');
-  if(offers(/^(invoke|click|press|toggle)$/i)||/button|menu.?item|check.?box/i.test(el.role))out.push('invoke');
- }
- return out;
-}
-
-function chord(step){
- const keys=step.op==='key'?[step.key]:step.keys;
- if(!Array.isArray(keys)||keys.length!==1||typeof keys[0]!=='string')return;
- const parts=keys[0].toLowerCase().split('+');
- const modifiers=parts.slice(0,-1);
- if(!/^(?:[a-z0-9]|f[1-9]|f1[0-2]|tab|enter|space|escape|backspace|up|down|left|right|home|end|delete)$/.test(parts.at(-1))||
-   !modifiers.every(s=>/^(ctrl|shift|alt)$/.test(s))||new Set(modifiers).size!==modifiers.length)return;
- return parts;
-}
-
-export function createDesktop({mode,call,current,guard,crop,supports}){
+export function createDesktop(options){
+ const {mode,current,guard,crop}=options;
  if(!['view','background','control'].includes(mode))throw Error('mode_required');
  const registry=new Map(),seen=new Set();
- let active,busy=false;
+ const driver=createExecutor(options);
+ const {supports,prepare}=driver;
+ let active,busy=false,fallback,epoch=0;
+ const invalidate=()=>{active=fallback=undefined;registry.clear();seen.clear();epoch++};
 
  async function valid(){
+  if(!driver.available())throw Error('stop_unknown');
   if(!await current())throw Error('binding_changed');
  }
  async function windows(pid){
   await valid();
-  const result=await call('list_windows',pid?{pid}:{});
-  if(result.error||result.code||!Array.isArray(result.windows)||result.truncated)throw Error('window_list_unavailable');
-  return result.windows.filter(w=>positive(w.pid)&&positive(w.window_id)&&(!pid||w.pid===pid));
+  return driver.windows(pid);
+ }
+ function ownerOf(w){
+  return w.owner&&[...registry.values()].find(row=>seen.has(row.id)&&row.pid===w.pid&&
+   row.window_id===w.owner&&row.birth===w.birth);
  }
  async function probe(row){
   const p=await guard(target(row));
   if(!p?.birth||!Number.isSafeInteger(p.owner)||!p.layout)throw Error('window_changed');
   if(p.owner){
-   const parent=[...registry.values()].find(w=>seen.has(w.id)&&w.pid===row.pid&&w.window_id===p.owner&&w.birth===p.birth);
+   const parent=ownerOf({...row,owner:p.owner,birth:p.birth});
    if(!parent||(await guard(target(parent)))?.birth!==parent.birth)throw Error('modal_owner_unverified');
   }
   return p;
@@ -112,11 +92,28 @@ export function createDesktop({mode,call,current,guard,crop,supports}){
  }
  async function read(w,image=false){
   await valid();
-  const state=await call('get_window_state',{...target(w),tree_format:'both',
-   include_accessibility_tree:true,include_screenshot:image,...(image?{max_image_dimension:0}:{}),timeout_ms:6500});
-  if(state.error||state.code)throw Error(state.code||'window_state_unavailable');
-  if(!same(state,w))throw Error('window_changed');
-  return state;
+  return driver.read(w,image);
+ }
+ async function owned(w,rows){
+  const dialogs=[];
+  for(const row of rows){
+   if(same(row,w)||row.pid!==w.pid)continue;
+   const p=await guard(target(row));
+   if(!p||p.owner!==w.window_id||p.birth!==w.birth)continue;
+   const child=await bind(row);
+   if(child.owner!==w.window_id||child.birth!==w.birth)throw Error('modal_owner_unverified');
+   dialogs.push({id:child.id,title:row.title});
+  }
+  await valid();
+  return dialogs;
+ }
+ async function closure(w){
+  if(!await closed(w))return;
+  if(!w.owner)return {effect:'window_closed'};
+  const parent=ownerOf(w);
+  if(!parent)throw Error('modal_owner_unverified');
+  await check(parent);
+  return {effect:'dialog_closed',parentWindowId:parent.id};
  }
  async function inspect({window,requestControl=false,image=false,region,query='',offset=0}={}){
   active=undefined;
@@ -149,6 +146,13 @@ export function createDesktop({mode,call,current,guard,crop,supports}){
   const found=rows.filter(r=>same(w,r));
   if(found.length!==1)return refuse('window_changed');
   const before=await check(w);
+  const recovery=fallback?.windowId===w.id?fallback:undefined;
+  if(!recovery)fallback=undefined;
+  const dialogs=seen.has(w.id)?await owned(w,rows):[];
+  if(dialogs.length&&requestControl)return refuse('dialog_active',{dialogs});
+  const writer=requestControl&&recovery?.route==='uia'?'uia':'cua';
+  await driver.select(writer,()=>check(w));
+  await check(w);
   const state=await read(w,!!(image||region));
   const documents=tabs(state);
   const p=await check(w);
@@ -160,36 +164,49 @@ export function createDesktop({mode,call,current,guard,crop,supports}){
    const v=value(el);
    if(query&&![label(el),v,el.role].some(x=>norm(x).includes(norm(query))))continue;
    if(count++<offset||controls.length===100)continue;
-   const ref=id('r'),ops=requestControl?actions(el,supports,mode==='control'&&p.focused):[];
+   const ref=id('r'),ops=requestControl?driver.actions(el,mode==='control'&&p.focused):[];
    refs.set(ref,{el,ops:[...ops]});
    controls.push({id:ref,name:label(el).slice(0,512),role:el.role.slice(0,64),enabled:el.enabled!==false,actions:ops,
     selected:el.selected,checked:el.checked,value:typeof v==='string'?v.slice(0,2048):v,
     valueTruncated:!!el.value_truncated||typeof v==='string'&&v.length>2048});
   }
+  const parent=ownerOf(w);
   const reply={status:'observed',view:id('v'),windowId:w.id,access:requestControl?'control':'view',
+   executor:writer,source:writer,dispatch:'not_sent',
+   ...(recovery?{route:recovery.route,fallbackReason:recovery.fallbackReason}:{}),
+   ...(parent?{parentWindowId:parent.id}:{}),...(dialogs.length?{dialogs}:{}),
    title:found[0].title,controls,focused:p.focused,observationReceived:true,commands:[],documents:documents.summary,
    truncated:!!state.truncated||state.elements_complete===false||count>offset+100,
-   ...(count>offset+100?{nextOffset:offset+100}:{}),_target:{...target(w),birth:w.birth,
+   ...(count>offset+100?{nextOffset:offset+100}:{}),_target:{...target(w),birth:w.birth,owner:w.owner,title:found[0].title,
+    ...(parent?{parent:parent.subject}:{}),
     ...(documents.summary.canCloseSelected?{document:documents.names[documents.index],index:documents.index,
      siblings:groupKey(documents)}:{})}};
   reply.capabilities={controls:controls.length>0,background:controls.some(c=>c.actions.some(op=>op!=='type')),
-   foreground:requestControl&&mode==='control',imageRequested:!!(image||region),image:false};
+   foreground:requestControl&&mode==='control'&&writer==='cua',imageRequested:!!(image||region),image:false};
   if(reply.capabilities.foreground){
    if(!p.focused&&supports('bring_to_front'))reply.commands.push('activate');
    if(p.focused&&(supports('hotkey')||supports('press_key')))reply.commands.push('key','keys');
    if(controls.some(c=>c.actions.includes('type')))reply.commands.push('type');
   }
+  let imageSource='cua';
   if(image||region){
    try{
-    if(state.screenshot_error||!state.image||state.screenshot_frame_valid===false)throw Error('capture_unavailable');
-    const picture=region?await crop(state.image,region):state.image;
+    const frame=await driver.capture(w,state,async()=>{
+     if((await check(w)).layout!==p.layout)throw Error('window_changed');
+    });
+    imageSource=frame.source;
+    if(frame.fallbackReason)reply.fallbackReason=frame.fallbackReason;
+    const picture=region?await crop(frame.image,region):frame.image;
     reply.image={data:picture.data,mimeType:picture.mimeType};
     reply.capabilities.image=true;
-   }catch(e){reply.imageReason=code(e)}
+   }catch(e){
+    if(['window_changed','binding_changed','stop_unknown','modal_owner_unverified'].includes(e.message))throw e;
+    reply.imageReason=code(e);
+   }
   }
-  const watch=!!(reply.capabilities.foreground&&p.focused&&supports('click')&&reply.image&&region&&
+  const watch=!!(imageSource==='cua'&&reply.capabilities.foreground&&p.focused&&supports('click')&&reply.image&&region&&
     state.screenshot_frame_valid===true&&state.capture_id);
-  reply.visual={canWatch:watch,clickable:watch,focused:p.focused,region,source:'cua'};
+  reply.visual={canWatch:watch,clickable:watch,focused:p.focused,region,source:imageSource};
   if(watch){
    reply.frame=id('f');
    reply.commands.push('click','doubleClick');
@@ -197,7 +214,9 @@ export function createDesktop({mode,call,current,guard,crop,supports}){
   }
   await valid();
   seen.add(w.id);
+  w.subject=structuredClone(reply._target);
   if(requestControl)active={w,view:reply.view,refs,p,documents,title:reply.title,at:performance.now(),
+   source:writer,recovery,
    frame:reply.frame,region:region&&{...region},picture:reply.image?.data,capture:state.capture_id,
    width:state.screenshot_width,height:state.screenshot_height,scale:state.screenshot_scale};
   return reply;
@@ -210,50 +229,14 @@ export function createDesktop({mode,call,current,guard,crop,supports}){
   await valid();
   return true;
  }
- function prepare(a,step,rest){
-  const ref=a.refs.get(step.ref),to=target(a.w);
-  if(pixels.includes(step.op)){
-   if(!a.frame||step.frame!==a.frame||rest.length!==1||rest[0].op!=='waitChange')throw Error('fresh_frame_required');
-   const inside=(x,y)=>[x,y].every(Number.isSafeInteger)&&x>=0&&y>=0&&x<a.region.width&&y<a.region.height;
-   if(!inside(step.x,step.y))throw Error('outside_region');
-   const x=step.x+a.region.x,y=step.y+a.region.y;
-   if(step.op==='drag'){
-    const {toX,toY,durationMs=350}=step;
-    if(!inside(toX,toY)||toX===step.x&&toY===step.y||
-       !Number.isSafeInteger(durationMs)||durationMs<100||durationMs>2000)throw Error('invalid_drag');
-    return {name:'drag',args:{...to,from_x:x,from_y:y,to_x:toX+a.region.x,to_y:toY+a.region.y,
-     duration_ms:durationMs,delivery_mode:'foreground'}};
-   }
-   if(step.op==='scroll'){
-    const {value:direction,amount=3}=step;
-    if(!['up','down','left','right'].includes(direction)||!positive(amount)||amount>50)throw Error('invalid_scroll');
-    return {name:'scroll',args:{...to,x,y,direction,amount,delivery_mode:'foreground'}};
-   }
-   return {name:'click',args:{...to,capture_id:a.capture,x,y,count:step.op==='click'?1:2,delivery_mode:'foreground'}};
-  }
-  if(rest.some(s=>!['check','wait'].includes(s.op)||!a.refs.has(s.ref)||!['string','boolean','number'].includes(typeof s.value)))
-   throw Error('unsupported_batch');
-  if(['set','select','invoke'].includes(step.op)){
-   if(!ref?.ops.includes(step.op))throw Error('not_actionable');
-   if(step.op==='set'&&typeof step.value!=='string')throw Error('invalid_value');
-   const args={element_token:ref.el.element_token,delivery_mode:'background'};
-   if(step.op==='set')args.value=step.value;
-   return {name:step.op==='set'?'set_value':'click',args};
-  }
-  if(mode!=='control')throw Error('background_only');
-  if(step.op==='type'){
-   if(!ref?.ops.includes('type')||typeof step.value!=='string'||!step.value.length||step.value.includes('\0'))
-    throw Error('invalid_type');
-   return {name:'type_text',args:{element_token:ref.el.element_token,text:step.value,literal:true,delivery_mode:'foreground'}};
-  }
-  if(step.op==='activate'&&!rest.length)return {name:'bring_to_front',args:to};
-  if(step.op==='keys'||step.op==='key'){
-   const keys=chord(step);
-   if(!keys)throw Error('single_chord_required');
-   return {name:keys.length===1?'press_key':'hotkey',save:keys.join('+')==='ctrl+s',
-    args:{...to,...(keys.length===1?{key:keys[0]}:{keys}),delivery_mode:'foreground'}};
-  }
-  throw Error('unsupported');
+ function decline(a,reason){
+  const route=a.source==='cua'&&driver.capabilities().input.uia?'uia':
+   mode==='control'?'foreground':'blocked';
+  fallback={windowId:a.w.id,route,fallbackReason:reason};
+  const next=route==='blocked'?'Background unavailable. No foreground input allowed.':
+   route==='uia'?'Inspect again for a new background control reference.':
+   'Inspect the same ID for control. Activate only if needed, then inspect a fresh focused crop or keyboard target.';
+  return refuse(reason,{...fallback,next});
  }
  async function run({base,steps}={}){
   const a=active;active=undefined;
@@ -263,8 +246,11 @@ export function createDesktop({mode,call,current,guard,crop,supports}){
   const [step,...rest]=steps;
   const {w,refs}=a;
   const ref=refs.get(step.ref);
-  const {name,args,save}=prepare(a,step,rest);
-  if(!supports(name))return refuse('unsupported');
+  const semantic=['set','invoke','select'].includes(step.op);
+  if(semantic&&ref?.el.enabled!==false&&ref&&!ref.ops.includes(step.op))return decline(a,'not_actionable');
+  const command=prepare(a,step,rest);
+  const {name,args,save}=command;
+  if(!supports(name))return semantic?decline(a,'unsupported'):refuse('unsupported');
   const shortcut=args.keys?.join('+');
   const documentClose=shortcut==='ctrl+w';
   const windowClose=shortcut==='alt+f4';
@@ -272,9 +258,12 @@ export function createDesktop({mode,call,current,guard,crop,supports}){
   const blockWindow=()=>refuse('multiple_tabs',{next:'Inspect the selected document and close only that tab if supported.'});
   if(windowClose&&unsafeWindow(a.documents))return blockWindow();
   if(documentClose&&(!a.documents.summary.canCloseSelected||rest.length))return refuse('document_target_unknown');
-  const matches=(await windows(w.pid)).filter(r=>same(r,w));
+  const rows=await windows(w.pid);
+  const matches=rows.filter(r=>same(r,w));
   if(matches.length!==1||matches[0].title!==a.title)return refuse('window_changed');
-  if(documentClose||windowClose){
+  const dialogs=await owned(w,rows);
+  if(dialogs.length)return refuse('dialog_active',{dialogs});
+  if(documentClose||windowClose||a.documents.summary.tabs){
    const now=tabs(await read(w));
    if(windowClose&&unsafeWindow(now))return blockWindow();
    if(documentClose&&!now.summary.canCloseSelected||now.index!==a.documents.index||
@@ -292,25 +281,33 @@ export function createDesktop({mode,call,current,guard,crop,supports}){
   if(p.layout!==a.p.layout)return refuse('window_changed');
   if(args.delivery_mode==='foreground'&&(!p.focused||!a.p.focused))return refuse('focus_required');
   if(performance.now()-a.at>15000)return refuse('stale_view');
-  const sent={id:id('d'),dispatch:'sent'};
+  const sent={id:id('d'),dispatch:'sent',route:step.op==='activate'?'foreground':args.delivery_mode};
   const canClose=['invoke','keys','key'].includes(step.op)&&!rest.length&&!(documentClose&&multi);
   try{
-   const response=await call(name,args);
-   // Cua 0.84.1's background_unavailable_result omits committed. The
-   // same error code can accompany an interrupted stroke (unverifiable).
-   const notSent=response.committed===false&&['none','refused'].includes(response.effect);
-   const rejected=args.delivery_mode==='background'&&response.effect==='refused'&&response.committed===undefined&&
-    ['background_unavailable','background_occluded','background_uipi_blocked'].includes(response.code);
-   if(response.error&&(notSent||rejected))
-    return refuse(code(Error(response.code||'not_actionable')));
+   const delivered=await driver.dispatch(w,step,command);
+   if(!delivered.sent){
+    const reason=code(Error(delivered.reason));
+    return semantic?decline(a,reason):refuse(reason);
+   }
+   if(step.op!=='activate')fallback=undefined;
    await valid();
-   if(save)return {...sent,status:response.error?'effect_unknown':'delivered',effect:'save_requested'};
-   if(response.error||args.delivery_mode==='background'&&response.delivery_mode==='foreground')throw Error('unconfirmed');
    const pixel=pixels.includes(step.op);
    const until=performance.now()+Math.min(4000,Math.max(pixel||canClose||documentClose?2200:900,...rest.map(s=>Number(s.timeoutMs)||0)));
    let last;
    do{
-    if(canClose&&await closed(w))return {...sent,status:'verified',effect:'window_closed'};
+    if(canClose){
+     const done=await closure(w);
+     if(done)return {...sent,status:'verified',...done};
+    }
+    if(canClose||pixel){
+     const dialogs=await owned(w,await windows(w.pid));
+     if(dialogs.length===1){
+      await check(w);
+      return {...sent,status:'verified',effect:'dialog_requested',dialogWindowId:dialogs[0].id};
+     }
+     if(dialogs.length>1)throw Error('ambiguous_dialog');
+    }
+    if(save)return {...sent,status:'delivered',effect:'save_requested'};
     if(step.op==='activate'){
      if((await check(w)).focused)return {...sent,status:'verified',effect:'focused'};
      await sleep(80);
@@ -366,15 +363,31 @@ export function createDesktop({mode,call,current,guard,crop,supports}){
    }while(performance.now()<until);
    return {...sent,status:'effect_unknown',reason:'readback_missing'};
   }catch(e){
-   if(!save&&canClose&&await closed(w).catch(()=>false))return {...sent,status:'verified',effect:'window_closed'};
+   if(!save&&canClose){
+    const done=await closure(w).catch(()=>undefined);
+    if(done)return {...sent,status:'verified',...done};
+   }
    return {...sent,status:'effect_unknown',dispatch:'unknown',reason:code(e)};
   }
  }
  async function invoke(fn,args){
-  if(busy)return {executor:'cua',canReplay:false,...refuse('desktop_busy')};
+  if(busy)return {executor:driver.writer(),canReplay:false,...refuse('desktop_busy')};
   busy=true;
-  try{return {executor:'cua',canReplay:false,...await fn(structuredClone(args))}}
-  catch(e){return {executor:'cua',canReplay:false,...refuse(code(e))}}
+  const issued=epoch;
+  const a=fn===run?active:undefined;
+  const source=a?.source??'cua';
+  const facts={executor:source,source,canReplay:false,...(a?{windowId:a.w.id}:{}),
+   ...(a?.recovery?{fallbackReason:a.recovery.fallbackReason}:{})};
+  try{
+   const result=await fn(structuredClone(args));
+   if(epoch!==issued){
+    active=undefined;
+    if(result.dispatch==='sent'||result.dispatch==='unknown')
+     return {...facts,status:'effect_unknown',dispatch:'unknown',reason:'binding_changed'};
+    return {...facts,...refuse('binding_changed')};
+   }
+   return {...facts,...result};
+  }catch(e){return {...facts,...refuse(code(e))}}
   finally{busy=false}
  }
  async function savedSelection(t){
@@ -386,5 +399,6 @@ export function createDesktop({mode,call,current,guard,crop,supports}){
   if(now.summary.canCloseSelected&&now.index===t.index&&groupKey(now)===t.siblings)
    return {index:now.index,document:now.names[now.index]};
  }
- return {inspect:q=>invoke(inspect,q),run:q=>invoke(run,q),savedSelection};
+ return {inspect:q=>invoke(inspect,q),run:q=>invoke(run,q),savedSelection,
+  capabilities:driver.capabilities,invalidate,stop:()=>{invalidate();return driver.stop()}};
 }

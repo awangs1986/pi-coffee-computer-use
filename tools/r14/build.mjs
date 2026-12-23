@@ -8,6 +8,8 @@ import {tmpdir} from 'node:os';
 import {join,resolve} from 'node:path';
 import {crc32,deflateRawSync,gzipSync} from 'node:zlib';
 import {integrate} from './provider/integrate.mjs';
+import {addCommandPatch} from './provider/commands.mjs';
+import {addReportWebPatch} from './provider/report-web.mjs';
 
 const sha=bytes=>createHash('sha256').update(bytes).digest('hex');
 const read=path=>readFileSync(path);
@@ -16,8 +18,7 @@ const src=import.meta.dirname;
 const inputHashes={
  'base.tgz':'ce06090c9f3fc9ea833339eadb39dd43129bfea1c625a6a0d186e740c90850e1',
  'base.patch':'24b0de2284f7ba2b7ed6187b0aa14609ae1276b9a5d6a3f98bf129559a33187c',
- 'cua.zip':'31780f43beae61b25a8f20d0af99fb7e19c0fcfd016c5ff9d08211d3a161f4a7',
- 'node.exe':'14c768f33959dd5678c37be4d8c31784f6821dedd3b7fe49831858d6d1345623'
+ 'coffee-092.zip':'0e3a4744a953e666eb19a26888fee0a4fe9e3dfa6f09d4202a039240f938f5ba'
 };
 
 // ZIP32 with fixed DOS epoch, ASCII names, no comments or optional fields.
@@ -95,9 +96,14 @@ function patchV2(raw,base,archive){
  const vendor=raw.indexOf('diff --git a/vendor/pi-coffee-desktop-provider-0.12.0.tgz ');
  assert(vendor>0&&!raw.slice(vendor+1).includes('\ndiff --git '),'unexpected V2 vendor patch');
  const integrity=data=>'sha512-'+createHash('sha512').update(data).digest('base64');
- let patch=raw.slice(0,vendor).replace(/^\+.*$/gm,line=>line.replaceAll('0.12.0','0.13.0'));
+ let patch=raw.slice(0,vendor).replace(/^\+.*$/gm,line=>line.replaceAll('0.12.0','0.13.1'));
  patch=patchOnce(patch,integrity(base),integrity(archive));
  patch=patchOnce(patch,'+    withConnection:selected.windows?undefined:async open=>','+    withConnection:async open=>');
+ // Release only the turn's local gate on a trusted read proving both ledgers agreed.
+ patch=patchOnce(patch,'+   // The device cannot attest a disk write. Only the provider\'s positive,',
+  "+   if(name==='desktop.inspect'&&reply.status==='ok'&&r.reconciliation&&typeof r.reconciliation==='object'&&'settled' in r.reconciliation&&r.reconciliation.settled===true)this.pending=false;");
+ patch=patchOnce(patch,'+   // same-operation verification can settle a pending save-dialog receipt.',
+  '+   // Existing save-dialog proof handling stays compatible with earlier providers.');
  patch=patchOnce(patch,"+ Promise<Pick<TurnDecision,'prepareDisplay'|'saveTarget'>>;",
   "+ Promise<Pick<TurnDecision,'prepareDisplay'|'saveTarget'|'documentExecutable'>>;");
  patch=patchOnce(patch,'+   const {prepareDisplay,saveTarget}=windows?',
@@ -132,7 +138,7 @@ function patchV2(raw,base,archive){
 assert.equal(process.argv.length,4,'node tools/r14/build.mjs <input> <new-output>');
 assert.equal(process.platform,'win32','use the Windows build target');
 const input=resolve(process.argv[2]),out=resolve(process.argv[3]);
-const provider='pi-coffee-desktop-provider-0.13.0.tgz',file='coffee-092.zip';
+const provider='pi-coffee-desktop-provider-0.13.1.tgz',file='coffee-093.zip';
 const pkg=join(out,'package');
 const scratch=mkdtempSync(join(tmpdir(),'coffee-r14-'));
 const data={};
@@ -146,7 +152,10 @@ try{
   data[name]=read(join(input,name));
   assert.equal(sha(data[name]),digest,'wrong input: '+name);
  }
- const license=lf(join(input,'LICENSE.node'));
+ const runtime=join(scratch,'runtime');
+ mkdirSync(runtime);
+ extract('coffee-092.zip',runtime);
+ const license=lf(join(runtime,'LICENSE.node'));
  assert(license.length>1000&&/Node\.js/i.test(license),'missing Node license');
  mkdirSync(out);
  extract('base.tgz',out);
@@ -161,21 +170,19 @@ try{
   if(!/^[-\w]+\.(mjs|ps1)$/.test(name))continue;
   add(name,lf(join(src,'windows',name)));
  }
- for(const required of ['guard.ps1','guard.mjs','worker.mjs','desktop.mjs','work.mjs'])assert(parts.has(required),required);
+ for(const required of ['guard.ps1','guard.mjs','worker.mjs','desktop.mjs','work.mjs','launcher.mjs','launcher.ps1','processes.mjs','executor.mjs'])assert(parts.has(required),required);
  for(const name of ['session.ps1','ssh-pipe.cs'])add(name,lf(join(src,'../../sources/device/packages/desktop-runner',name)));
- for(const name of ['resources.mjs','png.mjs'])add(name,lf(join(src,'../r13/device',name)));
+ add('png.mjs',lf(join(src,'../r13/device/png.mjs')));
  let driver=lf(join(src,'../r13/device/driver.mjs'));
  assert(driver.includes("version='0.84.1'")&&driver.includes('hello.serverInfo?.version!==version'));
  driver=patchOnce(driver,'spawn(command,args,{env,stdio:','spawn(command,args,{env,windowsHide:true,stdio:');
  driver=patchOnce(driver,'return {call,close,current:','return {call,close,supports:name=>tools.has(name)&&actions.has(name),current:');
  add('driver.mjs',driver);
  add('relay.ps1',lf(join(src,'provider/relay.ps1')));
- add('node.exe',data['node.exe']);
+ add('node.exe',read(join(runtime,'node.exe')));
  add('LICENSE.node',license);
  add('LICENSE.cua',original.get('LICENSE.cua'));
- const cua=join(scratch,'cua');
- mkdirSync(cua);
- extract('cua.zip',cua);
+ const cua=join(runtime,'cua');
  const entries=tree(cua);
  const roots=[...entries.keys()].filter(k=>/(^|\/)cua-driver\.exe$/.test(k));
  assert.equal(roots.length,1);
@@ -187,11 +194,11 @@ try{
  const manifest=Buffer.from(JSON.stringify(Object.fromEntries([...release].map(([n,b])=>[n,sha(b)]))));
  release.set('files.json',manifest);
  const archive=zip(release);
- const pins={version:'0.9.2',file,hash:sha(archive),manifest:sha(manifest)};
+ const pins={version:'0.9.3',file,hash:sha(archive),manifest:sha(manifest)};
  const pinData=JSON.stringify(pins,null,2)+'\n';
  writeFileSync(join(out,file),archive,{flag:'wx'});
  writeFileSync(join(out,'pins.json'),pinData,{flag:'wx'});
- for(const name of ['session.mjs','connect.mjs']){
+ for(const name of ['session.mjs','connect.mjs','resources.mjs','history.mjs']){
   const body=lf(join(src,'provider',name)).replaceAll('../../r13/provider/transport.mjs','./transport.mjs');
   writeFileSync(join(pkg,'provider',name),body,{flag:'wx'});
  }
@@ -200,8 +207,8 @@ try{
  const packageFile=join(pkg,'package.json');
  const meta=JSON.parse(lf(packageFile));
  assert.equal(meta.name,'@pi-coffee/desktop-provider');
- assert(['0.12.0','0.13.0'].includes(meta.version));
- meta.version='0.13.0';
+ assert(['0.12.0','0.13.1'].includes(meta.version));
+ meta.version='0.13.1';
  writeFileSync(packageFile,JSON.stringify(meta,null,2)+'\n');
  const files=tree(pkg);
  const list=Buffer.from(inventory(files));
@@ -209,9 +216,9 @@ try{
  files.set('FILES.sha256',list);
  const npm=tgz(sorted(files));
  writeFileSync(join(out,provider),npm,{flag:'wx'});
- const patch=patchV2(data['base.patch'].toString('utf8'),data['base.tgz'],npm);
- writeFileSync(join(out,'R14-V2.patch'),patch,{flag:'wx'});
- const sums=[file,'pins.json',provider,'R14-V2.patch'].map(name=>sha(read(join(out,name)))+'  '+name+'\n').join('');
+ const patch=addReportWebPatch(addCommandPatch(patchV2(data['base.patch'].toString('utf8'),data['base.tgz'],npm)));
+ writeFileSync(join(out,'R14.1-V2.patch'),patch,{flag:'wx'});
+ const sums=[file,'pins.json',provider,'R14.1-V2.patch'].map(name=>sha(read(join(out,name)))+'  '+name+'\n').join('');
  writeFileSync(join(out,'SHA256SUMS'),sums,{flag:'wx'});
  console.log(sums.trim());
 }finally{

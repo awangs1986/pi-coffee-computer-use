@@ -10,6 +10,10 @@
 
 [完整提交、基线及树标识](provenance/sources.json) · [Server 文件](provenance/server.tsv) · [设备文件](provenance/device.tsv) · [Pi 文件](provenance/handoff.tsv)。Server 两端主线一致。Pi 的 Gitea 主线比 GitHub 主线多 166 个提交。设备候选沿用 Gitea 祖先，手动交接分支沿用 GitHub 祖先并单独对齐原 Server 固定的插件源码。这里交接工作成果，保留原仓所有权、依赖和发布流程。
 
+## R14.1 开发候选
+
+[构建器](tools/r14/build.mjs)使用 R13.2 固定 Provider 与完整补丁，另从 R14 RC2 的固定设备包复用 Node、Cua 和许可。R14 原版构建器及其输入规则保留在 `c67860f`。见 [0.9.3 接入说明](tools/r14/DEVELOPMENT-14.1.md)和 [151 记录](progress/151/r14.1/README.md)。
+
 ## R14 Windows Cua 候选
 
 [构建入口](tools/r14/build.mjs)使用 R13.2 的固定 Provider 和 V2 完整补丁、签名 Windows Node、许可与 Cua 官方 CLI。设备包从 [Windows 源码](tools/r14/windows/) 独立生成，复用 R13 驱动传输、PNG 和资源跟踪代码。[Provider](tools/r14/provider/) 在装配时更新 Windows 分支、接入类型与设备摘要。详见[接入说明](tools/r14/RELEASE.md)及 [151 验证](progress/151/r14/README.md)。

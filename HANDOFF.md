@@ -1,6 +1,8 @@
 # Desktop Runner 交接
 
-最新 Windows 候选为 [R14 RC2](tools/r14/RELEASE.md)，[151 真机](progress/151/r14/README.md)是用户替代已关机 153 指定的本次目标。未确认的关闭不得重放。保留原 R6 及本次 R14 两份独立记录。旧版及其他平台交接如下。
+[R14.1 P0–P6](tools/r14/PLAN-14.1.md) 已形成 [Windows 0.9.3 与 Provider 0.13.1](tools/r14/DEVELOPMENT-14.1.md) 候选，见 [151 验证](progress/151/r14.1/README.md)。下一步 P7，接入隔离 V2，核实真实网页交付、同窗重开和锁屏接续。原生能力按真实 REPORT 引入。
+
+151 是用户替代已关机 153 指定的本次目标。保留原 R6 和 [R14 未决关闭](progress/151/r14/README.md)两份独立记录，不重放。旧版及其他平台交接如下。
 
 2026-12-22 · R13.2 接入包与 POSIX 助手 0.12.0，Windows 助手 0.9.0，未发布
 

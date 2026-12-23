@@ -101,3 +101,97 @@ test('Closing another tab cannot attest the saved document, the matching tab can
  await work.run({...tab,operationId:'selected-tab'});
  assert.equal((await work.reopen('save')).effect,'launch_requested');
 });
+
+test('Lost save reply reconciles against the original disk target and only its own persistent ack',async t=>{
+ const {work,options,calls,path}=await fixture(t);
+ const action=options.desktop.run;
+ options.desktop.run=async args=>{await action(args);throw Error('reply lost')};
+ assert.equal((await work.run(save)).status,'effect_unknown');
+ const next=await createWork(options);
+ assert.equal((await next.reconcile('wrong')).token,undefined);
+ const other=await createWork({...options,saveTarget:async()=>({path,expectedText:'different'})});
+ assert.equal((await other.reconcile('save')).token,undefined);
+ const probe=await next.reconcile('save');
+ assert.equal(probe.status,'verified');
+ assert.equal(probe.settled,false);
+ assert.ok(probe.token);
+ assert.notEqual((await next.reconcile('save',{ack:'wrong'})).settled,true);
+ await next.inspect({window:'original'});
+ assert.equal((await next.run(close)).reason,'pending_receipt');
+ const ack={ack:probe.token};
+ assert.equal((await next.reconcile('save',ack)).settled,true);
+ const again=await createWork(options);
+ assert.equal((await again.reconcile('save',ack)).settled,true);
+ assert.equal((await again.receipt('save')).effect,'disk_verified');
+ options.desktop.run=action;
+ await again.inspect({window:'original'});
+ assert.equal((await again.run(close)).effect,'window_closed');
+ assert.deepEqual(calls,['Ctrl+S','Alt+F4']);
+});
+
+test('An opened path is enough to show change, and same-window reopen requires a trusted tab transition and real text',async t=>{
+ const {options,path}=await fixture(t);
+ const observe=options.desktop.inspect;
+ options.saveTarget=undefined;
+ let title='task',text='第一行\n第二行';
+ options.desktop.inspect=async q=>{
+  const r=await observe(q);
+  r._target={...r._target,path,document:title,index:2};
+  r.controls[0].value=text;
+  return r;
+ };
+ const write=options.desktop.run;
+ options.desktop.run=async args=>args.steps[0].op==='key'?
+  {status:'verified',dispatch:'sent',effect:'document_closed'}:write(args);
+ options.openDocument=async p=>({pid:1,birth:'instance-1',window_id:5,path:p,document:'task',index:2,transition:true});
+ const work=await createWork(options);
+ const inspect=()=>work.inspect({window:'original'});
+ await inspect();
+ const r=await work.run(save);
+ assert.equal(r.fileEvidence.state,'file_changed');
+ assert.equal(r.effect,'file_changed');
+ await inspect();
+ await work.run({...close,steps:[{op:'key',key:'Ctrl+W'}]});
+ assert.equal((await work.reopen('save')).effect,'document_opened');
+ const verify=async()=>{await inspect();return work.verifyReopenedText('save',{ref:'body'})};
+ title='different';
+ assert.equal(await verify(),false);
+ title='task';text='wrong';
+ assert.equal(await verify(),false);
+ text='第一行\n第二行';
+ assert.equal(await verify(),true);
+});
+
+test('Save As is attributed only to the owned dialog and never confirms an overwrite by itself',async t=>{
+ const {options,path}=await fixture(t);
+ options.saveTarget=async()=>({path});
+ const observe=options.desktop.inspect;
+ const parent={pid:1,birth:'instance-1',window_id:5};
+ options.desktop.inspect=async q=>{
+  const v=await observe(q);
+  if(q.window!=='original')v._target={...v._target,owner:5,parent};
+  return v;
+ };
+ const sends=[];
+ options.desktop.run=async args=>{
+  sends.push(args.steps[0].op);
+  if(sends.length<=2)return {status:'verified',dispatch:'sent',effect:'dialog_requested',
+   dialogWindowId:sends.length===1?'other':'opened'};
+  await writeFile(path,'document');
+  return {status:'verified',dispatch:'sent',effect:'dialog_closed'};
+ };
+ const work=await createWork(options);
+ await work.inspect({window:'original'});
+ assert.equal((await work.run({...save,steps:[{op:'key',key:'Ctrl+Shift+S'}]})).progress,'save_dialog');
+ const confirm={operationId:'confirm',base:'view',steps:[{op:'key',key:'Enter'}]};
+ await work.inspect({window:'wrong'});
+ assert.equal((await work.run(confirm)).dispatch,'not_sent');
+ await work.inspect({window:'other'});
+ assert.equal((await work.run(confirm)).progress,'save_dialog');
+ assert.equal(sends.length,2);
+ options.desktop.inspect=async q=>({...await observe(q),_target:{pid:3,birth:'instance-3',window_id:7,
+  owner:6,parent:{pid:2,birth:'instance-2',window_id:6}}});
+ await work.inspect({window:'opened'});
+ assert.equal((await work.run({...confirm,operationId:'approve'})).effect,'file_changed');
+ assert.equal(sends.length,3);
+});

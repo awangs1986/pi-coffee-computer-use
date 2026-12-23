@@ -1,4 +1,4 @@
-import {createHash} from 'node:crypto';
+import {createHash,randomUUID} from 'node:crypto';
 import {lstat,mkdir,open,readFile,unlink,writeFile} from 'node:fs/promises';
 import {isAbsolute,join} from 'node:path';
 import {setTimeout as delay} from 'node:timers/promises';
@@ -44,22 +44,39 @@ async function sample(path){
  }finally{await file?.close()}
 }
 
+const pathKey=path=>hash(process.platform==='win32'?path.toLowerCase():path);
+const filePath=s=>typeof s==='string'&&isAbsolute(s)&&!s.includes('\0');
+const boundSpec=s=>hash([pathKey(s.path),s.sha256,s.expectedText]);
+const confirmed=r=>r?.dispatch==='not_sent'&&r.status==='refused'||r?.dispatch==='sent'&&r.status==='verified';
+const safeResult=({id,status,dispatch,effect,reason,executor,route,source,phase,fallbackReason,progress,fileEvidence})=>
+ ({id,status,dispatch,effect,reason,executor,route,source,phase,fallbackReason,progress,fileEvidence});
+const same=(a,b)=>a&&b&&windowKey(a)===windowKey(b);
+const stamp=({pid,birth})=>Number.isSafeInteger(pid)&&pid>0&&typeof birth==='string'&&birth.length>0;
+const saveChord=step=>step?.op==='keys'?step.keys?.[0]:step?.op==='key'?step.key:undefined;
+const isConfirm=step=>/^enter$/i.test(saveChord(step)??'')||['invoke','click'].includes(step?.op);
+
+function encodingOf(text,digest){
+ const normalized=lf(text);
+ for(const value of new Set([normalized,normalized.replaceAll('\n','\r\n')])){
+  const utf16=Buffer.from('\ufeff'+value,'utf16le');
+  for(const [encoding,bytes] of [['utf8',Buffer.from(value)],['utf8-bom',Buffer.from('\ufeff'+value)],
+   ['utf16le-bom',utf16],['utf16be-bom',Buffer.from(utf16).swap16()]]){
+   if(createHash('sha256').update(bytes).digest('hex')===digest)return encoding;
+  }
+ }
+}
+
+// A path-only task can establish a change. It cannot claim content correctness
+// until a fresh application readback matches the bytes on disk.
 async function verifyDisk(spec,before){
  let disk;
  for(const wait of [0,120,300,600]){
   if(wait)await delay(wait);
   disk=await sample(spec.path).catch(()=>null);
-  if(disk&&disk.sha256!==before?.sha256)break;
- }
- if(!disk||disk.sha256===before?.sha256||spec.sha256&&disk.sha256!==spec.sha256)return;
- if(spec.expectedText===undefined)return {...disk,state:'disk_verified'};
- const text=lf(spec.expectedText);
- for(const value of new Set([text,text.replaceAll('\n','\r\n')])){
-  const utf16=Buffer.from('\ufeff'+value,'utf16le');
-  for(const [encoding,bytes] of [['utf8',Buffer.from(value)],['utf8-bom',Buffer.from('\ufeff'+value)],
-   ['utf16le-bom',utf16],['utf16be-bom',Buffer.from(utf16).swap16()]]){
-   if(createHash('sha256').update(bytes).digest('hex')===disk.sha256)return {...disk,state:'disk_verified',encoding};
-  }
+  if(!disk||disk.sha256===before||spec.sha256&&disk.sha256!==spec.sha256)continue;
+  if(spec.expectedText===undefined)return {...disk,state:spec.sha256?'disk_verified':'file_changed'};
+  const encoding=encodingOf(spec.expectedText,disk.sha256);
+  if(encoding)return {...disk,state:'disk_verified',encoding};
  }
 }
 
@@ -72,14 +89,16 @@ export async function createWork({root,binding,desktop,current,saveTarget,openDo
  await mkdir(dir,{recursive:true,mode:0o700});
  const operation=id=>join(dir,hash(['operation',id]));
  const pending=join(device,'pending');
- let seen,busy=false;
+ const marker=({subject,document})=>join(dir,hash([subject,document])+'.last');
+ const memory=new Map();
+ let seen,busy=false,dialog;
  const valid=async()=>{try{return await current()===true}catch{return false}};
- const document=async id=>{
-  const spec=await saveTarget?.(id);
-  if(!spec||typeof spec.path!=='string'||!isAbsolute(spec.path)||
-    typeof spec.expectedText!=='string'&&!/^[0-9a-f]{64}$/.test(spec.sha256??''))return;
-  return {path:spec.path,expectedText:spec.expectedText,sha256:spec.sha256};
- };
+ async function document(id,fallback){
+  const spec=await saveTarget?.(id)??fallback??memory.get(id);
+  if(!filePath(spec?.path)||spec.expectedText!==undefined&&typeof spec.expectedText!=='string'||
+     spec.sha256!==undefined&&!/^[0-9a-f]{64}$/i.test(spec.sha256))return;
+  return {path:spec.path,expectedText:spec.expectedText,sha256:spec.sha256?.toLowerCase()};
+ }
  async function inspect(args){
   if(busy)return refuse('busy');
   busy=true;
@@ -88,32 +107,117 @@ export async function createWork({root,binding,desktop,current,saveTarget,openDo
    if(!await valid())return refuse('binding_changed');
    const {_target,...reply}=await desktop.inspect(args);
    if(!await valid())return refuse('binding_changed');
-   if(reply.status==='observed'&&_target?.pid&&_target.birth&&_target.window_id)
-    seen=structuredClone({access:reply.access,view:reply.view,controls:reply.controls,target:_target});
+   if(reply.status==='observed'&&_target&&
+    (stamp(_target)&&_target.window_id||_target.launchRef&&reply.launchRef===_target.launchRef))
+    seen=structuredClone({access:reply.access,view:reply.view,windowId:reply.windowId,controls:reply.controls??[],target:_target});
    return reply;
   }finally{busy=false}
  }
  async function receipt(id){
   if(!validId(id)||!await valid())return refuse('invalid_receipt');
   const key=operation(id);
-  const stored=await read(key+'.result');
+  const stored=(await read(key+'.settled'))?.result??await read(key+'.result');
   if(!stored)return unknown();
   if(stored.progress==='waiting_reopen'&&await read(key+'.verified'))stored.progress='reopened';
   return {...stored,operationId:id,canReplay:false};
  }
 
- // The device-wide fence is opened exclusively before entering Cua. A crash,
- // transport loss or uncertain effect leaves it in place across reconnection.
+ async function release(key){
+  if(await read(pending)===hash(key))await unlink(pending);
+ }
  async function exclusive(key,dispatch){
   try{await append(pending,hash(key))}
   catch(e){return e.code==='EEXIST'?refuse('pending_receipt'):refuse('receipt_unavailable')}
   try{
    const result=await dispatch();
-   if(result.dispatch==='not_sent'||result.dispatch==='sent'&&['verified','delivered'].includes(result.status))
-    await unlink(pending);
+   if(confirmed(result)||result.dispatch==='sent'&&result.status==='delivered')await release(key);
    return result;
   }catch{return unknown()}
  }
+ async function recordSave(id,proof){
+  const key=operation(id);
+  if(!await read(key+'.save'))await append(key+'.save',proof);
+  await writeFile(marker(proof),JSON.stringify(hash(['operation',id])),{flush:true,mode:0o600});
+ }
+ async function recordClose(t,effect){
+  const proof={subject:windowKey(t),document:documentKey(t)};
+  if(!proof.document&&effect==='document_closed')return;
+  const file=marker(proof),last=await read(file);
+  if(!/^[a-f0-9]{64}$/.test(last??''))return;
+  const key=join(dir,last);
+  const save=await read(key+'.save');
+  if(save?.subject!==proof.subject||save.document!==proof.document)return;
+  await append(key+'.closed',proof.subject);
+  await unlink(file);
+ }
+ function witnessed(file,raw){
+  const result={...raw,status:'verified',dispatch:'sent',effect:file.state,
+   progress:'waiting_reopen',fileEvidence:file};
+  delete result.reason;
+  return result;
+ }
+
+ // Reconciliation never calls desktop.run. A durable intent identifies the
+ // original task and target. A disk witness additionally requires a pre-bound
+ // expected hash/text, not an arbitrary path provided after the interruption.
+ async function reconcile(id,{kind='run',ack}={}){
+  if(busy)return refuse('busy');
+  if(!validId(id)||!['run','reopen'].includes(kind)||mode==='view')return refuse('invalid_receipt');
+  busy=true;
+  try{
+   if(!await valid())return refuse('binding_changed');
+   const key=operation(id)+(kind==='reopen'?'.reopen':'');
+   const settled=await read(key+'.settled');
+   const reply=(p,done)=>({...p.result,operationId:id,canReplay:false,token:p.token,settled:done});
+   if(settled){
+    if(ack!==undefined&&ack!==settled.token)return refuse('receipt_conflict');
+    if(ack!==undefined)await release(key);
+    return reply(settled,await read(pending)!==hash(key));
+   }
+   const fence=await read(pending);
+   if(fence!==undefined&&fence!==hash(key))return refuse('pending_receipt');
+   if(!await read(key+'.intent'))return unknown();
+   let prepared=await read(key+'.prepared');
+   if(!prepared){
+    if(ack!==undefined)return refuse('receipt_conflict');
+    let result=await read(key+'.result'),proof;
+    // A direct action may have a durable driver readback even if the worker
+    // stopped before writing the public receipt. Save operations must still
+    // pass their independent file check.
+    if(!result&&kind==='run'&&!await read(key+'.witness'))result=await read(key+'.driver');
+    if(!confirmed(result)){
+     if(fence!==hash(key)||kind!=='run')return unknown();
+     const witness=await read(key+'.witness');
+     const spec=await document(id);
+     if(!witness||!spec||boundSpec(spec)!==witness.spec||
+        !spec.sha256&&spec.expectedText===undefined)return unknown();
+     const file=await verifyDisk(spec,witness.before);
+     if(!file||!await valid())return unknown();
+     const original=await read(key+'.driver');
+     if(original?.dispatch==='not_sent'||original?.effect==='dialog_requested')return unknown();
+     proof={...witness.proof,sha256:file.sha256};
+     result=witnessed(file,original??{});
+    }
+    if(!await valid())return unknown();
+    prepared={token:randomUUID(),result,proof};
+    await append(key+'.prepared',prepared);
+   }
+   if(ack===undefined)return reply(prepared,false);
+   if(ack!==prepared.token||!await valid())return refuse('receipt_conflict');
+   if(prepared.proof){
+    const spec=await document(id);
+    if(!spec||pathKey(spec.path)!==prepared.proof.path||
+       (await sample(spec.path))?.sha256!==prepared.proof.sha256)return unknown();
+    await recordSave(id,prepared.proof);
+   }
+   if(!await valid())return unknown();
+   await append(key+'.settled',prepared);
+   await release(key);
+   return reply(prepared,true);
+  }catch{return unknown()}
+  finally{busy=false}
+ }
+
  async function run({operationId:id,base,steps}){
   if(busy)return refuse('busy');
   if(!validId(id))return refuse('invalid_operation_id');
@@ -124,64 +228,77 @@ export async function createWork({root,binding,desktop,current,saveTarget,openDo
    const key=operation(id),args=structuredClone({base,steps}),digest=hash(args);
    const prior=await read(key+'.intent');
    if(prior)return prior!==digest?refuse('operation_conflict'):receipt(id);
-   const observation=seen;
-   if(!observation||observation.access!=='control'||observation.view!==base)return refuse('inspect_first');
-   const first=args.steps?.[0];
-   const chord=first?.op==='keys'?first.keys?.[0]:first?.op==='key'?first.key:undefined;
-   const save=/^ctrl\+s$/i.test(chord??'');
-   const spec=save?await document(id):undefined;
-   if(save&&!spec)return refuse('file_target_required');
-   const subject=windowKey(observation.target),marker=join(dir,subject+'.last');
+   const obs=seen;
+   if(!obs||obs.access!=='control'||obs.view!==base)return refuse('inspect_first');
+   const t=obs.target,first=args.steps?.[0];
+   if(t.launchRef&&(mode!=='control'||args.steps?.length!==1||first?.op!=='launch'||first.ref!==t.launchRef))
+    return refuse('invalid_launch');
+   if(!t.launchRef&&first?.op==='launch')return refuse('invalid_launch');
+   const chord=saveChord(first)??'',save=/^ctrl\+s$/i.test(chord),saveAs=/^ctrl\+shift\+s$/i.test(chord);
+   const owned=dialog&&obs.windowId===dialog.windowId&&same(t.parent,dialog.parent);
+   const confirming=owned&&isConfirm(first);
+   const subject=confirming?dialog.target:t;
+   const fallback=confirming?dialog.spec:save&&filePath(t.path)?{path:t.path}:undefined;
+   const spec=save||saveAs||confirming?await document(id,fallback):undefined;
+   const possibleDialog=!t.owner&&['invoke','click'].includes(first?.op);
+   const dialogSpec=possibleDialog?await document(id):undefined;
+   if(save&&!spec||confirming&&!spec)return refuse('file_target_required');
+   if(save&&filePath(t.path)&&pathKey(t.path)!==pathKey(spec.path))return refuse('document_changed');
+   if(confirming&&dialog.spec&&boundSpec(dialog.spec)!==boundSpec(spec))return refuse('document_changed');
+   if(dialog&&t.owner&&isConfirm(first)&&!confirming)return refuse('modal_owner_unverified');
    return await exclusive(key,async()=>{
-    let before;
-    if(spec)try{before=await sample(spec.path)}catch{return refuse('file_unavailable')}
+    let witness;
+    if(spec){
+     let before;
+     try{before=await sample(spec.path)}catch{return refuse('file_unavailable')}
+     witness={before:before?.sha256,spec:boundSpec(spec),proof:{subject:windowKey(subject),
+      process:processKey(subject),path:pathKey(spec.path),document:documentKey(subject)}};
+     await append(key+'.witness',witness);
+     memory.set(id,spec);
+    }
     if(!await valid())return refuse('binding_changed');
     await append(key+'.intent',digest);
     seen=undefined;
     const raw=await desktop.run(args);
-    const {status,dispatch,effect,reason,executor}=raw;
-    await append(key+'.driver',{status,dispatch,effect,reason,executor});
+    const {status,dispatch,effect}=raw;
+    await append(key+'.driver',safeResult(raw));
     if(!await valid())return unknown();
     let result={...raw,operationId:id,canReplay:false};
-    if(spec&&dispatch==='sent'&&['verified','delivered','effect_unknown'].includes(status)){
-     const file=await verifyDisk(spec,before);
+    if(dispatch==='sent'&&effect==='dialog_requested'&&raw.dialogWindowId&&(saveAs||save||confirming||dialogSpec)){
+     dialog={target:subject,parent:t,windowId:raw.dialogWindowId,spec:spec??dialogSpec};
+     result.progress='save_dialog';
+    }else if(owned&&!confirming&&status==='verified'&&effect==='dialog_closed'){
+     dialog=undefined;
+    }else if(spec&&dispatch==='sent'&&['verified','delivered','effect_unknown'].includes(status)){
+     const file=await verifyDisk(spec,witness.before);
      if(file&&await valid()){
-      const target=observation.target;
-      let selected=target;
-      if(target.document&&desktop.savedSelection){
-       selected=await desktop.savedSelection(target).catch(()=>null);
-       if(!selected)selected=target;
+      const proof={...witness.proof,sha256:file.sha256};
+      if(subject.document&&desktop.savedSelection){
+       const selected=await desktop.savedSelection(subject).catch(()=>null);
+       if(selected)proof.document=documentKey(selected);
       }
-      const proof={subject,process:processKey(target),path:hash(spec.path),sha256:file.sha256,
-       document:documentKey(selected)};
-      await append(key+'.save',proof);
-      await writeFile(marker,JSON.stringify({save:hash(['operation',id]),document:proof.document}),
-       {flush:true,mode:0o600});
-      result={...result,status:'verified',effect:'disk_verified',progress:'waiting_reopen',fileEvidence:file};
-      delete result.reason;
+      await recordSave(id,proof);
+      result=witnessed(file,result);
+      dialog=undefined;
+     }else if(confirming&&status==='verified'&&effect==='dialog_closed'&&
+       (await sample(spec.path))?.sha256===witness.before){
+      dialog=undefined;
+      result.progress='no_file_change';
      }else result={...result,status:'effect_unknown',reason:'save_unconfirmed',progress:'verify_only'};
     }
-    if(dispatch==='sent'&&status==='verified'&&['window_closed','document_closed'].includes(effect)){
-     const last=await read(marker);
-     const match=last?.document&&last.document===documentKey(observation.target);
-     if(/^[a-f0-9]{64}$/.test(last?.save??'')&&(match||!last.document&&effect==='window_closed')){
-      await append(join(dir,last.save+'.closed'),subject);
-      await unlink(marker);
-     }
-    }
-    await append(key+'.result',{status:result.status,dispatch:result.dispatch,effect:result.effect,
-      reason:result.reason,executor,progress:result.progress,fileEvidence:result.fileEvidence});
+    if(dispatch==='sent'&&status==='verified'&&['window_closed','document_closed'].includes(effect))
+     await recordClose(t,effect);
+    await append(key+'.result',safeResult(result));
     return result;
    });
   }catch{return refuse('receipt_unavailable')}
   finally{busy=false}
  }
  async function saved(id){
-  const key=operation(id);
-  const proof=await read(key+'.save');
+  const key=operation(id),proof=await read(key+'.save');
   if(!proof||await read(key+'.closed')!==proof.subject||(await receipt(id)).progress!=='waiting_reopen')return;
   const spec=await document(id);
-  if(!spec||hash(spec.path)!==proof.path||(await verifyDisk(spec))?.sha256!==proof.sha256)return;
+  if(!spec||pathKey(spec.path)!==proof.path||(await verifyDisk(spec))?.sha256!==proof.sha256)return;
   return {spec,proof};
  }
  async function reopen(id){
@@ -189,35 +306,57 @@ export async function createWork({root,binding,desktop,current,saveTarget,openDo
   if(busy)return refuse('busy');
   busy=true;
   try{
-   const key=operation(id);
-   return await exclusive(key,async()=>{
-    if(await read(key+'.launch'))return refuse('already_requested');
-    const verified=await saved(id);
-    if(!verified||!await valid())return refuse('reopen_unavailable');
+   const key=operation(id),action=key+'.reopen';
+   if(await read(key+'.launch'))return refuse('already_requested');
+   const verified=await saved(id);
+   if(!verified||!await valid())return refuse('reopen_unavailable');
+   return await exclusive(action,async()=>{
+    const {spec,proof}=verified;
+    if(!await valid())return refuse('binding_changed');
     await append(key+'.launch',true);
+    await append(action+'.intent',proof.path);
     seen=undefined;
-    const instance=await openDocument(verified.spec.path);
-    if(!instance?.pid||!instance.birth||!await valid()||processKey(instance)===verified.proof.process)return unknown();
-    await append(key+'.opened',processKey(instance));
-    return {status:'delivered',dispatch:'sent',effect:'launch_requested',operationId:id,canReplay:false};
+    let instance;
+    try{instance=await openDocument(spec.path)}
+    catch(e){
+     if(!e.notSent)throw e;
+     const result=refuse('launch_unavailable');
+     await append(action+'.result',result);
+     return result;
+    }
+    if(!instance||!stamp(instance)||!await valid())return unknown();
+    const transfer=instance.transition===true&&instance.window_id&&filePath(instance.path)&&pathKey(instance.path)===proof.path;
+    if(instance.path!==undefined&&(!filePath(instance.path)||pathKey(instance.path)!==proof.path)||
+       processKey(instance)===proof.process&&(!transfer||proof.document&&!instance.document))return unknown();
+    await append(key+'.opened',{process:processKey(instance),subject:transfer?windowKey(instance):undefined,
+     document:transfer?documentKey(instance):undefined});
+    const result={status:transfer?'verified':'delivered',dispatch:'sent',effect:transfer?'document_opened':'launch_requested',
+     operationId:id,canReplay:false};
+    await append(action+'.result',safeResult(result));
+    return result;
    });
-  }finally{busy=false}
+  }catch{return unknown()}
+  finally{busy=false}
  }
  async function verifyReopenedText(id,{ref}={}){
   if(busy||!seen||!ref||!validId(id))return false;
   busy=true;
   try{
-   const key=operation(id);
-   if(await read(key+'.opened')!==processKey(seen.target))return false;
+   const key=operation(id),opened=await read(key+'.opened'),t=seen.target;
+   if(!opened||opened.process!==processKey(t))return false;
    const verified=await saved(id);
-   if(!verified||typeof verified.spec.expectedText!=='string'||windowKey(seen.target)===verified.proof.subject)return false;
+   if(!verified||t.path!==undefined&&(!filePath(t.path)||pathKey(t.path)!==verified.proof.path))return false;
+   if(opened.subject&&(opened.subject!==windowKey(t)||opened.document!==documentKey(t)))return false;
+   if(windowKey(t)===verified.proof.subject&&(!opened.subject||!opened.document))return false;
    const matches=seen.controls.filter(c=>c.id===ref);
-   if(matches.length!==1||matches[0].valueTruncated!==false||typeof matches[0].value!=='string'||
-     lf(matches[0].value)!==lf(verified.spec.expectedText)||!await valid())return false;
+   if(matches.length!==1||matches[0].valueTruncated!==false||typeof matches[0].value!=='string')return false;
+   const text=matches[0].value;
+   if(verified.spec.expectedText!==undefined&&lf(text)!==lf(verified.spec.expectedText)||
+      !encodingOf(text,verified.proof.sha256)||!await valid())return false;
    await append(key+'.verified',true);
    return true;
   }catch{return false}
   finally{busy=false}
  }
- return {inspect,run,receipt,reopen,verifyReopenedText};
+ return {inspect,run,receipt,reopen,verifyReopenedText,reconcile};
 }

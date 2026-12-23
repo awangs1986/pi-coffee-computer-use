@@ -1,5 +1,7 @@
 # Desktop Runner 交接
 
+最新 Windows 候选为 [R14 RC2](tools/r14/RELEASE.md)，[151 真机](progress/151/r14/README.md)是用户替代已关机 153 指定的本次目标。未确认的关闭不得重放。保留原 R6 及本次 R14 两份独立记录。旧版及其他平台交接如下。
+
 2026-12-22 · R13.2 接入包与 POSIX 助手 0.12.0，Windows 助手 0.9.0，未发布
 
 [Windows 执行器对照](progress/153/r14-preview/README.md)已形成 [0.9.1 预览接入](tools/r14/README.md)。仅试验只读控件加速，保留 0.9.0 基线和 R13.2 接入路径。未发布。

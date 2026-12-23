@@ -1,4 +1,8 @@
-# R14 · Windows 0.9.1 桌面助手开发预览
+# R14 · Windows 0.9.2 RC2
+
+当前交付为 [Windows 上线候选说明](RELEASE.md) 和 [151 真机记录](../../progress/151/r14/README.md)。Windows 包独立使用 Cua，Provider 0.13.0 接回现有 Work 和显示管理。见[开发清单](PLAN.md)、[构建器](build.mjs)、[Windows 工作进程](windows/worker.mjs)、[Host 会话](provider/session.mjs)和[设备摘要](provider/pins.json)。只在候选测试入口启用，未动正式服务。
+
+## 历史 · Windows 0.9.1 只读加速预览
 
 参见[实测、局限和替换判断](../../progress/153/r14-preview/README.md)。这个包只验证 Windows 只读观察的加速方案。0.9.0、R13.2 npm 包和 V2 仍使用原来的版本和摘要。没有部署生产服务或更改 153 的正式运行库。
 

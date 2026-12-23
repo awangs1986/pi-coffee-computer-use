@@ -10,6 +10,10 @@
 
 [完整提交、基线及树标识](provenance/sources.json) · [Server 文件](provenance/server.tsv) · [设备文件](provenance/device.tsv) · [Pi 文件](provenance/handoff.tsv)。Server 两端主线一致。Pi 的 Gitea 主线比 GitHub 主线多 166 个提交。设备候选沿用 Gitea 祖先，手动交接分支沿用 GitHub 祖先并单独对齐原 Server 固定的插件源码。这里交接工作成果，保留原仓所有权、依赖和发布流程。
 
+## R14 Windows Cua 候选
+
+[构建入口](tools/r14/build.mjs)使用 R13.2 的固定 Provider 和 V2 完整补丁、签名 Windows Node、许可与 Cua 官方 CLI。设备包从 [Windows 源码](tools/r14/windows/) 独立生成，复用 R13 驱动传输、PNG 和资源跟踪代码。[Provider](tools/r14/provider/) 在装配时更新 Windows 分支、接入类型与设备摘要。详见[接入说明](tools/r14/RELEASE.md)及 [151 验证](progress/151/r14/README.md)。
+
 ## R13.2 Mac 真机候选
 
 基于 b083b55，Provider 和 POSIX 助手更新至 0.12.0。沿用 0.11.2 向导、0.84.1 Cua 及原 Windows 载荷。以 [完整补丁](tools/r13/v2/README.md) 在 PI-COFFEEV2 42d0e85 独立检出还原。补丁已经嵌入 npm 包。Host 另配置 [离线制品](tools/r13/DEPLOY.md)，无需向 105 传送全量离线包。接续依赖和[验证边界](tools/r13/MAC-RESUME.md)分开说明。参见 [105 报告](progress/105/r13.2/README.md)。

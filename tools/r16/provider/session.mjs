@@ -5,6 +5,7 @@ import {release} from "./contract.mjs";
 // dispatch fence and the file witness. Trusted operations are never MCP tools.
 import {hostHistory} from './history.mjs';
 import {resourceBridge} from './resources.mjs';
+import {pixel,stripVisual} from './visual.mjs';
 const refused=reason=>({status:'refused',reason,result:{status:'refused',reason,dispatch:'not_sent',canReplay:false}});
 const unknown=()=>({status:'effect_unknown',reason:'receipt_unavailable',
  result:{status:'effect_unknown',dispatch:'unknown',canReplay:false}});
@@ -40,6 +41,7 @@ function hints(result,mode,last){
 
 export async function openWindows({binding,grant,options={},work,onClose,preflight,connect,resources}){
  const {mode,grantId,documentExecutable}=grant;
+ const images=grant.images!==false;
  const allowLaunch=mode==='control'&&grant.allowLaunch===true;
  if(documentExecutable!=null&&(typeof documentExecutable!=='string'||
     !/^[a-z]:[\\/][^:*?"<>|\x00-\x1f]+\.exe$/i.test(documentExecutable)||
@@ -170,6 +172,11 @@ export async function openWindows({binding,grant,options={},work,onClose,preflig
   }
   if(write&&mode==='background'&&a.steps.some(s=>!['set','invoke','select','wait','check'].includes(s?.op)))
    return refused('background_only');
+  if(!images){
+   if(write&&a.steps.some(s=>pixel(s?.op)))return refused('images_disabled');
+   delete a.image;
+   delete a.region;
+  }
   let restarted=false;
   if(!status){
    try{await (connecting??=start())}
@@ -216,8 +223,9 @@ export async function openWindows({binding,grant,options={},work,onClose,preflig
     await collect(raw);
     if(!await live())return write?unknown():refused('binding_changed');
     const reply=envelope(raw);
+    if(!images)stripVisual(reply,args.image||args.region?'images_disabled':undefined);
     if(!write){
-     if(raw.status==='observed')reply.result.guidance=hints(raw,mode,last);
+     if(raw.status==='observed')reply.result.guidance=hints(reply.result,mode,last);
      if(restarted)reply.result.reconnected=true;
      if(reconciliation)reply.result.reconciliation=reconciliation;
     }

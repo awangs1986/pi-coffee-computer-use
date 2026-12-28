@@ -10,6 +10,8 @@ export interface Connection {
 export interface ChannelRequest {context:Binding;signal:AbortSignal}
 export interface SaveTarget {path:string;sha256?:string;expectedText?:string}
 export interface Extensions {
+ /** False for callers unable to deliver images to the model. Keeps text and controls. */
+ images?:boolean;
  /** Explicit opt-in. Effective for a control grant only. */
  allowLaunch?:boolean;
  /** Trusted local Windows application for document handoff. */

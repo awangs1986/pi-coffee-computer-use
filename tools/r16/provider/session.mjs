@@ -1,3 +1,5 @@
+import {homedir} from 'node:os';
+import {join} from 'node:path';
 import {release} from "./contract.mjs";
 // R14 Windows branch of the portable Provider. Device-side Work owns the
 // dispatch fence and the file witness. Trusted operations are never MCP tools.
@@ -48,7 +50,8 @@ export async function openWindows({binding,grant,options={},work,onClose,preflig
     !['control','view','background'].includes(mode)||(grant.platform??'windows')!=='windows')
   throw Error('invalid_binding');
  const signature=identity(snapshot),lifetime=new AbortController();
- const history=options.root&&hostHistory(options.root,snapshot,{envelope,unknown,refused});
+ const historyRoot=options.root??join(homedir(),'.computer-use');
+ const history=mode==='view'?undefined:hostHistory(historyRoot,snapshot,{envelope,unknown,refused});
  const bridge=resourceBridge({work,binding:snapshot,resources,options,authorized});
  let seat,client,connecting,status,busy=false,closing,last;
  let originalInstance,workerId,previousWorker,interrupted,fatal,lastCheck=0;
@@ -261,7 +264,7 @@ export async function openWindows({binding,grant,options={},work,onClose,preflig
     if(confirmed&&history)await history.reopened(id);
     return confirmed;
    }
-   if(name==='receipt'&&last?.id===id&&raw?.operationId===id&&
+   if(name==='receipt'&&!await history?.pendingOperation(id)&&last?.id===id&&raw?.operationId===id&&
       (raw.dispatch==='not_sent'||raw.status==='verified'&&raw.dispatch==='sent'))
     last={id,status:raw.status,progress:raw.progress};
    return envelope(raw);

@@ -72,3 +72,47 @@ test('R13 reconnect rejects a changed login, an authorized new login starts with
  assert.deepEqual(releases,['replacement','new-login']);
  assert.equal([...f.sent,...vacant.sent].filter(m=>m.name==='run').length,0);
 });
+
+test('R07 R11 R12 retirement and new grants cannot turn an unproved write into a second dispatch',async t=>{
+ const unresolved={status:'effect_unknown',dispatch:'unknown'};
+ for(const response of [{...unresolved,operationId:'original'},unresolved,
+  {status:'verified',dispatch:'sent',operationId:'wrong'}]){
+  let proof=false;
+  const f=fixture(({name,args})=>{
+   if(name==='run')return response;
+   if(name==='receipt')return {...unresolved,operationId:args.id};
+   if(name==='reconcile'){
+    if(!proof)return {...unresolved,operationId:args.id};
+    return {status:'verified',dispatch:'sent',operationId:args.id,token:'proof-1',settled:args.ack==='proof-1'};
+   }
+  });
+  const first=createComputerUse(f.options);
+  t.after(()=>first.shutdown());
+  const original=await first.open(binding('control'));
+  const old=await acquire(original);
+  const result=await edit(original,old.view);
+  assert.equal(result.status,'effect_unknown');
+  if(response.operationId==='original')assert.equal(result.result.operationId,'original');
+  assert.equal((await original.receipt('original')).status,'effect_unknown');
+  assert.equal((await first.retire()).reason,'pending_receipt');
+  const second=createComputerUse(f.options);
+  t.after(()=>second.shutdown());
+  const other=await second.open({...binding('control'),generation:2});
+  assert.equal((await read(other)).result.access,'view');
+  assert.equal((await control(other,'w1')).reason,'pending_receipt');
+  assert.equal((await edit(other,old.view,'different')).reason,'pending_receipt');
+  assert.equal(f.sent.filter(m=>m.name==='reconcile').length,0);
+  await other.close();
+  const same=await second.open(binding('control'));
+  assert.equal((await read(same)).result.reconciliation.blocked,true);
+  assert.equal((await same.resumeReceipt('original')).next,'verify_only');
+  assert.equal((await same.reconcile('wrong')).blocked,true);
+  proof=true;
+  assert.equal((await same.reconcile('original')).settled,true);
+  assert.equal((await same.resumeReceipt('original')).next,'inspect');
+  assert.equal(f.sent.filter(m=>m.name==='run').length,1);
+  assert.deepEqual(f.sent.filter(m=>m.name==='reconcile').map(m=>[m.args.id,m.args.ack]),
+   [['original',undefined],['original',undefined],['original','proof-1']]);
+  await same.close();
+ }
+});

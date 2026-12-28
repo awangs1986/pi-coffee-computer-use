@@ -127,8 +127,9 @@ const meta=JSON.parse(provider.get('package.json'));
 assert.equal(meta.name,'@computer-use/provider');
 assert.equal(meta.version,version);
 collect(provider,'provider','provider/',/^[-\w]+\.(mjs|d\.mts)$/);
-collect(provider,'examples','examples/',/^[-\w]+\.(mjs|json)$/);
+collect(provider,'examples','examples/',/^[-\w]+\.(mjs|mts|json)$/);
 add(provider,'COMPATIBILITY.md',source('COMPATIBILITY.md'));
+add(provider,'DELIVERY.md',source('DELIVERY.md'));
 add(provider,'README.md',source('BUILD.md'));
 for(const name of ['provider/index.mjs','provider/index.d.mts','provider/deploy.mjs','provider/session.mjs',
  'provider/contract.mjs','provider/channel.mjs','examples/standalone.mjs','examples/replies.json'])

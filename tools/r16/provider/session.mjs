@@ -104,7 +104,8 @@ export async function openWindows({binding,grant,options={},work,onClose,preflig
   if(release.profile!=='development'&&(hello.profile!==release.profile||hello.buildId!==release.buildId||
      hello.scheduler?.engine!=='rust'||hello.scheduler.protocol!==release.protocol||
      hello.scheduler.version!==release.assistant))throw Error('release_mismatch');
-  if(!hello.workerId||!hello.capabilities||typeof hello.capabilities!=="object")throw Error("incompatible_handshake");
+  if(!validId(hello.workerId)||!validId(hello.instance)||!hello.capabilities||
+     Array.isArray(hello.capabilities)||typeof hello.capabilities!=='object')throw Error('incompatible_handshake');
   if(!hello.instance||seat?.instance&&hello.instance!==seat.instance||originalInstance&&hello.instance!==originalInstance)throw Error('login_changed');
   originalInstance=hello.instance;workerId=hello.workerId;previousWorker=undefined;
   status={platform:'windows',assistantVersion:hello.assistantVersion,driverVersion:hello.driverVersion,
@@ -193,7 +194,8 @@ export async function openWindows({binding,grant,options={},work,onClose,preflig
   if(!status){
    try{await (connecting??=start())}
    catch(e){
-    const phase=code(e)==='desktop_ssh_failed'?'ssh':startPhase;
+    const phase=code(e)==='desktop_ssh_failed'?'ssh':
+     /^desktop_(session|display|locked|login|shell)/.test(code(e))?'display':startPhase;
     await close().catch(()=>{});
     return {...refused(code(e)),phase,...(seat?{displayStarted:seat.started===true}:{})};
    }
@@ -234,6 +236,9 @@ export async function openWindows({binding,grant,options={},work,onClose,preflig
     }
     await collect(raw);
     if(!await live())return write?unknown():refused('binding_changed');
+    if(!raw||!['observed','verified','delivered','refused','stopped','needs_decision','effect_unknown','error'].includes(raw.status)||
+       (write&&raw.status==='observed')||(!write&&['delivered','verified'].includes(raw.status)))
+     return write?unknown():refused('invalid_device_result');
     const reply=envelope(raw);
     if(!images)stripVisual(reply,args.image||args.region?'images_disabled':undefined);
     else if(!write)frame=deliveredFrame(reply,a,mode);
@@ -338,7 +343,7 @@ export async function openWindows({binding,grant,options={},work,onClose,preflig
       if(logged)receipt.eventId=logged.eventId;
      }catch{receipt.reportUnavailable=true}
     }
-    try{onClose?.(session);grant.stopped?.()}finally{await options.onStop?.(binding,receipt)}
+    try{onClose?.(session,receipt,history?.pendingOperation);grant.stopped?.()}finally{await options.onStop?.(binding,receipt)}
    }
    return receipt;
   });
@@ -351,7 +356,9 @@ export async function openWindows({binding,grant,options={},work,onClose,preflig
    try{
     let reply;
     try{reply=await perform(req)}catch(e){reply=refused(code(e))}
-    reply.phase??=req.name==='desktop.run'?'dispatch':req.name==='desktop.inspect'?'inspect':'status';
+    reply.phase??=req.name==='desktop.run'?
+      (reply.result.reason==='save_unconfirmed'?'verification':'dispatch'):
+      req.name==='desktop.inspect'?(req.arguments?.requestControl?'control':'inspect'):'status';
     if(req.name==='desktop.run'&&last?.status!=='effect_unknown')
      last={id:req.operationId,status:reply.result.status,progress:reply.result.progress};
     if(resources&&status&&!interrupted&&!fatal&&req.name!=='desktop.status'&&Date.now()-lastCheck>30000&&await valid()){

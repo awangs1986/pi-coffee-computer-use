@@ -1,3 +1,4 @@
+import {displayOperator} from './display.mjs';
 import {openWindows} from './session.mjs';
 import {bindDiagnostics} from './diagnostics.mjs';
 import {createChannel} from './channel.mjs';
@@ -30,6 +31,7 @@ export function createComputerUse(options){
   const allowLaunch=mode==='control'&&extensions.allowLaunch===true;
   const {saveTarget}=extensions;
   const grant={mode,current:()=>true,allowLaunch,
+   prepareDisplay:extensions.display?displayOperator(extensions.display,context):undefined,
    saveTarget:mode!=='view'&&typeof saveTarget==='function'?(_,id)=>saveTarget(context,id):undefined,
    documentExecutable:allowLaunch?extensions.documentExecutable:undefined};
   const {work,api,resources}=bindDiagnostics({root:options.root,binding,context,extensions});
@@ -61,7 +63,8 @@ export function createComputerUse(options){
    checkResources:session.checkResources,
    status:()=>invoke('status'),inspect:args=>invoke('inspect',args),
    run:(args,operationId)=>invoke('run',args,operationId),close:session.close,
-   reopen:session.reopen,receipt:session.receipt,reconcile:session.reconcile,resumeReceipt:session.resumeReceipt
+   reopen:session.reopen,verifyReopenedText:session.verifyReopenedText,
+   receipt:session.receipt,reconcile:session.reconcile,resumeReceipt:session.resumeReceipt
   });
  }
  async function shutdown(){stopped=true;return Promise.all([...sessions].map(s=>s.close()))}

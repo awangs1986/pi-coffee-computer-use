@@ -1,4 +1,5 @@
 import {openScheduler} from './scheduler.mjs';
+import profile from './profile.mjs';
 // Interactive Windows worker. SSH relays a private stream. Only Cua issues UI
 // actions. The Host, never the model, supplies document policy and identity.
 import {createConnection} from 'node:net';
@@ -54,6 +55,8 @@ function stop(id){
 }
 
 async function begin({mode,binding,allowLaunch,documentExecutable,previousWorker,expectedInstance}){
+ // The read package never opens a writer, even for a different SSH client.
+ if(!['business','full'].includes(profile.profile)&&mode!=='view')throw Error('read_only_candidate');
  access=mode;
  canLaunch=mode==='control'&&allowLaunch===true;
  if(opened||!['control','view','background'].includes(mode)||!binding?.target?.purpose)
@@ -86,7 +89,7 @@ async function begin({mode,binding,allowLaunch,documentExecutable,previousWorker
  desktop=launcher.wrap(createDesktop({scheduler,schedule,mode,current,call:client.call,supports:client.supports,
   guard:guard.guard,crop:cropPng,stop:client.close}));
  work=await createWork({root,binding,mode,desktop,current,saveTarget,openDocument:canLaunch?launcher.openDocument:undefined});
- return {platform:'windows',assistantVersion:scheduler.identity.version,scheduler:scheduler.identity,driverVersion:client.version,executor:'cua',
+ return {...profile,platform:'windows',assistantVersion:scheduler.identity.version,scheduler:scheduler.identity,driverVersion:client.version,executor:'cua',
   capabilities:{...desktop.capabilities(),launch:canLaunch,reopen:canLaunch},instance,workerId,reopen:canLaunch};
 }
 

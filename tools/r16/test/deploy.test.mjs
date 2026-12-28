@@ -63,3 +63,43 @@ test('C1: only pwsh, lazy first installation followed by reuse on a fresh connec
   assert(!command.includes('a title not for SSH'));
  }
 });
+
+test('C1: absent pins, corrupt archive, lost SSH and stale runtime fail in their own phase',async t=>{
+ const {createComputerUse,assets,pins}=await packaged(t);
+ const {options,sent}=fixture(m=>m.name==='open'?{
+  platform:'windows',assistantVersion:'0.9.3',driverVersion:release.driver,executor:'cua'
+ }:undefined);
+ await writeFile(join(assets,pins.file),'corrupt');
+ let fault='damaged';
+ const activity=[];
+ const provider=createComputerUse({
+  assets,signal:options.signal,current:options.current,
+  async execute(command,input){
+   activity.push(command);
+   if(fault==='ssh')throw Error('disconnect');
+   if(command.startsWith('where.exe '))return {code:0,stdout:''};
+   assert.match(command,/^powershell\.exe /);
+   assert.equal(input,undefined);
+   return {code:0,stdout:fault==='damaged'?'need':'ready'};
+  },
+  launch:(_,request)=>options.channel(request)
+ });
+ t.after(()=>provider.shutdown());
+ const inspect=async()=>{
+  const session=await provider.open(binding());
+  const {phase,reason}=await session.inspect({window:'sample'});
+  await session.close();
+  return {phase,reason};
+ };
+ assert.deepEqual(await inspect(),{phase:'install',reason:'deployment_asset_mismatch'});
+ fault='ssh';
+ assert.deepEqual(await inspect(),{phase:'ssh',reason:'desktop_ssh_failed'});
+ assert.deepEqual(sent,[]);
+ fault='stale';
+ assert.deepEqual(await inspect(),{phase:'handshake',reason:'driver_version_mismatch'});
+ assert.deepEqual(sent.map(m=>m.name),['open','close']);
+ const count=activity.length;
+ await rm(join(assets,'provider','pins.json'));
+ assert.deepEqual(await inspect(),{phase:'install',reason:'invalid_release'});
+ assert.equal(activity.length,count);
+});

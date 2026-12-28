@@ -22,7 +22,7 @@ async function consumer(t,images=true){
   }
   if(name==='run'){
    app.events.push(args);
-   return {dispatch:'sent',status:'verified',effect:'region_changed'};
+   return {operationId:args.operationId,dispatch:'sent',status:'verified',effect:'region_changed'};
   }
  });
  const p=createComputerUse({...io.options,root,extensions:{images}});

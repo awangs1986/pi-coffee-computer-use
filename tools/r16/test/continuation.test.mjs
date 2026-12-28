@@ -28,7 +28,7 @@ async function fixture(t){
      if(state.dead){state.dead=false;throw Error('driver_disconnected')}
      return {status:'observed',access:a.requestControl?'control':'view',windowId:'w'+i,view:'v'+i};
     case 'run':if(++state.runs===1)throw Error('transport_closed');
-     return {status:'verified',dispatch:'sent'};
+     return {status:'verified',dispatch:'sent',operationId:a.operationId};
     case 'reconcile':
      assert.equal(a.id,'save');
      assert.deepEqual(a.spec,spec);

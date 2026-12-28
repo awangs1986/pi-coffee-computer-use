@@ -115,9 +115,9 @@ test('an independent client gets semantic hints first and is blocked from retryi
  const {tmpdir}=await import('node:os');
  const root=await mkdtemp(join(tmpdir(),'cu-guidance-'));
  const {app,desktop,window}=await fixture(t,'control');
- const endpoint=channel(({name,args})=>{
+ const endpoint=channel(async({name,args})=>{
   if(name==='inspect')return desktop.inspect(args);
-  if(name==='run')return desktop.run(args);
+  if(name==='run')return {operationId:args.operationId,...await desktop.run(args)};
   if(name==='reconcile')return {status:'effect_unknown',dispatch:'unknown'};
  });
  const provider=createComputerUse({...endpoint.options,root});

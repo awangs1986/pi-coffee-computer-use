@@ -61,7 +61,7 @@ test('only attributed processes reach consolidated reminders and a fresh probe c
  const {session,sent,provider}=await consumer(t,{allowProcesses:true,allowLaunch:true,
   onReminder:(_,summary,stage)=>reminders.push({summary,stage})},
   ({name,args})=>{
-   if(name==='run')return {status:'verified',dispatch:'sent',_launches:[desktop]};
+   if(name==='run')return {operationId:args.operationId,status:'verified',dispatch:'sent',_launches:[desktop]};
    if(name==='resources')return {complete:true,queried:args.pids,observedAt:1798000000000,
     availableMB:100,totalMB:8000,processes:[
      {...runner,workingSetMB:101},...(live?[{...desktop,workingSetMB:151}]:[])]};

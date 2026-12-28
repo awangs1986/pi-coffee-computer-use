@@ -150,5 +150,12 @@ readFrames(socket,2*1024*1024,line=>{
  if(!Number.isSafeInteger(id)||id<1)return void stop();
  if(name==='close')return void stop(id);
  if(busy)return respond({id,error:'desktop_busy'});
- busy=handle(name,args).then(result=>respond({id,result}),e=>respond({id,error:safe(e)})).finally(()=>{busy=undefined});
+ busy=handle(name,args).then(result=>{
+  if(['run','reopen','receipt'].includes(name)){
+   const operationId=name==='run'?args.operationId:args.id;
+   // Preserve any explicit mismatch so the receiving side cannot misattribute it.
+   result={operationId,...result};
+  }
+  respond({id,result});
+ },e=>respond({id,error:safe(e)})).finally(()=>{busy=undefined});
 },()=>stop());

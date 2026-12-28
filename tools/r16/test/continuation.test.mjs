@@ -28,7 +28,7 @@ async function fixture(t){
      if(state.dead){state.dead=false;throw Error('driver_disconnected')}
      return {status:'observed',access:a.requestControl?'control':'view',windowId:'w'+i,view:'v'+i};
     case 'run':if(++state.runs===1)throw Error('transport_closed');
-     return {status:'verified',dispatch:'sent'};
+     return {status:'verified',dispatch:'sent',operationId:a.operationId};
     case 'reconcile':
      assert.equal(a.id,'save');
      assert.deepEqual(a.spec,spec);
@@ -187,4 +187,27 @@ test('unresolved input on the same device is fenced across unrelated provider ro
  assert.equal((await second.run({...act,operationId:'two'})).reason,'pending_receipt');
  assert.equal((await second.receipt('one')).status,'effect_unknown');
  assert.equal(actions,1);
+});
+
+test('wrong operation identity and contradictory delivery cannot settle a run, reopen or receipt',async t=>{
+ const {createComputerUse}=await import('../provider/index.mjs');
+ const {binding,fixture}=await import('../examples/standalone.mjs');
+ for(const bad of [
+  {status:'verified',dispatch:'sent',operationId:'other'},
+  {status:'verified',dispatch:'not_sent',operationId:'save'},
+  {status:'verified',dispatch:'sent'}
+ ]){
+  for(const kind of ['run','reopen']){
+   const f=fixture(({name})=>[kind,'receipt'].includes(name)?bad:undefined);
+   const p=createComputerUse({...f.options,extensions:{allowLaunch:true}});
+   const s=await p.open(binding('control'));
+   await s.inspect({window:'Doc'});
+   const view=await s.inspect({window:'w1',requestControl:true});
+   const reply=kind==='run'?await s.run({base:view.result.view,steps:[{op:'activate'}]},'save'):await s.reopen('save');
+   assert.equal(reply.status,'effect_unknown');
+   assert.equal((await s.receipt('save')).status,'effect_unknown');
+   assert.equal((await p.retire()).ready,false);
+   assert.equal(f.sent.filter(m=>m.name===kind).length,1);
+  }
+ }
 });

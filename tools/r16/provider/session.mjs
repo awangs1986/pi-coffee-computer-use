@@ -18,6 +18,14 @@ const fields={
 const identity=b=>JSON.stringify([b.scope,b.task,b.generation,
  b.target.purpose,b.target.revision]);
 const validId=id=>typeof id==='string'&&id.trim()!==''&&id.length<=256;
+// A transport line id says nothing about the completed device operation.
+// Do not settle, publish or register side effects of an inconsistent reply.
+function matchesOperation(r,id){
+ if(!r||r.operationId!==id)return false;
+ if(r.status==='verified'||r.status==='delivered')return r.dispatch==='sent';
+ if(r.status==='effect_unknown')return r.dispatch==='unknown'||r.dispatch==='sent';
+ return ['refused','stopped','needs_decision','error'].includes(r.status)&&r.dispatch==='not_sent';
+}
 function envelope(raw){
  const {image,_target,_launches,spec,token,...result}=raw;
  const status=['observed','delivered','verified'].includes(result.status)?'ok':result.status;
@@ -256,6 +264,7 @@ export async function openWindows({binding,grant,options={},work,onClose,preflig
      if(!await readyToSend()||requestSignal?.aborted)return refused('binding_changed');
      raw=await client.request('inspect',a,requestSignal);
     }
+    if(write&&!matchesOperation(raw,operationId))return unknown();
     await collect(raw);
     if(!await live())return write?unknown():refused('binding_changed');
     if(!raw||!['observed','verified','delivered','refused','stopped','needs_decision','effect_unknown','error'].includes(raw.status)||
@@ -315,10 +324,13 @@ export async function openWindows({binding,grant,options={},work,onClose,preflig
    }
    if(name==='reopen'&&history)return await history.write(id,args,async()=>{
     if(!await readyToSend())return refused('binding_changed');
-    const raw=await collect(await client.request(name,args));
+    const raw=await client.request(name,args);
+    if(!matchesOperation(raw,id))return unknown();
+    await collect(raw);
     return await valid()?envelope(raw):unknown();
    },'reopen');
-   const raw=await collect(await client.request(name,args));
+   const raw=await client.request(name,args);
+   if(name==='receipt'&&!matchesOperation(raw,id))return unknown();
    if(!await valid())return name==='reopen'?unknown():fail('binding_changed');
    if(verify){
     const confirmed=raw===true||raw?.verified===true;

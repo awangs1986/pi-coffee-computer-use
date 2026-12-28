@@ -16,6 +16,7 @@ export function bindDiagnostics({root=join(homedir(),'.computer-use'),binding,co
  const trusted=extensions.allowProcesses===true&&context.mode!=='view';
  const desktop=extensions.allowLaunch===true&&context.mode==='control';
  const tracker=trusted||desktop?createProcessTracker(root):undefined;
+ let closed=false;
 
  async function active(){
   if(binding.signal.aborted||!await binding.current()||binding.signal.aborted)throw Error('binding_changed');
@@ -50,11 +51,13 @@ export function bindDiagnostics({root=join(homedir(),'.computer-use'),binding,co
   const row=structuredClone(input);
   if(row?.source==='desktop')throw Error('invalid_launch');
   await active();
+  if(closed)throw Error('binding_changed');
   return tracker.register(owner,row);
  }
  async function retainProcess(ref,reason){
   if(!tracker)throw Error('registration_unavailable');
   await active();
+  if(closed)throw Error('binding_changed');
   return tracker.retain(owner,ref,reason);
  }
  async function register(row){
@@ -72,6 +75,7 @@ export function bindDiagnostics({root=join(homedir(),'.computer-use'),binding,co
   }
   return summary;
  }
- const resources=tracker&&{pids:()=>tracker.pids(owner)};
- return {work:{record,register,check},resources,api:{events,report,registerProcess,retainProcess}};
+ const resources=tracker&&{pids:()=>tracker.pids(owner),notifies:typeof onReminder==='function'};
+ return {work:{record,register,check},resources,api:{events,report,registerProcess,retainProcess},
+  closeDiagnostics:()=>{closed=true}};
 }

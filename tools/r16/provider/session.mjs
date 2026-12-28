@@ -340,7 +340,9 @@ export async function openWindows({binding,grant,options={},work,onClose,preflig
      last={id:req.operationId,status:reply.result.status,progress:reply.result.progress};
     if(resources&&status&&!interrupted&&!fatal&&req.name!=='desktop.status'&&Date.now()-lastCheck>30000&&await valid()){
      lastCheck=Date.now();
-     await sample('pressure').catch(()=>{reply.result.resourceWarning='probe_unavailable'});
+     const summary=await sample('pressure').catch(()=>{reply.result.resourceWarning='probe_unavailable'});
+     if(summary?.reminder&&(!resources.notifies||summary.notificationFailed))
+      reply.result.reminder=summary.reminder;
     }
     try{
      const logged=await work.record({name:req.name,operationId:req.operationId},reply);
@@ -359,7 +361,18 @@ export async function openWindows({binding,grant,options={},work,onClose,preflig
    if(!await valid())return {last:refused('binding_changed'),next:'verify_only'};
    return {last,next:ready?'inspect':'verify_only'};
   },
-  reopen:id=>host('reopen',id),
+  async reopen(id){
+   const reply=await host('reopen',id);
+   if(reply.status!=='ok'){
+    // The same operation ID already identifies a save. Give a failed
+    // reactivation its own event without revising that original receipt.
+    try{
+     const entry=await work.record({name:'desktop.reopen'},{...reply,phase:'reopen'});
+     if(entry)reply.result.eventId=entry.eventId;
+    }catch{reply.result.reportUnavailable=true}
+   }
+   return reply;
+  },
   verifyReopenedText:(id,args)=>host('verifyReopenedText',id,args),
   confirmReopen:async()=>false,
   checkResources:stage=>host('resources',undefined,{stage})

@@ -1,8 +1,8 @@
 # Desktop Runner 交接
 
-[R14.1 P0–P6](tools/r14/PLAN-14.1.md) 已形成 [Windows 0.9.3 与 Provider 0.13.1](tools/r14/DEVELOPMENT-14.1.md) 候选，见 [151 验证](progress/151/r14.1/README.md)。下一步 P7，接入隔离 V2，核实真实网页交付、同窗重开和锁屏接续。原生能力按真实 REPORT 引入。
+**当前交接 · R16**　先读 [用户原话](goal.md)、[开发方案 r1](tools/r16/PLAN.md) 和 [工单提案](tools/r16/TICKETS.md)。从 01 的独立调用方和接口样本开始。Computer Use 定义公共接口，PI Coffee V2 负责适配。R16 取代原 P7 的接入分工，保留真实应用、网页和显示恢复验收。当前是规划，尚无 R16 实测或可联调制品。
 
-151 是用户替代已关机 153 指定的本次目标。保留原 R6 和 [R14 未决关闭](progress/151/r14/README.md)两份独立记录，不重放。旧版及其他平台交接如下。
+**历史基线**　[R14.1 P0–P6](tools/r14/PLAN-14.1.md) 已形成 [Windows 0.9.3 与 Provider 0.13.1](tools/r14/DEVELOPMENT-14.1.md) 候选，见 [151 验证](progress/151/r14.1/README.md)。151 是该轮指定目标，保留原 R6 和 [R14 未决关闭](progress/151/r14/README.md)两份独立记录，不重放。R16 的 Windows 实测按 [153 交接卡](TESTING-153.md)核实当次绑定。以下为旧版及其他平台交接。
 
 2026-12-22 · R13.2 接入包与 POSIX 助手 0.12.0，Windows 助手 0.9.0，未发布
 

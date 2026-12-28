@@ -1,8 +1,12 @@
 # 桌面助手交付清单
 
+## R16 Windows 首版
+
+按[开发方案 r1](tools/r16/PLAN.md)及[工单提案](tools/r16/TICKETS.md)推进。01–05 交独立只读包，06–12 交操作和结果核验，13–16 补恢复与回退，17–19 为双方联合工单。V2 的五项接入验证由对方负责。先验证同一包可以脱离 PI Coffee 使用。
+
 ## R14.1 Windows 上线进度
 
-[P0–P6](tools/r14/PLAN-14.1.md) 已形成[开发候选](tools/r14/DEVELOPMENT-14.1.md)，[151 验证](progress/151/r14.1/README.md)记录代码和实测边界。P7 负责 V2 正式接入、现场验收及旧版制品清理。
+[P0–P6](tools/r14/PLAN-14.1.md) 已形成[开发候选](tools/r14/DEVELOPMENT-14.1.md)，[151 验证](progress/151/r14.1/README.md)记录代码和实测边界。原 P7 的接入分工与交付顺序已由 R16 更新。
 
 ## R13 跨平台进度
 

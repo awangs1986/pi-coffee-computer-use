@@ -60,7 +60,8 @@ export function createComputerUse(options){
   return Object.freeze({
    status:()=>invoke('status'),inspect:args=>invoke('inspect',args),
    run:(args,operationId)=>invoke('run',args,operationId),close:session.close,
-   reopen:session.reopen,receipt:session.receipt,reconcile:session.reconcile,resumeReceipt:session.resumeReceipt
+   reopen:session.reopen,verifyReopenedText:session.verifyReopenedText,
+   receipt:session.receipt,reconcile:session.reconcile,resumeReceipt:session.resumeReceipt
   });
  }
  async function shutdown(){stopped=true;return Promise.all([...sessions].map(s=>s.close()))}

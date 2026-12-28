@@ -255,8 +255,7 @@ export async function openWindows({binding,grant,options={},work,onClose,preflig
     args.spec=await target(id);
     if(!await displayValid())return fail('desktop_session_changed');
     if(verify){
-     if(!ref||!openedPath||args.spec&&args.spec.path!==openedPath)return false;
-     args.spec??={path:openedPath};
+     if(mode!=='control'||!allowLaunch||!validId(ref)||!openedPath||args.spec?.path!==openedPath)return false;
      args.ref=ref;
     }
    }

@@ -116,3 +116,38 @@ test('R07 R11 R12 retirement and new grants cannot turn an unproved write into a
   await same.close();
  }
 });
+
+test('R07 R15 EOF, non-protocol output and mismatched line IDs isolate one write without breaking subsequent reads',async t=>{
+ for(const fault of ['eof','noise','wrong-id']){
+  const broken=fixture(({name,id,args},child)=>{
+   if(name!=='run')return;
+   if(fault==='eof')child.stdout.end();
+   else if(fault==='noise')child.stdout.write('not protocol\n');
+   else child.stdout.write(JSON.stringify({id:id+1,result:{
+    status:'verified',dispatch:'sent',operationId:args.operationId
+   }})+'\n');
+   return null;
+  });
+  const prior=createComputerUse(broken.options);
+  t.after(()=>prior.shutdown());
+  const s=await prior.open(binding('control'));
+  const old=await acquire(s);
+  const result=await edit(s,old.view);
+  assert.equal(result.status,'effect_unknown',fault);
+  assert.equal(result.result.canReplay,false);
+  assert.equal((await prior.retire()).ready,false);
+  // Keep the same ledger. A new healthy read channel may inspect but not
+  // recover by sending another write or inheriting the previous writer.
+  const healthy=fixture();
+  const next=createComputerUse({...healthy.options,root:broken.options.root});
+  t.after(()=>next.shutdown());
+  const observer=await next.open(binding('view'));
+  const observed=await read(observer);
+  assert.equal(observed.result.access,'view');
+  assert.equal(observed.result.windowId,'w1');
+  assert.equal((await edit(observer,old.view)).reason,'view_only');
+  assert.equal((await observer.close()).confirmed,true);
+  assert.deepEqual(healthy.sent.map(m=>m.name),['open','inspect','close']);
+  assert.equal(broken.sent.filter(m=>m.name==='run').length,1);
+ }
+});

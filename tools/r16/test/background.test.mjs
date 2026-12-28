@@ -56,3 +56,53 @@ test('ordinary activity in another window preserves a background edit, explicit 
  assert.equal(revoked.reason,'binding_changed');
  assert.deepEqual(app.events,[['set_value','background']]);
 });
+
+test('a stale token never grants fallback, confirmed unsupported background offers a fresh view, ambiguity cancels the offer',async t=>{
+ const {app,control,set,desktop}=await fixture(t,'control');
+ app.error={committed:false,effect:'refused',code:'stale_element'};
+ const stale=await set(await control());
+ assert.equal(stale.dispatch,'not_sent');
+ assert.equal(stale.reason,'stale_element');
+ assert.notEqual(stale.route,'foreground');
+ const a=await control();
+ assert.equal(a.route,undefined);
+ app.error={error:true,effect:'refused',code:'background_unavailable'};
+ const blocked=await set(a);
+ assert.equal(blocked.route,'foreground');
+ assert.match(blocked.next,/Inspect/);
+ assert.equal((await desktop.run({base:a.view,steps:[{op:'activate'}]})).dispatch,'not_sent');
+ const fresh=await control();
+ assert.equal(fresh.route,'foreground');
+ assert.ok(fresh.commands.includes('activate'));
+ app.error={error:true,effect:'unverifiable',code:'background_unavailable'};
+ const uncertain=await set(fresh);
+ assert.equal(uncertain.status,'effect_unknown');
+ assert.equal(uncertain.canReplay,false);
+ assert.notEqual(uncertain.route,'foreground');
+ assert.equal((await control()).route,undefined);
+ assert.deepEqual(app.events,[['set_value','background'],['set_value','background'],['set_value','background']]);
+});
+
+test('view, old control references, background-only restrictions and lost focus block input',async t=>{
+ const read=await fixture(t,'view');
+ assert.equal((await read.control()).reason,'view_only');
+ assert.equal((await read.set(read.view)).dispatch,'not_sent');
+ assert.deepEqual(read.app.events,[]);
+ const limited=await fixture(t,'background');
+ limited.app.error={error:true,effect:'refused',code:'background_unavailable'};
+ assert.equal((await limited.set(await limited.control())).route,'blocked');
+ const restricted=await limited.control();
+ assert.deepEqual(restricted.commands,[]);
+ assert.equal((await limited.desktop.run({base:restricted.view,steps:[{op:'activate'}]})).dispatch,'not_sent');
+ assert.deepEqual(limited.app.events,[['set_value','background']]);
+ const {app,control,desktop}=await fixture(t,'control');
+ app.foreground=1;
+ const old=await control(),fresh=await control();
+ assert.equal((await desktop.run({base:fresh.view,steps:[{op:'set',ref:old.controls[0].id,value:'x'}]})).dispatch,'not_sent');
+ const focused=await control();
+ app.onScheduled=()=>{app.foreground=2};
+ const lost=await desktop.run({base:focused.view,steps:[{op:'key',key:'Tab'}]});
+ assert.equal(lost.reason,'focus_required');
+ assert.equal(lost.dispatch,'not_sent');
+ assert.deepEqual(app.events,[]);
+});

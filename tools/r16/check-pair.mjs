@@ -17,7 +17,9 @@ export function checkPair(directory,pins){
   return readFileSync(path);
  };
  const metadata=file=>JSON.parse(bytes(file,2*1024*1024));
- const row=metadata('release.json');
+ const source=bytes('release.json',2*1024*1024);
+ requireMatch(sha(source)===pins.metadata,'metadata');
+ const row=JSON.parse(source);
  const provider='computer-use-provider-'+release.assistant+'.tgz';
  const device='computer-use-'+release.assistant+'.zip';
  requireMatch(/^[0-9a-f]{40}$/.test(pins.commit)&&row.source?.commit===pins.commit,'source');
@@ -40,7 +42,7 @@ export function checkPair(directory,pins){
  return {buildId:row.buildId,version:row.version,profile:row.profile,commit:row.source.commit};
 }
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
- const [dir,profile,commit,provider,device]=process.argv.slice(2);
- if(!device)throw Error('node check-pair.mjs <dir> <profile> <commit> <provider-sha256> <zip-sha256>');
- console.log(JSON.stringify(checkPair(dir,{profile,commit,provider,device})));
+ const [dir,profile,commit,provider,device,metadata]=process.argv.slice(2);
+ if(!metadata)throw Error('node check-pair.mjs <dir> <profile> <commit> <provider-sha256> <zip-sha256> <release-json-sha256>');
+ console.log(JSON.stringify(checkPair(dir,{profile,commit,provider,device,metadata})));
 }

@@ -29,14 +29,46 @@ fn choose(a: &Value) -> Reply {
 }
 
 #[derive(Default)]
-struct Scheduler { opened: bool }
+struct Scheduler {
+    opened: bool,
+    mode: String,
+    consumed: std::collections::HashSet<String>,
+}
 impl Scheduler {
+    fn dispatch(&mut self, a: &Value) -> Reply {
+        let id = a["operationId"].as_str()
+            .filter(|s| !s.trim().is_empty() && s.chars().count()<=256)
+            .ok_or("missing_operation_id")?;
+        let (command, route) = match a["op"].as_str() {
+            Some("set") => ("set_value","background"),
+            Some("invoke"|"select") => ("click","background"),
+            Some("activate") => ("bring_to_front","foreground"),
+            Some("key"|"keys") if a["chord"]==true => ("hotkey","foreground"),
+            Some("key"|"keys") => ("press_key","foreground"),
+            Some("type") => ("type_text","foreground"),
+            Some("click"|"doubleClick") => ("click","foreground"),
+            Some("drag") => ("drag","foreground"),
+            Some("scroll") => ("scroll","foreground"),
+            _ => return Err("unsupported_operation")
+        };
+        if self.mode=="view" { return Err("view_only"); }
+        if route=="foreground" && self.mode!="control" { return Err("foreground_denied"); }
+        if a["delivery"]!=route { return Err("route_mismatch"); }
+        if self.consumed.len()>=65536 { return Err("session_limit"); }
+        if !self.consumed.insert(id.to_string()) { return Err("operation_consumed"); }
+        Ok(json!({"engine":"rust","version":VERSION,"command":command,"route":route}))
+    }
     fn handle(&mut self, msg: &Value) -> Reply {
         match msg["name"].as_str() {
             Some("open") if !self.opened => {
+                self.mode = match msg["args"]["mode"].as_str() {
+                    Some(s @ ("view"|"background"|"control")) => s.to_string(),
+                    _ => return Err("invalid_mode")
+                };
                 self.opened = true;
                 Ok(json!({"version":VERSION,"protocol":1,"engine":"rust"}))
             }
+            Some("dispatch") if self.opened => self.dispatch(&msg["args"]),
             Some("select") if self.opened => choose(&msg["args"]),
             _ => Err("unsupported_operation")
         }

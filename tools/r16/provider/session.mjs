@@ -226,7 +226,11 @@ export async function openWindows({binding,grant,options={},work,onClose,preflig
   };
   return write&&history?history.write(operationId,a,send):send();
  }
- const sample=(stage='finish')=>bridge.sample(client,stage);
+ const sample=async(stage='finish')=>{
+  if(!['finish','before_batch','pressure','verify'].includes(stage))throw Error('invalid_stage');
+  const pending=last?.status==='effect_unknown'||!!await history?.pendingOperation();
+  return bridge.sample(client,stage,pending);
+ };
  async function host(name,id,{openedPath,ref,stage}={}){
   const verify=name==='verifyReopenedText';
   const fail=reason=>verify?false:refused(reason);
@@ -246,6 +250,7 @@ export async function openWindows({binding,grant,options={},work,onClose,preflig
   try{
    if(!await valid())return fail('binding_changed');
    if(name==='resources'){
+    if(!resources)return fail('resources_unavailable');
     const summary=await sample(stage);
     return await valid()?summary:fail('binding_changed');
    }
@@ -289,8 +294,8 @@ export async function openWindows({binding,grant,options={},work,onClose,preflig
    const receipt={confirmed:!client&&!previousWorker,lastOperation:last};
    try{
     if(!client)lifetime.abort();
-    if(status&&!busy&&!signal.aborted&&options.onReminder&&await authorized())
-     await sample().catch(()=>{receipt.reportUnavailable=true});
+    if(status&&!busy&&!signal.aborted&&(resources||options.onReminder)&&await authorized())
+     receipt.resources=await sample().catch(()=>{receipt.reportUnavailable=true});
     const stop=async()=>{
      try{return (await client.request('close',{}))?.confirmed===true}catch{return false}
     };

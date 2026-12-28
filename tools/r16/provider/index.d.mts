@@ -1,5 +1,7 @@
 import type {Readable,Writable} from 'node:stream';
 import type {ReportEvent,ReportFilters,ReportInput} from './reports.mjs';
+import type {LaunchRecord,ProcessStage,ProcessRetention,ProcessSummary} from './processes.mjs';
+export type {LaunchRecord,ProcessStage,ProcessRetention,ProcessSummary,ProcessItem} from './processes.mjs';
 export type {ReportEvent,ReportFilters,ReportInput,ReportFields} from './reports.mjs';
 export interface Binding {
  scope:string; task:string; generation:string|number;
@@ -12,6 +14,9 @@ export interface Connection {
 export interface ChannelRequest {context:Binding;signal:AbortSignal}
 export interface SaveTarget {path:string;sha256?:string;expectedText?:string}
 export interface Extensions {
+ /** Enable trusted command and verifier launch receipts, never model-supplied PIDs. */
+ allowProcesses?:boolean;
+ onReminder?:(context:Binding,summary:ProcessSummary,stage:ProcessStage)=>void|Promise<void>;
  onEvent?:(context:Binding,event:ReportEvent)=>void|Promise<void>;
  /** Explicit opt-in. Effective for a control grant only. */
  allowLaunch?:boolean;
@@ -42,8 +47,11 @@ export interface Reply {
 }
 export interface Observation {window:string;offset?:number;query?:string;image?:boolean;
  region?:{x:number;y:number;width:number;height:number};requestControl?:boolean}
-export interface Release {confirmed:boolean;displayReturned?:boolean;eventId?:string}
+export interface Release {confirmed:boolean;displayReturned?:boolean;eventId?:string;resources?:ProcessSummary}
 export interface Session {
+ registerProcess(record:LaunchRecord & {source:'runner'|'verifier'|'child'|'scheduled'}):Promise<{ref:string}>;
+ retainProcess(ref:string,reason:ProcessRetention|null):Promise<void>;
+ checkResources(stage?:ProcessStage):Promise<ProcessSummary|Reply>;
  events(filters?:ReportFilters):Promise<ReportEvent[]>;
  report(input:ReportInput):Promise<{eventId:string;notificationFailed?:boolean}>;
  status():Promise<Reply>; inspect(args:Observation):Promise<Reply>;

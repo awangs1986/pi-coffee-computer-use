@@ -2,6 +2,7 @@ import {createHash} from 'node:crypto';
 import {homedir} from 'node:os';
 import {join} from 'node:path';
 import {createReports} from './reports.mjs';
+import {createProcessTracker} from './processes.mjs';
 
 // Diagnostic state follows a single trusted task on one target. It does not
 // contain a connection, an input method or a control reference.
@@ -11,7 +12,10 @@ export function bindDiagnostics({root=join(homedir(),'.computer-use'),binding,co
   scope,generation,target.purpose,target.revision
  ])).digest('hex'),task,target};
  const reports=createReports(root);
- const {onEvent}=extensions;
+ const {onEvent,onReminder}=extensions;
+ const trusted=extensions.allowProcesses===true&&context.mode!=='view';
+ const desktop=extensions.allowLaunch===true&&context.mode==='control';
+ const tracker=trusted||desktop?createProcessTracker(root):undefined;
 
  async function active(){
   if(binding.signal.aborted||!await binding.current()||binding.signal.aborted)throw Error('binding_changed');
@@ -41,5 +45,33 @@ export function bindDiagnostics({root=join(homedir(),'.computer-use'),binding,co
   await active();
   return notify(entry);
  }
- return {work:{record},api:{events,report}};
+ async function registerProcess(input){
+  if(!trusted)throw Error('registration_unavailable');
+  const row=structuredClone(input);
+  if(row?.source==='desktop')throw Error('invalid_launch');
+  await active();
+  return tracker.register(owner,row);
+ }
+ async function retainProcess(ref,reason){
+  if(!tracker)throw Error('registration_unavailable');
+  await active();
+  return tracker.retain(owner,ref,reason);
+ }
+ async function register(row){
+  if(!desktop)throw Error('registration_unavailable');
+  await active();
+  return tracker.register(owner,row);
+ }
+ async function check({stage,snapshot,unresolved}){
+  await active();
+  const summary=await tracker.check(owner,{stage,snapshot,unresolved});
+  await active();
+  if(summary.reminder&&typeof onReminder==='function'){
+   try{await onReminder(context,structuredClone(summary),stage)}
+   catch{summary.notificationFailed=true}
+  }
+  return summary;
+ }
+ const resources=tracker&&{pids:()=>tracker.pids(owner)};
+ return {work:{record,register,check},resources,api:{events,report,registerProcess,retainProcess}};
 }

@@ -129,4 +129,3 @@ test('invalid or ambiguous identity never becomes a task-owned release candidate
   assert.equal(check.counts.unknown,1);
   assert.equal(check.reminder,undefined);
 });
-

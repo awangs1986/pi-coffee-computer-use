@@ -52,6 +52,11 @@ export function createDesktop(options){
  const {supports,prepare}=driver;
  let active,busy=false,fallback,epoch=0;
  const invalidate=()=>{active=fallback=undefined;registry.clear();seen.clear();epoch++};
+ function retire(w){
+  registry.delete(w.id);
+  seen.delete(w.id);
+  if(fallback?.windowId===w.id)fallback=undefined;
+ }
 
  async function valid(){
   if(!driver.available())throw Error('stop_unknown');
@@ -77,7 +82,9 @@ export function createDesktop(options){
  async function bind(row){
   const p=await probe(row);
   for(const w of registry.values()){
-   if(same(row,w)&&w.birth===p.birth&&w.owner===p.owner)return w;
+   if(!same(row,w))continue;
+   if(w.birth===p.birth&&w.owner===p.owner)return w;
+   retire(w);
   }
   if(registry.size>=1024)throw Error('window_limit');
   const w={...target(row),birth:p.birth,owner:p.owner,id:id('w')};
@@ -86,7 +93,10 @@ export function createDesktop(options){
  }
  async function check(w){
   const p=await probe(w);
-  if(p.birth!==w.birth||p.owner!==w.owner)throw Error('window_changed');
+  if(p.birth!==w.birth||p.owner!==w.owner){
+   retire(w);
+   throw Error('window_changed');
+  }
   await valid();
   return p;
  }
@@ -124,6 +134,13 @@ export function createDesktop(options){
   let w=registry.get(window);
   if(requestControl&&(!w||!seen.has(w.id)))return refuse('inspect_first');
   const rows=await windows(w?.pid);
+  // The executor rejects truncated enumerations. Revoke vanished IDs only
+  // in the enumerated scope, even if the same process later reuses the HWND.
+  const listed=new Set(rows.map(r=>r.pid+'/'+r.window_id));
+  if(listed.size!==rows.length)return refuse('window_list_unavailable');
+  for(const prior of registry.values()){
+   if((!w||prior.pid===w.pid)&&!listed.has(prior.pid+'/'+prior.window_id))retire(prior);
+  }
   if(!w){
    if(/^w[a-f0-9]{24}$/.test(window))return refuse('stale_window');
    const matches=await options.scheduler.select(rows,window);

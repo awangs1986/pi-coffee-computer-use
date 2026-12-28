@@ -1,4 +1,5 @@
 import {openWindows} from './session.mjs';
+import {bindDiagnostics} from './diagnostics.mjs';
 import {createChannel} from './channel.mjs';
 import {prepareWindows} from './deploy.mjs';
 import {describe,identifier,release} from './contract.mjs';
@@ -31,7 +32,7 @@ export function createComputerUse(options){
   const grant={mode,current:()=>true,allowLaunch,
    saveTarget:mode!=='view'&&typeof saveTarget==='function'?(_,id)=>saveTarget(context,id):undefined,
    documentExecutable:allowLaunch?extensions.documentExecutable:undefined};
-  const work={record:async()=>{}};
+  const {work,api}=bindDiagnostics({root:options.root,binding,context,extensions});
   const preflight=managed?({valid,signal})=>prepareWindows({assets,signal,
    execute:async(command,input)=>{
     if(!await valid())throw Error('binding_changed');
@@ -56,6 +57,7 @@ export function createComputerUse(options){
   sessions.add(session);
   const invoke=(name,args={},operationId)=>session.invoke({name:'desktop.'+name,arguments:args,operationId});
   return Object.freeze({
+   ...api,
    status:()=>invoke('status'),inspect:args=>invoke('inspect',args),
    run:(args,operationId)=>invoke('run',args,operationId),close:session.close,
    reopen:session.reopen,receipt:session.receipt,reconcile:session.reconcile,resumeReceipt:session.resumeReceipt

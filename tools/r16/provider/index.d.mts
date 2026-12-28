@@ -1,4 +1,6 @@
 import type {Readable,Writable} from 'node:stream';
+import type {ReportEvent,ReportFilters,ReportInput} from './reports.mjs';
+export type {ReportEvent,ReportFilters,ReportInput,ReportFields} from './reports.mjs';
 export interface Binding {
  scope:string; task:string; generation:string|number;
  target:{revision:string;domain?:string}; mode?:'view'|'background'|'control';
@@ -10,6 +12,7 @@ export interface Connection {
 export interface ChannelRequest {context:Binding;signal:AbortSignal}
 export interface SaveTarget {path:string;sha256?:string;expectedText?:string}
 export interface Extensions {
+ onEvent?:(context:Binding,event:ReportEvent)=>void|Promise<void>;
  /** Explicit opt-in. Effective for a control grant only. */
  allowLaunch?:boolean;
  /** Trusted local Windows application for document handoff. */
@@ -41,6 +44,8 @@ export interface Observation {window:string;offset?:number;query?:string;image?:
  region?:{x:number;y:number;width:number;height:number};requestControl?:boolean}
 export interface Release {confirmed:boolean;displayReturned?:boolean;eventId?:string}
 export interface Session {
+ events(filters?:ReportFilters):Promise<ReportEvent[]>;
+ report(input:ReportInput):Promise<{eventId:string;notificationFailed?:boolean}>;
  status():Promise<Reply>; inspect(args:Observation):Promise<Reply>;
  run(args:{base:string;steps:Record<string,unknown>[]},operationId:string):Promise<Reply>;
  close():Promise<Release>; receipt(id:string):Promise<Reply>;

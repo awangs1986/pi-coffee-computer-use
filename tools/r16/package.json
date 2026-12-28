@@ -4,6 +4,6 @@
   "type": "module",
   "engines": { "node": ">=22.19" },
   "exports": {".":{"types":"./provider/index.d.mts","import":"./provider/index.mjs"}},
-  "files": ["provider", "windows/framing.mjs", "examples", "README.md", "COMPATIBILITY.md"],
+  "files": ["provider", "windows/framing.mjs", "DELIVERY.md", "examples", "README.md", "COMPATIBILITY.md"],
   "scripts": {"test":"node --test test/*.test.mjs"}
 }

@@ -58,3 +58,7 @@ node node_modules/@computer-use/provider/examples/business.mjs stop
 **独立验收尚需真实设备。** 上表的握手字段是合成样本。正式记录必须来自指定候选实际进程、运行版本、Rust 调度事件和应用回读，不能由此表补填。使用 Windows 专机 153 的隔离通道，先核实目标和制品。仅 pwsh 的 C1 要在本来就只有 pwsh.exe 可用的交互环境取证，不卸载、重命名系统组件。核对两次解释器探测及中继实际选择，首次观察自动准备，再用已授权的测试应用启动票取得控制、启动单个实例，重新选窗读取并正常归还，记录启动器和身份探针是否也用了 pwsh。没有该环境时只记录缺口。
 
 C2、C3 共用 R14 双窗，C5 见仓库的 tools/r16/fixture/C5.md。C6、C7 记录受控故障和争用的实际边界。开发期保存重开可用 test/document.test.mjs 对照。正式 C4 与 J1 仅用一次联合任务。真实业务回函在核实本批制品、调度和业务证据后发出。
+
+## Independent consumer build
+
+The TypeScript consumer in examples/consumer.mts imports the same package as a third-party integration. Compile with NodeNext, target ES2022, strict mode, TypeScript 5.9 and Node 22 declarations. For the isolated suite, set CU_SCHEDULER to the absolute native executable built from rust/Cargo.lock for the machine executing the tests. CU_WINDOWS_SCHEDULER is always the Windows x64 release executable. Run node --test test/*.test.mjs in tools/r16 on the authorized test runner only. The packaging tests require the two private inputs above. None of these tests substitutes for actual Windows observations.

@@ -1,6 +1,6 @@
 # 当前进度与下一次验收
 
-**[R16 · 规划阶段](tools/r16/PLAN.md)**　[工单提案](tools/r16/TICKETS.md)已拆为 16 张 Computer Use 交付票和 3 张双方联合票。[共用验收表](tools/r16/ACCEPTANCE.csv)尚未执行。独立接口和参考调用方可以开工。旧设备来源与回退实物、153 当次现场、V2 适配及签收分开核实。未交付 R16 候选。
+**[R16 · 0.16.0-rc.1](tools/r16/RELEASE.md)**　[01–16 已集成](tools/r16/EXECUTION.md)，154 已构建三套独立双包。Windows Rust 和独立 TS 调用方编译成功。[97 条用例](tools/r16/TEST-AUDIT.md)均尚未执行。专机入口指向 151，未用它替代 153 或 154。[共用验收表](tools/r16/ACCEPTANCE.csv)保留真实缺口。旧 R14.2 设备来源、真实回退、V2 适配和 17–19 联合工单未签收，未推送、未部署。
 
 **[R14.1 · Windows 0.9.3 候选](tools/r14/DEVELOPMENT-14.1.md)**　P0–P6 已实现，[151 分批验证](progress/151/r14.1/README.md)通过 31 个不同用例及离线安装检查。真实应用、锁屏、网页与 V2 整体构建未签收。P7 遗留项按 R16 新分工推进。
 

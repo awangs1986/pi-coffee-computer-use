@@ -95,3 +95,39 @@ test('only attributed processes reach consolidated reminders and a fresh probe c
  assert.deepEqual(exit.counts,{running:0,retained:1,exited:1,unknown:0});
  assert.equal(sent.filter(m=>m.name==='run').length,1);
 });
+
+test('ungranted and closed sessions cannot add process ownership or perform cleanup input',async t=>{
+ const {session,sent}=await consumer(t);
+ const record={source:'runner',launchId:'cli',pid:31,sessionId:2,createdAt:'638900000000000007'};
+ await assert.rejects(session.registerProcess(record),/registration_unavailable/);
+ await session.inspect({window:'Doc'});
+ const rejected=await session.reopen('past-save');
+ assert.equal(rejected.status,'refused');
+ assert.ok(rejected.result.eventId);
+ assert.equal((await session.events({eventId:rejected.result.eventId}))[0].system.tool,'desktop.reopen');
+ assert.equal((await session.checkResources('finish')).reason,'resources_unavailable');
+ await session.close();
+ assert.deepEqual(sent.map(m=>m.name),['open','inspect','close']);
+ const granted=await consumer(t,{allowProcesses:true});
+ await assert.rejects(granted.session.registerProcess({...record,source:'desktop'}),/invalid_launch/);
+ await granted.session.close();
+ await assert.rejects(granted.session.registerProcess(record),/binding_changed/);
+});
+
+test('an unresolved operation suppresses a reminder and preserves the process for later verification',async t=>{
+ const runner={pid:50,sessionId:2,createdAt:'638900000000000007'};
+ const {session,sent}=await consumer(t,{allowProcesses:true},({name,args})=>{
+  if(name==='run')return {status:'effect_unknown',dispatch:'unknown'};
+  if(name==='resources')return {complete:true,queried:args.pids,observedAt:1798000000000,
+   availableMB:8000,totalMB:16000,processes:[{...runner,workingSetMB:42}]};
+ });
+ await session.registerProcess({...runner,source:'runner',launchId:'cli'});
+ await session.inspect({window:'Doc'});
+ const editor=await session.inspect({window:'w1',requestControl:true});
+ await session.run({base:editor.result.view,steps:[{op:'activate'}]},'uncertain');
+ const finish=await session.checkResources('finish');
+ assert.equal(finish.reminder,undefined);
+ assert.equal(finish.items[0].reason,'pending');
+ await session.close();
+ assert.equal(sent.filter(m=>m.name==='run').length,1);
+});

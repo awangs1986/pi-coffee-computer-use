@@ -30,7 +30,8 @@ async function lookup(q,signal){
   if(!info?.isFile())reject('document_unavailable');
  }
  const file=join(import.meta.dirname,'launcher.ps1');
- const exe=join(process.env.SystemRoot,'System32','WindowsPowerShell','v1.0','powershell.exe');
+ const exe=process.env.CU_WINDOWS_SHELL;
+ if(!exe)reject('powershell_unavailable');
  return new Promise((resolve,reject)=>{
   const child=execFile(exe,['-NoProfile','-NonInteractive','-ExecutionPolicy','RemoteSigned','-File',file],
    {signal,windowsHide:true,maxBuffer:65536,timeout:12000},(error,stdout)=>{

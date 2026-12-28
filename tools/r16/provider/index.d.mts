@@ -7,10 +7,21 @@ export interface Connection {
  stdin:Writable; stdout:Readable; on(event:string,handler:()=>void):unknown;
  once(event:string,handler:()=>void):unknown; kill?():unknown;
 }
-export interface Options {
+export interface ChannelRequest {context:Binding;signal:AbortSignal}
+export interface ProviderOptions {
  current:(binding:Binding)=>boolean|Promise<boolean>; signal:AbortSignal; root?:string;
- channel:(request:{context:Binding;signal:AbortSignal})=>Promise<Connection>;
 }
+/** Use a prepared stream, or let the Provider verify and stage the companion ZIP. */
+export type Options=ProviderOptions & ({
+ channel:(request:ChannelRequest)=>Promise<Connection>;
+ execute?:never;launch?:never;assets?:never;
+}|{
+ channel?:never;
+ /** Absolute directory holding the ZIP named by the packaged release pins. */
+ assets?:string;
+ execute:(command:string,input:Uint8Array|undefined,request:ChannelRequest)=>Promise<{code:number;stdout:string}>;
+ launch:(command:string,request:ChannelRequest)=>Promise<Connection>;
+});
 export interface Reply {
  status:'ok'|'refused'|'error'|'stopped'|'needs_decision'|'effect_unknown';
  phase?:string; reason?:string; result:Record<string,unknown>;

@@ -36,7 +36,7 @@ function hints(result,mode,last){
   hint('observe','inspect_again',['inspect']);
 }
 
-export async function openWindows({binding,grant,options={},work,onClose,connect,resources}){
+export async function openWindows({binding,grant,options={},work,onClose,preflight,connect,resources}){
  const {mode,grantId,documentExecutable}=grant;
  if(documentExecutable!=null&&(typeof documentExecutable!=='string'||
     !/^[a-z]:[\\/][^:*?"<>|\x00-\x1f]+\.exe$/i.test(documentExecutable)||
@@ -68,15 +68,24 @@ export async function openWindows({binding,grant,options={},work,onClose,connect
   try{return (!seat?.current||await seat.current()===true)&&await valid()}
   catch{return false}
  }
+ let startPhase;
  async function start(){
   const abort=lifetime.signal;
+  // Artifacts and session probes must exist even when no interactive desktop
+  // is currently available. Only launch the worker after preparing the seat.
+  startPhase='install';
+  const prepared=await preflight?.({valid,signal:abort});
+  if(!await valid())throw Error('binding_changed');
+  startPhase='display';
   if(grant.prepareDisplay){
    seat=await grant.prepareDisplay({...snapshot,current:authorized},abort);
    if(seat?.ready!==true||typeof seat.release!=='function')
     throw Error(code({message:seat?.reason},'display_unavailable'));
   }
   if(!await displayValid())throw Error('desktop_session_changed');
-  client=await connect({grant,signal:abort,valid,authorized,assets:options.assets});
+  startPhase='ssh';
+  client=await connect({grant,signal:abort,valid,authorized,prepared,assets:options.assets});
+  startPhase='handshake';
   if(!await valid())throw Error('binding_changed');
   if(originalInstance&&seat?.newLogin)throw Error('login_changed');
   const hello=await client.request('open',{mode,binding:{scope,task,generation,target:{purpose,revision}},
@@ -89,6 +98,7 @@ export async function openWindows({binding,grant,options={},work,onClose,connect
   originalInstance=hello.instance;workerId=hello.workerId;previousWorker=undefined;
   status={platform:'windows',assistantVersion:hello.assistantVersion,driverVersion:hello.driverVersion,
    executor:'cua',capabilities:hello.capabilities};
+  startPhase=undefined;
  }
  // Retire the old writer before asking for a fresh view. A lost stop reply
  // requires a matching durable device receipt, never a guessed timeout.
@@ -153,7 +163,11 @@ export async function openWindows({binding,grant,options={},work,onClose,connect
   let restarted=false;
   if(!status){
    try{await (connecting??=start())}
-   catch(e){await close().catch(()=>{});return refused(code(e))}
+   catch(e){
+    const phase=code(e)==='desktop_ssh_failed'?'ssh':startPhase;
+    await close().catch(()=>{});
+    return {...refused(code(e)),phase};
+   }
   }
   if(!await displayValid())interrupted='desktop_session_changed';
   if(interrupted){

@@ -1,0 +1,62 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {execFileSync} from 'node:child_process';
+import {createHash} from 'node:crypto';
+import {mkdtempSync,readFileSync,readdirSync,rmSync,writeFileSync} from 'node:fs';
+import {join,resolve} from 'node:path';
+import {tmpdir} from 'node:os';
+import {pathToFileURL} from 'node:url';
+
+const build=join(import.meta.dirname,'../build.mjs');
+const sha=file=>createHash('sha256').update(readFileSync(file)).digest('hex');
+function scratch(t){
+ const dir=mkdtempSync(join(tmpdir(),'cu-release-'));
+ t.after(()=>rmSync(dir,{recursive:true,force:true}));
+ return dir;
+}
+test('an unpinned runtime archive cannot become a release',t=>{
+ const dir=scratch(t),base=join(dir,'input.zip');
+ writeFileSync(base,'wrong archive');
+ assert.throws(()=>execFileSync(process.execPath,[build,base,'missing.exe',join(dir,'out'),'read'],
+  {stdio:'pipe'}),/wrong runtime archive/);
+ assert.deepEqual(readdirSync(dir),['input.zip']);
+});
+
+// Opt in only on an isolated build runner with actual release inputs.
+const base=process.env.CU_BASE_ZIP,scheduler=process.env.CU_WINDOWS_SCHEDULER;
+test('P0 tarball accepts its paired read-only worker and refuses control and other profiles',
+ {skip:base&&scheduler?false:'requires CU_BASE_ZIP and CU_WINDOWS_SCHEDULER'},async t=>{
+ const dir=scratch(t),out=join(dir,'out');
+ execFileSync(process.execPath,[build,resolve(base),resolve(scheduler),out,'read']);
+ const release=JSON.parse(readFileSync(join(out,'release.json')));
+ const archive=join(out,release.file),npm=join(out,release.provider.file);
+ assert.equal(sha(archive),release.hash);
+ assert.equal(sha(npm),release.provider.hash);
+ assert.equal(sha(scheduler),release.schedulerHash);
+ assert.equal(release.profile,'read');
+ execFileSync('tar',['-xzf',npm,'-C',dir]);
+ const root=join(dir,'package');
+ const pins=JSON.parse(readFileSync(join(root,'provider/pins.json')));
+ assert.equal(pins.hash,release.hash);
+ assert.equal(pins.profile,'read');
+ const {createComputerUse}=await import(pathToFileURL(join(root,'provider/index.mjs')).href);
+ const {fixture,hello,binding}=await import(pathToFileURL(join(root,'examples/standalone.mjs')).href);
+ const f=fixture();
+ const p=createComputerUse(f.options);
+ t.after(()=>p.shutdown());
+ assert.equal(p.describe().release.profile,'read');
+ await assert.rejects(p.open(binding('control')),/read_only_candidate/);
+ assert.deepEqual(f.sent,[]);
+ const s=await p.open(binding());
+ assert.equal((await s.inspect({window:'doc'})).result.windowId,'w1');
+ assert.equal((await s.inspect({window:'w1',requestControl:true})).status,'refused');
+ assert.equal((await s.run({base:'v1',steps:[{op:'activate'}]},'once')).status,'refused');
+ await s.close();
+ assert.deepEqual(f.sent.map(m=>m.name),['open','inspect','close']);
+ const wrong=fixture(m=>m.name==='open'?{...hello,profile:'business'}:undefined);
+ const other=createComputerUse(wrong.options);
+ t.after(()=>other.shutdown());
+ const mismatch=await (await other.open(binding())).inspect({window:'doc'});
+ assert.equal(mismatch.reason,'release_mismatch');
+ assert.deepEqual(wrong.sent.map(m=>m.name),['open','close']);
+});

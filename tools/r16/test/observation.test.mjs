@@ -12,7 +12,11 @@ async function fixture(t){
  const desktop=createDesktop({
   mode:'view',scheduler,current:async()=>app.active,supports:()=>true,
   guard:async({window_id})=>({owner:0,birth:app.birth,layout:app.layout,focused:window_id===1}),
-  crop:cropPng,
+  crop(...args){
+   const image=cropPng(...args);
+   if(app.moved)app.layout='100/10/103/12/2/144';
+   return image;
+  },
   async call(name,args){
    if(name==='list_windows')return {windows:app.rows};
    assert.equal(name,'get_window_state');
@@ -53,4 +57,42 @@ test('inspect returns IDs only for ambiguity, filters before paging and retires 
  app.active=false;
  assert.equal((await inspect({window:again.windows[1].id})).reason,'binding_changed');
  assert.equal(app.reads.length,2);
+});
+
+test('only the selected native pixel rectangle leaves a stable window',async t=>{
+ const {app,inspect}=await fixture(t);
+ const {inflateSync}=await import('node:zlib');
+ // Known RGB pattern reused from the R13 crop regression, 3 x 2 physical pixels.
+ const image={mimeType:'image/png',data:'iVBORw0KGgoAAAANSUhEUgAAAAMAAAACCAIAAAASFvFNAAAAF0lEQVR4nGP4z8DAAMENDQ2MTMyOTs4AOo0FSof13cEAAAAASUVORK5CYII='};
+ app.capture={image,capture_id:'test',screenshot_frame_valid:true,screenshot_width:3,screenshot_height:2,screenshot_scale:1};
+ app.layout='-30/0/-27/2/1/96';
+ const window=(await inspect({window:'同名'})).windows[1].id;
+ const region={x:1,y:0,width:2,height:2};
+ for(const bad of [null,false,{}, {...region,x:-1},{...region,x:0.5},{...region,width:0}]){
+  const r=await inspect({window,image:true,region:bad});
+  assert.equal(r.reason,'invalid_region');
+  assert.ok(!r.image);
+ }
+ assert.equal((await inspect({window,image:'false'})).reason,'invalid_inspect');
+ assert.equal(app.reads.length,0);
+ const shot=await inspect({window,region});
+ assert.equal(shot.visual.clickable,false);
+ assert.ok(!shot.frame);
+ const png=Buffer.from(shot.image.data,'base64');
+ assert.deepEqual([png.readUInt32BE(16),png.readUInt32BE(20)],[2,2]);
+ const i=png.indexOf('IDAT');
+ assert.deepEqual([...inflateSync(png.subarray(i+4,i+4+png.readUInt32BE(i-4)))],
+  [0,0,255,0,0,0,255,0,1,2,3,65,66,67]);
+ const outside=await inspect({window,region:{...region,x:2}});
+ assert.equal(outside.imageReason,'invalid_region');
+ assert.ok(!outside.image);
+ app.capture.screenshot_width=6;
+ const inconsistent=await inspect({window,region});
+ assert.equal(inconsistent.imageReason,'invalid_image');
+ assert.ok(!inconsistent.image);
+ app.capture.screenshot_width=3;
+ app.moved=true;
+ const moved=await inspect({window,region});
+ assert.equal(moved.reason,'window_changed');
+ assert.ok(!moved.image);
 });

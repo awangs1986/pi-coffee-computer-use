@@ -264,10 +264,10 @@ export function createDesktop(options){
  }
  async function run({base,steps}={}){
   const a=active,issued=epoch;active=undefined;
+  if(!a||base!==a.view||performance.now()-a.at>15000)return refuse('inspect_first');
   // A fallback offer is evidence for a single attempt, never for an
   // unknown result or a later attempt on a different control.
   fallback=undefined;
-  if(!a||base!==a.view||performance.now()-a.at>15000)return refuse('inspect_first');
   if(!Array.isArray(steps)||!steps.length||steps.length>16||steps.some(s=>typeof s?.op!=='string'||s.when!==undefined||s.find!==undefined))
    return refuse('invalid_steps');
   const [step,...rest]=steps;

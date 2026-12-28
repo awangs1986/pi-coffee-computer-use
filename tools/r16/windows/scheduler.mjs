@@ -4,7 +4,7 @@ import {join} from 'node:path';
 import {setTimeout as sleep} from 'node:timers/promises';
 
 const norm=x=>String(x??'').normalize('NFKC').trim().toLowerCase();
-export async function openScheduler({signal,command=join(import.meta.dirname,'cu-scheduler.exe')}={}){
+export async function openScheduler({signal,mode="view",command=join(import.meta.dirname,'cu-scheduler.exe')}={}){
  signal?.throwIfAborted();
  const child=spawn(command,[],{windowsHide:true,stdio:['pipe','pipe','ignore']});
  let seq=0,pending,stopped=false,closing;
@@ -46,7 +46,7 @@ export async function openScheduler({signal,command=join(import.meta.dirname,'cu
   })}finally{clearTimeout(timeout);pending=undefined}
  }
  try{
-  const identity=await ask('open');
+  const identity=await ask('open',{mode});
   if(identity.engine!=='rust'||identity.protocol!==1||identity.version!=='0.16.0-rc.1')
    throw Error('scheduler_mismatch');
   async function select(rows,query){
@@ -56,6 +56,6 @@ export async function openScheduler({signal,command=join(import.meta.dirname,'cu
       indices.some(i=>!Number.isSafeInteger(i)||i<0||i>=rows.length))throw Error('invalid_selection');
    return indices.map(i=>rows[i]);
   }
-  return {identity,select,current:()=>!stopped,close};
+  return {identity,select,dispatch:args=>ask('dispatch',args),current:()=>!stopped,close};
  }catch(error){await close();throw error}
 }

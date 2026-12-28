@@ -5,6 +5,7 @@ import {release} from "./contract.mjs";
 // dispatch fence and the file witness. Trusted operations are never MCP tools.
 import {hostHistory} from './history.mjs';
 import {resourceBridge} from './resources.mjs';
+import {deliveredFrame,pixel,stripVisual} from './visual.mjs';
 const refused=reason=>({status:'refused',reason,result:{status:'refused',reason,dispatch:'not_sent',canReplay:false}});
 const unknown=()=>({status:'effect_unknown',reason:'receipt_unavailable',
  result:{status:'effect_unknown',dispatch:'unknown',canReplay:false}});
@@ -40,6 +41,8 @@ function hints(result,mode,last){
 
 export async function openWindows({binding,grant,options={},work,onClose,preflight,connect,resources}){
  const {mode,grantId,documentExecutable}=grant;
+ const images=grant.images!==false;
+ let frame;
  if(release.profile==='read'&&mode!=='view')throw Error('read_only_candidate');
  const allowLaunch=mode==='control'&&grant.allowLaunch===true;
  if(documentExecutable!=null&&(typeof documentExecutable!=='string'||
@@ -152,6 +155,8 @@ export async function openWindows({binding,grant,options={},work,onClose,preflig
   return {path,...(sha256!==undefined?{sha256}:{}),...(expectedText!==undefined?{expectedText}:{})};
  }
  async function perform({name,operationId,arguments:args={},signal:requestSignal}){
+  const priorFrame=frame;
+  if(name==='desktop.inspect'||name==='desktop.run')frame=undefined;
   if(!Object.hasOwn(fields,name))return refused('unsupported_tool');
   if(!args||typeof args!=='object'||Array.isArray(args)||Object.keys(args).some(key=>!fields[name].includes(key)))
    return refused('invalid_arguments');
@@ -176,6 +181,14 @@ export async function openWindows({binding,grant,options={},work,onClose,preflig
   }
   if(write&&mode==='background'&&a.steps.some(s=>!['set','invoke','select','wait','check'].includes(s?.op)))
    return refused('background_only');
+  if(!images){
+   if(write&&a.steps.some(s=>pixel(s?.op)))return refused('images_disabled');
+   delete a.image;
+   delete a.region;
+  }
+  if(write&&a.steps.some(s=>pixel(s?.op))&&
+     (!priorFrame||priorFrame.base!==a.base||priorFrame.frame!==a.steps[0]?.frame))
+   return refused('fresh_frame_required');
   let restarted=false;
   if(!status){
    try{await (connecting??=start())}
@@ -222,8 +235,10 @@ export async function openWindows({binding,grant,options={},work,onClose,preflig
     await collect(raw);
     if(!await live())return write?unknown():refused('binding_changed');
     const reply=envelope(raw);
+    if(!images)stripVisual(reply,args.image||args.region?'images_disabled':undefined);
+    else if(!write)frame=deliveredFrame(reply,a,mode);
     if(!write){
-     if(raw.status==='observed')reply.result.guidance=hints(raw,mode,last);
+     if(raw.status==='observed')reply.result.guidance=hints(reply.result,mode,last);
      if(restarted)reply.result.reconnected=true;
      if(reconciliation)reply.result.reconciliation=reconciliation;
     }
@@ -252,6 +267,7 @@ export async function openWindows({binding,grant,options={},work,onClose,preflig
   if(name==='reopen'&&mode!=='control')return fail('foreground_required');
   if(name==='reopen'&&!allowLaunch)return fail('launch_not_authorized');
   if(name==='reopen'&&last?.status==='effect_unknown')return fail('pending_receipt');
+  if(name==='reopen')frame=undefined;
   busy=true;
   try{
    if(!await valid())return fail('binding_changed');

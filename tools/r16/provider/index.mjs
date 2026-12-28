@@ -9,6 +9,8 @@ export {release};
 // Callbacks belong to a single trusted consumer, never to the tool schema.
 export function createComputerUse(options){
  const {channel,execute,launch,assets,current,signal,extensions={}}=options;
+ const images=extensions.images??true;
+ if(typeof images!=='boolean')throw Error('invalid_image_capability');
  if(options.root!==undefined&&(typeof options.root!=='string'||!options.root.trim()))throw Error('invalid_receipt_root');
  const managed=channel===undefined;
  if(managed?typeof execute!=='function'||typeof launch!=='function':
@@ -30,7 +32,7 @@ export function createComputerUse(options){
   const context=Object.freeze({scope,task,generation,mode,target:Object.freeze({domain:purpose,revision:target.revision})});
   const allowLaunch=mode==='control'&&extensions.allowLaunch===true;
   const {saveTarget}=extensions;
-  const grant={mode,current:()=>true,allowLaunch,
+  const grant={mode,current:()=>true,allowLaunch,images,
    prepareDisplay:extensions.display?displayOperator(extensions.display,context):undefined,
    saveTarget:mode!=='view'&&typeof saveTarget==='function'?(_,id)=>saveTarget(context,id):undefined,
    documentExecutable:allowLaunch?extensions.documentExecutable:undefined};
@@ -69,5 +71,5 @@ export function createComputerUse(options){
   });
  }
  async function shutdown(){stopped=true;return Promise.all([...sessions].map(s=>s.close()))}
- return Object.freeze({describe,open,shutdown});
+ return Object.freeze({describe:()=>describe(images),open,shutdown});
 }

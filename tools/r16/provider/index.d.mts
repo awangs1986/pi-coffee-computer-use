@@ -18,6 +18,8 @@ export interface Extensions {
  allowProcesses?:boolean;
  onReminder?:(context:Binding,summary:ProcessSummary,stage:ProcessStage)=>void|Promise<void>;
  onEvent?:(context:Binding,event:ReportEvent)=>void|Promise<void>;
+ /** False for callers unable to deliver images to the model. Keeps text and controls. */
+ images?:boolean;
  display?:DisplayPolicy;
  /** Explicit opt-in. Effective for a control grant only. */
  allowLaunch?:boolean;

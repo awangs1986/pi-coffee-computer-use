@@ -379,6 +379,8 @@ export async function openWindows({binding,grant,options={},work,onClose,preflig
      const logged=await work.record({name:req.name,operationId:req.operationId},reply);
      if(logged)reply.result.eventId=logged.eventId;
     }catch{reply.result.reportUnavailable=true}
+    if(req.name==='desktop.inspect'&&reply.status==='ok'&&
+      (!await readyToSend()||req.signal?.aborted))return refused('binding_changed');
     return reply;
    }finally{busy=false}
   },

@@ -112,7 +112,10 @@ export async function prepareWindows({execute,assets,signal}){
   const info=await lstat(archive).catch(()=>null);
   if(!info?.isFile())throw Error('deployment_asset_missing');
   if(info.size<=0||info.size>256*1024*1024)throw Error('deployment_asset_mismatch');
-  const bytes=await readFile(archive,{signal});
+  const bytes=await readFile(archive,{signal}).catch(()=>{
+   signal?.throwIfAborted();
+   throw Error('deployment_asset_missing');
+  });
   if(createHash('sha256').update(bytes).digest('hex')!==pins.hash)throw Error('deployment_asset_mismatch');
   if(await send(install,bytes)!=='ready')throw Error('deployment_failed');
  }else if(state!=='ready')throw Error('desktop_package_probe_failed');

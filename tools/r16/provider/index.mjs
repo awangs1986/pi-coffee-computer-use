@@ -28,10 +28,16 @@ export function createComputerUse(options){
   const grant={mode,current:()=>true};
   const work={record:async()=>{}};
   const preflight=managed?({valid,signal})=>prepareWindows({assets,signal,
-   async execute(command,input){
+   execute:async(command,input)=>{
     if(!await valid())throw Error('binding_changed');
-    const result=await execute(command,input,{context,signal});
+    let result;
+    try{result=await execute(command,input,{context,signal})}
+    catch{
+     if(!await valid())throw Error('binding_changed');
+     throw Error('desktop_ssh_failed');
+    }
     if(!await valid())throw Error('binding_changed');
+    if(!Number.isInteger(result?.code)||typeof result.stdout!=='string')throw Error('desktop_ssh_failed');
     return result;
    }
   }):undefined;

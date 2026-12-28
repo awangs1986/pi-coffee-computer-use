@@ -10,6 +10,7 @@ export interface Connection {
 export interface ChannelRequest {context:Binding;signal:AbortSignal}
 export interface SaveTarget {path:string;sha256?:string;expectedText?:string}
 export interface Extensions {
+ display?:DisplayPolicy;
  /** Explicit opt-in. Effective for a control grant only. */
  allowLaunch?:boolean;
  /** Trusted local Windows application for document handoff. */
@@ -52,3 +53,12 @@ export function createComputerUse(options:Options):{
  describe():{release:typeof release;tools:{name:string;fields:string[];required:string[];effect:string}[]};
  open(binding:Binding):Promise<Session>;shutdown():Promise<Release[]>
 };
+export interface DisplayPolicy {
+ allowReconnect?:boolean; allowLogin?:boolean;
+ probe(request:ChannelRequest):Promise<{
+  state:'active'|'locked'|'disconnected'|'vacant'|'taken-over'|'unavailable';
+  instance?:string; client?:string; locked?:boolean;
+ }>;
+ start?(request:ChannelRequest & {client:string;newLogin:boolean}):
+  Promise<{active():boolean;close():Promise<void>}>;
+}

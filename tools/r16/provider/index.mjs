@@ -1,3 +1,4 @@
+import {displayOperator} from './display.mjs';
 import {openWindows} from './session.mjs';
 import {createChannel} from './channel.mjs';
 import {prepareWindows} from './deploy.mjs';
@@ -29,6 +30,7 @@ export function createComputerUse(options){
   const allowLaunch=mode==='control'&&extensions.allowLaunch===true;
   const {saveTarget}=extensions;
   const grant={mode,current:()=>true,allowLaunch,
+   prepareDisplay:extensions.display?displayOperator(extensions.display,context):undefined,
    saveTarget:mode!=='view'&&typeof saveTarget==='function'?(_,id)=>saveTarget(context,id):undefined,
    documentExecutable:allowLaunch?extensions.documentExecutable:undefined};
   const work={record:async()=>{}};

@@ -82,7 +82,7 @@ export async function openWindows({binding,grant,options={},work,onClose,preflig
   if(!await valid())throw Error('binding_changed');
   startPhase='display';
   if(grant.prepareDisplay){
-   seat=await grant.prepareDisplay({...snapshot,current:authorized},abort);
+   seat=await grant.prepareDisplay({...snapshot,current:authorized},abort,originalInstance);
    if(seat?.ready!==true||typeof seat.release!=='function')
     throw Error(code({message:seat?.reason},'display_unavailable'));
   }
@@ -98,10 +98,10 @@ export async function openWindows({binding,grant,options={},work,onClose,preflig
   if(hello?.platform!=='windows'||hello.assistantVersion!==release.assistant||hello.driverVersion!==release.driver||hello.executor!=='cua')
    throw Error('driver_version_mismatch');
   if(!hello.workerId||!hello.capabilities||typeof hello.capabilities!=="object")throw Error("incompatible_handshake");
-  if(!hello.instance||originalInstance&&hello.instance!==originalInstance)throw Error('login_changed');
+  if(!hello.instance||seat?.instance&&hello.instance!==seat.instance||originalInstance&&hello.instance!==originalInstance)throw Error('login_changed');
   originalInstance=hello.instance;workerId=hello.workerId;previousWorker=undefined;
   status={platform:'windows',assistantVersion:hello.assistantVersion,driverVersion:hello.driverVersion,
-   executor:'cua',capabilities:hello.capabilities};
+   executor:'cua',displayStarted:seat?.started===true,newLogin:seat?.newLogin===true,capabilities:hello.capabilities};
   startPhase=undefined;
  }
  // Retire the old writer before asking for a fresh view. A lost stop reply
@@ -176,7 +176,7 @@ export async function openWindows({binding,grant,options={},work,onClose,preflig
    catch(e){
     const phase=code(e)==='desktop_ssh_failed'?'ssh':startPhase;
     await close().catch(()=>{});
-    return {...refused(code(e)),phase};
+    return {...refused(code(e)),phase,...(seat?{displayStarted:seat.started===true}:{})};
    }
   }
   if(!await displayValid())interrupted='desktop_session_changed';

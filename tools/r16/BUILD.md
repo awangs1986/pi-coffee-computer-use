@@ -26,3 +26,35 @@ node build.mjs "$CU_BASE_ZIP" "$CU_WINDOWS_SCHEDULER" ../out-read read
 1. 通过本轮获准的专机入口核实真实接收者、目标和两包摘要。先用只读观察获取目标窗口，再查 status 记录实际握手中的 profile、buildId、assistantVersion、driverVersion 和 scheduler。核对 release.json。
 2. 保存该窗口脱敏后的只读摘要，核对没有默认整屏图。只在需要时观察指定局部区域。再查两个同名窗口，保存歧义结果和候选 ID 数量。按返回的某个 ID 单独观察，核实没有混淆身份。不要将画面、窗口私人内容、连接信息写入交付包。
 3. 对首次准备和下一次新连接复用分别记时，核对二进制传输次数和版本。单列仅 pwsh 的现场条件，最后核实 close 结果。缺少真实握手、单窗或歧义任一样本时，保留未测标记。
+
+## P1 业务包和可移植调用方
+
+在同一份已核实的隔离构建输入上，以新目录分别生成 business 或 full 组合。每批只用该目录自己的 Provider 和设备包。发布清单中的 buildId 必须与会话运行握手一致。
+
+```sh
+node build.mjs "$CU_BASE_ZIP" "$CU_WINDOWS_SCHEDULER" ../out-business business
+node --test test/business.test.mjs test/release.test.mjs
+```
+
+发布用例在空项目中离线安装本次构建的 tarball，运行随包的独立调用方。使用 Node 22.19+、npm、tar 和上述两个构建输入。自定义 npm 安装可设置 CU_NPM_CLI 为 npm-cli.js 的绝对路径。没有构建输入时两个制品用例会跳过，不能计作通过。若已有同一批次制品，可直接在获准测试机的新项目执行下列步骤。
+
+```sh
+npm install --offline --ignore-scripts --no-audit --no-fund /absolute/path/computer-use-provider-0.16.0-rc.1.tgz
+node node_modules/@computer-use/provider/examples/business.mjs success
+node node_modules/@computer-use/provider/examples/business.mjs loss
+node node_modules/@computer-use/provider/examples/business.mjs unknown
+node node_modules/@computer-use/provider/examples/business.mjs stop
+```
+
+四个场景都使用带有 synthetic 标记的内存端点和本次临时回执目录，不连接远端。调用方先只读观察，核对会话版本和握手，再按所选窗口 ID 申请控制。接入方可以复用 examples/business.mjs 的 businessFixture(scenario) 和自己创建的独立临时 root 检查错误映射。真实任务的回执目录必须保留。
+
+| 情景 | 触发方式 | 预期线上协议行为 |
+|---|---|---|
+| success | 后台写入一次并读回 | application 回读值为 Reviewed ✓，原号查回 verified，close 确认 |
+| loss | 受控端已处理动作，在发回写结果前断开标准输出 | 先报 effect_unknown。只读重接同一登录，按原号完成两阶段确认，写次数仍为 1 |
+| unknown | 受控端无法提供写入证明 | 即使文本相同仍为 effect_unknown，resume 为 verify_only，禁止补写 |
+| stop | 取得控制后先关闭，再提交原请求 | 关闭可重复确认，后续写被拒绝，写次数为 0 |
+
+**独立验收尚需真实设备。** 上表的握手字段是合成样本。正式记录必须来自指定候选实际进程、运行版本、Rust 调度事件和应用回读，不能由此表补填。使用 Windows 专机 153 的隔离通道，先核实目标和制品。仅 pwsh 的 C1 要在本来就只有 pwsh.exe 可用的交互环境取证，不卸载、重命名系统组件。核对两次解释器探测及中继实际选择，首次观察自动准备，再用已授权的测试应用启动票取得控制、启动单个实例，重新选窗读取并正常归还，记录启动器和身份探针是否也用了 pwsh。没有该环境时只记录缺口。
+
+C2、C3 共用 R14 双窗，C5 见仓库的 tools/r16/fixture/C5.md。C6、C7 记录受控故障和争用的实际边界。开发期保存重开可用 test/document.test.mjs 对照。正式 C4 与 J1 仅用一次联合任务。真实业务回函在核实本批制品、调度和业务证据后发出。

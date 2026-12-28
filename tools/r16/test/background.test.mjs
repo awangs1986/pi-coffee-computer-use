@@ -106,3 +106,38 @@ test('view, old control references, background-only restrictions and lost focus 
  assert.equal(lost.dispatch,'not_sent');
  assert.deepEqual(app.events,[]);
 });
+
+test('an independent client gets semantic hints first and is blocked from retrying an unknown attempt',async t=>{
+ const {createComputerUse}=await import('../provider/index.mjs');
+ const {fixture:channel,binding}=await import('../examples/standalone.mjs');
+ const {mkdtemp,rm}=await import('node:fs/promises');
+ const {join}=await import('node:path');
+ const {tmpdir}=await import('node:os');
+ const root=await mkdtemp(join(tmpdir(),'cu-guidance-'));
+ const {app,desktop,window}=await fixture(t,'control');
+ const endpoint=channel(({name,args})=>{
+  if(name==='inspect')return desktop.inspect(args);
+  if(name==='run')return desktop.run(args);
+  if(name==='reconcile')return {status:'effect_unknown',dispatch:'unknown'};
+ });
+ const provider=createComputerUse({...endpoint.options,root});
+ t.after(async()=>{await provider.shutdown();await rm(root,{recursive:true,force:true})});
+ const s=await provider.open(binding('control'));
+ const inspect=async(requestControl=false)=>(await s.inspect({window,requestControl})).result;
+ assert.equal((await inspect()).guidance.route,'control');
+ const a=await inspect(true);
+ assert.equal(a.guidance.route,'background');
+ assert.deepEqual(a.guidance.actions,['set']);
+ const set=(v,id)=>s.run({base:v.view,steps:[{op:'set',ref:v.controls[0].id,value:'new'}]},id);
+ app.error={effect:'refused',code:'background_unavailable'};
+ assert.equal((await set(a,'first')).status,'refused');
+ const b=await inspect(true);
+ assert.equal(b.guidance.route,'foreground');
+ assert.deepEqual(b.guidance.actions,['activate']);
+ app.error={effect:'unverifiable',error:true,code:'background_unavailable'};
+ assert.equal((await set(b,'second')).status,'effect_unknown');
+ assert.equal((await inspect()).guidance.reason,'resolve_previous_outcome');
+ assert.equal((await inspect(true)).reason,'pending_receipt');
+ assert.equal((await set(b,'third')).reason,'pending_receipt');
+ assert.equal(app.events.length,2);
+});

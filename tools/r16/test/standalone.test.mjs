@@ -48,3 +48,20 @@ test('malformed observation parameters never start the display or a remote strea
  assert.equal(good.status,'ok');
  assert.ok(probes.includes('display')&&probes.includes('connected'));
 });
+
+test('the installed example leaves no real user ledger or synthetic reports after exit',async t=>{
+ const {mkdtemp,readdir,rm}=await import('node:fs/promises');
+ const {tmpdir}=await import('node:os');
+ const {join}=await import('node:path');
+ const {fileURLToPath}=await import('node:url');
+ const {execFileSync}=await import('node:child_process');
+ const home=await mkdtemp(join(tmpdir(),'cu-user-'));
+ t.after(()=>rm(home,{recursive:true,force:true}));
+ const cli=fileURLToPath(new URL('../examples/standalone.mjs',import.meta.url));
+ const env={...process.env,HOME:home,USERPROFILE:home,TMPDIR:home,TEMP:home,TMP:home};
+ delete env.NODE_COMPILE_CACHE;
+ const sample=JSON.parse(execFileSync(process.execPath,[cli],{env}));
+ assert.equal(sample[2].result.windowId,'w1');
+ assert.deepEqual(await readdir(home),[]);
+ assert.notEqual(fixture().options.root,fixture().options.root);
+});

@@ -30,6 +30,11 @@ async function fixture(t,mode){
    if(app.error)return app.error;
    if(name==='set_value')app.values[Number(args.element_token.slice(6))]=args.value;
    if(name==='bring_to_front')app.foreground=args.window_id;
+   if(name==='type_text'){
+    const focused=app.foreground-1;
+    assert.equal(args.element_token,'field-'+focused);
+    app.values[focused]+=args.text;
+   }
    return {committed:true};
   }
  });

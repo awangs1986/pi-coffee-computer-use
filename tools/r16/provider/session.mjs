@@ -58,7 +58,7 @@ export async function openWindows({binding,grant,options={},work,onClose,preflig
  const historyRoot=options.root??join(homedir(),'.computer-use');
  const history=mode==='view'?undefined:hostHistory(historyRoot,snapshot,{envelope,unknown,refused});
  const bridge=resourceBridge({work,binding:snapshot,resources,options,authorized});
- let seat,client,connecting,status,busy=false,closing,last;
+ let seat,client,connecting,returning,status,busy=false,closing,last;
  let originalInstance,workerId,previousWorker,interrupted,fatal,lastCheck=0;
  const transient=new Set(['desktop_session_changed','desktop_locked','desktop_session_locked',
   'driver_disconnected','driver_timeout','transport_closed','guard_unavailable']);
@@ -122,22 +122,30 @@ export async function openWindows({binding,grant,options={},work,onClose,preflig
    scheduler:hello.scheduler?.engine==='rust'?{engine:'rust',version:hello.scheduler.version,protocol:hello.scheduler.protocol}:undefined};
   startPhase=undefined;
  }
- // Retire the old writer before asking for a fresh view. A lost stop reply
- // requires a matching durable device receipt, never a guessed timeout.
+ // Keep both acknowledgements available to close() until a new connection
+ // actually starts. A disconnected stream alone never proves a release.
+ async function returnPrevious(old,display){
+  const receipt={confirmed:false};
+  try{receipt.confirmed=(await old.request('close',{}))?.confirmed===true}catch{}
+  try{old?.destroy()}catch{receipt.confirmed=false}
+  if(display?.ready){
+   try{receipt.displayReturned=await display.release()===true}catch{receipt.displayReturned=false}
+  }
+  return receipt;
+ }
  async function restart(){
-  if(!await valid())throw Error('binding_changed');
+  if(!await valid()||closing)throw Error('binding_changed');
   if(!originalInstance)throw Error('login_changed');
-  const old=client,display=seat;
+  returning=returnPrevious(client,seat);
   client=seat=connecting=status=undefined;
-  let stopped=false;
-  try{stopped=(await old.request('close',{}))?.confirmed===true}catch{}
-  finally{old?.destroy()}
-  if(display?.ready&&!await display.release().catch(()=>false))throw Error('display_return_unconfirmed');
-  if(!stopped&&mode!=='view'){
+  const retired=await returning;
+  if(retired.displayReturned===false)throw Error('display_return_unconfirmed');
+  if(!retired.confirmed&&mode!=='view'){
    if(!workerId)throw Error('stop_unknown');
    previousWorker=workerId;
   }
-  if(!await valid())throw Error('binding_changed');
+  if(!await valid()||closing)throw Error('binding_changed');
+  returning=undefined;
   connecting=start();
   await connecting;
   interrupted=undefined;
@@ -333,6 +341,7 @@ export async function openWindows({binding,grant,options={},work,onClose,preflig
    signal.removeEventListener('abort',abort);
    const receipt={confirmed:!client&&!previousWorker,lastOperation:last};
    try{
+    if(returning)Object.assign(receipt,await returning);
     if(!client)lifetime.abort();
     if(status&&!busy&&!signal.aborted&&(resources||options.onReminder)&&await authorized())
      receipt.resources=await sample().catch(()=>{receipt.reportUnavailable=true});

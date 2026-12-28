@@ -5,7 +5,7 @@ import {release} from "./contract.mjs";
 // dispatch fence and the file witness. Trusted operations are never MCP tools.
 import {hostHistory} from './history.mjs';
 import {resourceBridge} from './resources.mjs';
-import {deliveredFrame,pixel,stripVisual} from './visual.mjs';
+import {deliveredFrame,pixel,stripVisual,validRegion} from './visual.mjs';
 const refused=reason=>({status:'refused',reason,result:{status:'refused',reason,dispatch:'not_sent',canReplay:false}});
 const unknown=()=>({status:'effect_unknown',reason:'receipt_unavailable',
  result:{status:'effect_unknown',dispatch:'unknown',canReplay:false}});
@@ -168,8 +168,14 @@ export async function openWindows({binding,grant,options={},work,onClose,preflig
     ...status,access:mode,lastOperation:last,...(fatal||interrupted?{state:'interrupted',reason:fatal??interrupted}:{})}};
   if(fatal)return refused(fatal);
   const write=name==='desktop.run';
-  if(!write&&(typeof a.window!=='string'||!a.window.trim()))return refused('window_required');
-  if(a.requestControl!==undefined&&typeof a.requestControl!=='boolean')return refused('invalid_arguments');
+  if(!write){
+   if(typeof a.window!=='string'||!a.window.normalize('NFKC').trim()||a.window.length>512)return refused('window_required');
+   if(a.requestControl!==undefined&&typeof a.requestControl!=='boolean'||
+      a.image!==undefined&&typeof a.image!=='boolean'||
+      a.query!==undefined&&typeof a.query!=='string'||
+      a.offset!==undefined&&(!Number.isSafeInteger(a.offset)||a.offset<0))return refused('invalid_arguments');
+   if(a.region!==undefined&&!validRegion(a.region))return refused('invalid_region');
+  }
   if(mode==='view'&&(write||a.requestControl))return refused('view_only');
   if(!status&&(write||a.requestControl))return refused('inspect_first');
   if(write&&last?.status==='effect_unknown')return refused('pending_receipt');

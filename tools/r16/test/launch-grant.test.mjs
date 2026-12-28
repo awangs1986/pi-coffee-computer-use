@@ -17,3 +17,28 @@ test('a control grant alone cannot launch, impose a program policy, or reopen',a
  assert.equal((await s.run({base:'v1',steps:[{op:'launch',ref:'forged'}]},'try')).status,'refused');
  assert.deepEqual(f.sent.map(m=>m.name),['open','inspect']);
 });
+
+test('document handoff uses the trusted policy, never a tool-supplied path or launch arguments',async t=>{
+ const f=fixture();
+ const extensions={documentExecutable,allowLaunch:true,
+  saveTarget:async context=>context.task==='one'?{path,ignored:'private'}:undefined};
+ const provider=createComputerUse({...f.options,extensions});
+ const s=await provider.open(binding('control'));
+ t.after(()=>provider.shutdown());
+ assert.equal((await s.inspect({window:'notes.txt',spec:{path}})).status,'refused');
+ const found=await s.inspect({window:'notes.txt'});
+ assert.equal(f.sent[0].args.allowLaunch,true);
+ assert.equal(f.sent[0].args.documentExecutable,documentExecutable);
+ assert.deepEqual(f.sent[1].args.spec,{path});
+ assert.doesNotMatch(JSON.stringify(found),/Work|Apps/);
+ const forged={base:'v1',steps:[{op:'launch',ref:'ticket',args:['ignored']}]};
+ assert.equal((await s.run(forged,'fake')).status,'refused');
+ assert.deepEqual(f.sent.map(m=>m.name),['open','inspect']);
+ await s.close();
+ const view=await provider.open(binding('view'));
+ await view.inspect({window:'Viewer'});
+ const [open,read]=f.sent.slice(-2);
+ assert.equal(open.args.documentExecutable,undefined);
+ assert.notEqual(open.args.allowLaunch,true);
+ assert.equal(read.args.spec,undefined);
+});

@@ -30,6 +30,11 @@ async function fixture(t,mode){
    if(app.error)return app.error;
    if(name==='set_value')app.values[Number(args.element_token.slice(6))]=args.value;
    if(name==='bring_to_front')app.foreground=args.window_id;
+   if(name==='type_text'){
+    const focused=app.foreground-1;
+    assert.equal(args.element_token,'field-'+focused);
+    app.values[focused]+=args.text;
+   }
    return {committed:true};
   }
  });
@@ -140,4 +145,51 @@ test('an independent client gets semantic hints first and is blocked from retryi
  assert.equal((await inspect(true)).reason,'pending_receipt');
  assert.equal((await set(b,'third')).reason,'pending_receipt');
  assert.equal(app.events.length,2);
+});
+
+test('a refused background edit can finish once in the selected window only when interruption is allowed',async t=>{
+ const {createComputerUse}=await import('../provider/index.mjs');
+ const {fixture:channel,binding}=await import('../examples/standalone.mjs');
+ for(const mode of ['control','background']){
+  const {app,desktop,window}=await fixture(t,mode);
+  app.values[0]='';
+  const endpoint=channel(async({name,args})=>{
+   if(name==='inspect')return desktop.inspect(args);
+   if(name==='run')return {operationId:args.operationId,...await desktop.run(args)};
+  });
+  const provider=createComputerUse(endpoint.options);
+  t.after(()=>provider.shutdown());
+  const session=await provider.open(binding(mode));
+  const inspect=async(requestControl=false)=>(await session.inspect({window,requestControl})).result;
+  const send=(v,step,id)=>session.run({base:v.view,steps:[step]},id);
+  await inspect();
+  const view=await inspect(true);
+  app.error={error:true,effect:'refused',code:'background_unavailable'};
+  const decline=await send(view,{op:'set',ref:view.controls[0].id,value:'修订'},'edit');
+  assert.equal(decline.result.dispatch,'not_sent');
+  assert.equal(app.foreground,2);
+  assert.deepEqual(app.values,['','B']);
+  app.error=undefined;
+  const fresh=await inspect(true);
+  assert.equal(fresh.guidance.route,mode==='control'?'foreground':'blocked');
+  const activation=await send(fresh,{op:'activate'},'focus');
+  if(mode==='background'){
+   assert.equal(activation.result.dispatch,'not_sent');
+   assert.equal(app.foreground,2);
+   assert.deepEqual(app.values,['','B']);
+   assert.deepEqual(app.events,[['set_value','background']]);
+   continue;
+  }
+  assert.equal(activation.result.effect,'focused');
+  assert.equal(app.foreground,1);
+  const focused=await inspect(true);
+  assert.equal(focused.windowId,window);
+  assert.equal(focused.guidance.route,'foreground');
+  assert.ok(focused.guidance.actions.includes('type'));
+  const written=await send(focused,{op:'type',ref:focused.controls[0].id,value:'修订'},'type');
+  assert.equal(written.result.effect,'value_readback');
+  assert.equal((await inspect()).controls[0].value,'修订');
+  assert.deepEqual(app.values,['修订','B']);
+  assert.deepEqual(app.events,[['set_value','background'],['bring_to_front',undefined],['type_text','foreground']]);
+ }
 });

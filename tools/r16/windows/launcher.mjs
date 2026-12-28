@@ -49,11 +49,13 @@ async function spawnProgram(exe,args){
  return child.pid;
 }
 
-export function createLauncher({mode,current,tracker,guard,call,documentExecutable,signal,
+export function createLauncher({mode,allowLaunch=false,current,tracker,guard,call,documentExecutable,signal,
  saveTarget,resolve=lookup,start=spawnProgram}){
+ const enabled=mode==='control'&&allowLaunch===true;
  let ticket,active,binding;
  async function valid(){
-  if(mode!=='control'||signal?.aborted||!await current())reject('binding_changed');
+  if(!enabled)reject('launch_not_authorized');
+  if(signal?.aborted||!await current()||signal?.aborted)reject('binding_changed');
  }
  function query(name,path){
   if(!path){
@@ -159,6 +161,7 @@ export function createLauncher({mode,current,tracker,guard,call,documentExecutab
    priorWindows=await prior(plan,q);
    await valid();
   }catch(e){reject(safe(e))}
+  if(signal?.aborted)reject('binding_changed');
   const pid=await start(plan.exe,q.path?[q.path]:[]);
   // Only the worker's direct child is ours. A handoff to an already-running
   // application must never give us ownership of the user's process.
@@ -184,7 +187,7 @@ export function createLauncher({mode,current,tracker,guard,call,documentExecutab
    const old=ticket;ticket=undefined;
    const window=args?.window;
    if(old&&old.id===window&&args?.requestControl===true){
-    if(!await current()||mode!=='control'||performance.now()>old.until)return refused('inspect_first');
+    if(!enabled||!await current()||signal?.aborted||performance.now()>old.until)return refused('inspect_first');
     active={...old,view:token(),ref:token()};
     return {status:'observed',windowId:old.id,access:'control',view:active.view,launchRef:active.ref,
      commands:['launch'],controls:[],executor:'windows-launch',_target:{launchRef:active.ref}};
@@ -197,7 +200,7 @@ export function createLauncher({mode,current,tracker,guard,call,documentExecutab
      t.path=binding.path;
     return observed;
    }
-   if(mode!=='control'||observed.reason!=='window_not_found'||args?.requestControl||typeof window!=='string'||
+   if(!enabled||observed.reason!=='window_not_found'||args?.requestControl||typeof window!=='string'||
       /^[wl][a-f0-9]{24}$/.test(window))return observed;
    try{
     const q=await choice(window);
@@ -220,7 +223,7 @@ export function createLauncher({mode,current,tracker,guard,call,documentExecutab
    const a=active;active=undefined;ticket=undefined;
    const step=args?.steps?.[0];
    if(!a&&step?.op!=='launch')return desktop.run(args);
-   if(!a||mode!=='control'||a.view!==args.base||a.ref!==step?.ref||step.op!=='launch'||
+   if(!a||!enabled||a.view!==args.base||a.ref!==step?.ref||step.op!=='launch'||
       !Array.isArray(args.steps)||args.steps.length!==1||Object.keys(step).length!==2||
       Object.keys(args).some(k=>!['base','steps'].includes(k))||performance.now()>a.until)
     return refused('invalid_launch');
@@ -233,7 +236,11 @@ export function createLauncher({mode,current,tracker,guard,call,documentExecutab
    }catch(e){if(e.notSent)return refused(safe(e))}
    return {status:'effect_unknown',dispatch:'unknown',reason:'launch_unconfirmed',executor:'windows-launch',canReplay:false};
   }
-  return {...desktop,inspect,run};
+  function invalidate(){
+   ticket=active=binding=undefined;
+   desktop.invalidate?.();
+  }
+  return {...desktop,inspect,run,invalidate};
  }
  return {wrap,openDocument};
 }

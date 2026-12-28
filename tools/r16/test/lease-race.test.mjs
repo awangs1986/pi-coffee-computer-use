@@ -12,7 +12,7 @@ async function setup(t){
  const f=fixture(({name})=>['run','reopen'].includes(name)?{status:'verified',dispatch:'sent'}:undefined);
  const hooks={};
  const p=createComputerUse({...f.options,root,extensions:{
-  allowLaunch:true,display:{probe:async()=>({...seat})},
+  allowLaunch:true,display:{probe:async()=>hooks.probe?.()??({...seat})},
   saveTarget:async(_,id)=>hooks.lookup?.(id)
  }});
  t.after(async()=>{await p.shutdown();await rm(root,{recursive:true,force:true})});
@@ -60,4 +60,16 @@ test('closing during the post-observation resource callback suppresses the now s
  assert.equal(answer.status,'refused');
  assert.equal(answer.result.view,undefined);
  assert.equal(f.sent.filter(m=>m.name==='close').length,1);
+});
+
+test('reopen refuses the old seat when takeover is seen at the final dispatch boundary',async t=>{
+ const {s,hooks,seat,sent}=await setup(t);
+ hooks.lookup=async()=>{
+  // The first probe still sees the original login. The next one sees takeover.
+  hooks.probe=()=>{const state={...seat};seat.state='taken-over';return state};
+  return {path:'C:\\Work\\notes.txt'};
+ };
+ const result=await s.reopen('save');
+ assert.equal(result.result.dispatch,'not_sent');
+ assert.equal(sent.some(m=>m.name==='reopen'),false);
 });

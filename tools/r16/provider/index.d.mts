@@ -46,6 +46,7 @@ export interface Session {
  run(args:{base:string;steps:Record<string,unknown>[]},operationId:string):Promise<Reply>;
  close():Promise<Release>; receipt(id:string):Promise<Reply>;
  reopen(id:string):Promise<Reply>;
+ verifyReopenedText(id:string,proof:{openedPath:string;ref:string}):Promise<boolean>;
  reconcile(id:string):Promise<unknown>; resumeReceipt(id:string):Promise<unknown>;
 }
 export const release:Readonly<{protocol:number;assistant:string;driver:string}>;

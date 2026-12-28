@@ -363,7 +363,7 @@ export async function createWork({root,binding,desktop,current,saveTarget,openDo
    const text=matches[0].value;
    if(verified.spec.expectedText!==undefined&&lf(text)!==lf(verified.spec.expectedText)||
       !encodingOf(text,verified.proof.sha256)||!await valid())return false;
-   await append(key+'.verified',true);
+   if(!await read(key+'.verified'))await append(key+'.verified',true);
    return true;
   }catch{return false}
   finally{busy=false}

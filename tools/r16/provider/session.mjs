@@ -1,0 +1,336 @@
+import {release} from "./contract.mjs";
+// R14 Windows branch of the portable Provider. Device-side Work owns the
+// dispatch fence and the file witness. Trusted operations are never MCP tools.
+import {hostHistory} from './history.mjs';
+import {resourceBridge} from './resources.mjs';
+const refused=reason=>({status:'refused',reason,result:{status:'refused',reason,dispatch:'not_sent',canReplay:false}});
+const unknown=()=>({status:'effect_unknown',reason:'receipt_unavailable',
+ result:{status:'effect_unknown',dispatch:'unknown',canReplay:false}});
+const code=(error,fallback='desktop_unavailable')=>/^[a-z][a-z_0-9]{1,63}$/.test(error?.message)?error.message:fallback;
+const fields={
+ 'desktop.status':[],
+ 'desktop.inspect':['window','requestControl','image','region','query','offset'],
+ 'desktop.run':['base','steps']
+};
+const identity=b=>JSON.stringify([b.scope,b.task,b.generation,
+ b.target.purpose,b.target.revision]);
+const validId=id=>typeof id==='string'&&id.trim()!==''&&id.length<=256;
+function envelope(raw){
+ const {image,_target,_launches,spec,token,...result}=raw;
+ const status=['observed','delivered','verified'].includes(result.status)?'ok':result.status;
+ return {status,reason:result.reason,result:{...result,canReplay:false},...(image?{image}:{})};
+}
+function hints(result,mode,last){
+ const hint=(route,reason,actions=[])=>({route,reason,actions,canReplay:false});
+ if(last?.status==='effect_unknown')return hint('blocked','resolve_previous_outcome');
+ if(mode==='view')return hint('observe','view_only',['inspect']);
+ if(result.access!=='control')return hint('control','inspect_selected_id_with_request_control',['inspect']);
+ if(result.launchRef&&mode==='control')return hint('launch','observed_installation',['launch']);
+ if(result.route==='foreground'&&mode==='control')
+  return hint('foreground',result.fallbackReason??'background_unavailable',result.commands??[]);
+ if(result.route==='blocked'||result.route==='foreground')return hint('blocked','background_unavailable');
+ const actions=['set','invoke','select'].filter(name=>result.controls?.some(c=>c.enabled&&c.actions?.includes(name)));
+ if(actions.length)return hint('background','semantic_control',actions);
+ if(mode==='background')return hint('blocked','background_unavailable');
+ return result.commands?.length?hint('foreground','use_observed_commands',result.commands):
+  hint('observe','inspect_again',['inspect']);
+}
+
+export async function openWindows({binding,grant,options={},work,onClose,connect,resources}){
+ const {mode,grantId,documentExecutable}=grant;
+ if(documentExecutable!=null&&(typeof documentExecutable!=='string'||
+    !/^[a-z]:[\\/][^:*?"<>|\x00-\x1f]+\.exe$/i.test(documentExecutable)||
+    documentExecutable.slice(3).split(/[\\/]/).some(part=>!part||/[. ]$/.test(part))))
+  throw Error('invalid_document_executable');
+ const snapshot=Object.freeze({...binding,target:Object.freeze({...binding.target})});
+ const {scope,task,generation,target:{purpose,revision},signal}=snapshot;
+ if(!scope||!task||generation==null||!purpose||!revision||!(signal instanceof AbortSignal)||
+    !['control','view','background'].includes(mode)||(grant.platform??'windows')!=='windows')
+  throw Error('invalid_binding');
+ const signature=identity(snapshot),lifetime=new AbortController();
+ const history=options.root&&hostHistory(options.root,snapshot,{envelope,unknown,refused});
+ const bridge=resourceBridge({work,binding:snapshot,resources,options,authorized});
+ let seat,client,connecting,status,busy=false,closing,last;
+ let originalInstance,workerId,previousWorker,interrupted,fatal,lastCheck=0;
+ const transient=new Set(['desktop_session_changed','desktop_locked','desktop_session_locked',
+  'driver_disconnected','driver_timeout','transport_closed','guard_unavailable']);
+ async function authorized(){
+  try{
+   return !signal.aborted&&signal===binding.signal&&identity(binding)===signature&&
+    grant.mode===mode&&grant.grantId===grantId&&grant.documentExecutable===documentExecutable&&await binding.current()===true&&
+    await grant.current()===true&&!signal.aborted&&identity(binding)===signature;
+  }catch{return false}
+ }
+ // A seat calls its binding.current internally, so it must get the authorization
+ // check alone, never the check that probes the seat itself.
+ const valid=async()=>!closing&&await authorized()&&!closing;
+ async function displayValid(){
+  try{return (!seat?.current||await seat.current()===true)&&await valid()}
+  catch{return false}
+ }
+ async function start(){
+  const abort=lifetime.signal;
+  if(grant.prepareDisplay){
+   seat=await grant.prepareDisplay({...snapshot,current:authorized},abort);
+   if(seat?.ready!==true||typeof seat.release!=='function')
+    throw Error(code({message:seat?.reason},'display_unavailable'));
+  }
+  if(!await displayValid())throw Error('desktop_session_changed');
+  client=await connect({grant,signal:abort,valid,authorized,assets:options.assets});
+  if(!await valid())throw Error('binding_changed');
+  if(originalInstance&&seat?.newLogin)throw Error('login_changed');
+  const hello=await client.request('open',{mode,binding:{scope,task,generation,target:{purpose,revision}},
+   ...(originalInstance?{expectedInstance:originalInstance}:{}),...(previousWorker?{previousWorker}:{}),
+   ...(mode==='control'&&documentExecutable?{documentExecutable}:{})},abort);
+  if(hello?.platform!=='windows'||hello.assistantVersion!==release.assistant||hello.driverVersion!==release.driver||hello.executor!=='cua')
+   throw Error('driver_version_mismatch');
+  if(!hello.workerId||!hello.capabilities||typeof hello.capabilities!=="object")throw Error("incompatible_handshake");
+  if(!hello.instance||originalInstance&&hello.instance!==originalInstance)throw Error('login_changed');
+  originalInstance=hello.instance;workerId=hello.workerId;previousWorker=undefined;
+  status={platform:'windows',assistantVersion:hello.assistantVersion,driverVersion:hello.driverVersion,
+   executor:'cua',capabilities:hello.capabilities};
+ }
+ // Retire the old writer before asking for a fresh view. A lost stop reply
+ // requires a matching durable device receipt, never a guessed timeout.
+ async function restart(){
+  if(!await valid())throw Error('binding_changed');
+  if(!originalInstance)throw Error('login_changed');
+  const old=client,display=seat;
+  client=seat=connecting=status=undefined;
+  let stopped=false;
+  try{stopped=(await old.request('close',{}))?.confirmed===true}catch{}
+  finally{old?.destroy()}
+  if(display?.ready&&!await display.release().catch(()=>false))throw Error('display_return_unconfirmed');
+  if(!stopped&&mode!=='view'){
+   if(!workerId)throw Error('stop_unknown');
+   previousWorker=workerId;
+  }
+  if(!await valid())throw Error('binding_changed');
+  connecting=start();
+  await connecting;
+  interrupted=undefined;
+ }
+ async function recover(id){
+  if(!history||mode==='view')return;
+  const op=await history.pendingOperation(id);
+  if(!op||op.blocked)return op;
+  const spec=await target(op.id);
+  const ask=ack=>client.request('reconcile',{id:op.id,kind:op.kind,spec,ack});
+  const evidence=await history.settle(op,ask,displayValid);
+  if(!evidence)return {blocked:true};
+  last={id:op.id,status:evidence.status,progress:evidence.progress};
+  return {...last,settled:true,dispatch:evidence.dispatch};
+ }
+ async function collect(raw){
+  if(raw?._launches?.length)try{await bridge.collect(raw._launches)}catch{raw.resourceWarning='registration_failed'}
+  return raw;
+ }
+ async function target(id){
+  const spec=await grant.saveTarget?.(binding,id);
+  if(!spec||typeof spec.path!=='string'||!spec.path)return;
+  const {path,sha256,expectedText}=spec;
+  return {path,...(sha256!==undefined?{sha256}:{}),...(expectedText!==undefined?{expectedText}:{})};
+ }
+ async function perform({name,operationId,arguments:args={},signal:requestSignal}){
+  if(!Object.hasOwn(fields,name))return refused('unsupported_tool');
+  if(!args||typeof args!=='object'||Array.isArray(args)||Object.keys(args).some(key=>!fields[name].includes(key)))
+   return refused('invalid_arguments');
+  const a=structuredClone(args);
+  const live=async()=>!requestSignal?.aborted&&await valid()&&!requestSignal?.aborted;
+  if(!await live())return refused('binding_changed');
+  if(name==='desktop.status')return {status:'ok',result:{status:'observed',state:status?'connected':'unverified',
+    ...status,access:mode,lastOperation:last,...(fatal||interrupted?{state:'interrupted',reason:fatal??interrupted}:{})}};
+  if(fatal)return refused(fatal);
+  const write=name==='desktop.run';
+  if(!write&&(typeof a.window!=='string'||!a.window.trim()))return refused('window_required');
+  if(a.requestControl!==undefined&&typeof a.requestControl!=='boolean')return refused('invalid_arguments');
+  if(mode==='view'&&(write||a.requestControl))return refused('view_only');
+  if(!status&&(write||a.requestControl))return refused('inspect_first');
+  if(write&&last?.status==='effect_unknown')return refused('pending_receipt');
+  if(write&&(!validId(operationId)||!Array.isArray(a.steps)||!a.steps.length))return refused('invalid_arguments');
+  if(write&&mode==='background'&&a.steps.some(s=>!['set','invoke','select','wait','check'].includes(s?.op)))
+   return refused('background_only');
+  let restarted=false;
+  if(!status){
+   try{await (connecting??=start())}
+   catch(e){await close().catch(()=>{});return refused(code(e))}
+  }
+  if(!await displayValid())interrupted='desktop_session_changed';
+  if(interrupted){
+   if(write||a.requestControl)return refused('inspect_first');
+   try{await restart();restarted=true}catch(e){return refused(fatal=code(e))}
+  }
+  if(write)a.operationId=operationId;
+  const spec=await target(operationId);
+  if(spec)a.spec=spec;
+  let reconciliation;
+  if(!write&&!a.requestControl&&history){
+   try{reconciliation=await recover()}catch(e){
+    if(transient.has(e.message))interrupted=e.message;
+    reconciliation={blocked:true};
+   }
+   if(reconciliation?.blocked)last={status:'effect_unknown'};
+  }
+  if(a.requestControl&&last?.status==='effect_unknown')return refused('pending_receipt');
+  if(!await live())return refused('binding_changed');
+  const send=async()=>{
+   if(!await live())return refused('binding_changed');
+   try{
+    let raw;
+    try{
+     raw=await client.request(write?'run':'inspect',a,requestSignal);
+     if(write&&transient.has(raw.reason))interrupted=raw.reason;
+     if(!write&&transient.has(raw.reason))throw Error(raw.reason);
+    }catch(e){
+     if(!transient.has(e.message)||!await live())throw e;
+     interrupted=e.message;
+     if(write||a.requestControl||restarted)throw e;
+     try{await restart();restarted=true}catch(error){fatal=code(error);throw error}
+     if(!await live())return refused('binding_changed');
+     raw=await client.request('inspect',a,requestSignal);
+    }
+    await collect(raw);
+    if(!await live())return write?unknown():refused('binding_changed');
+    const reply=envelope(raw);
+    if(!write){
+     if(raw.status==='observed')reply.result.guidance=hints(raw,mode,last);
+     if(restarted)reply.result.reconnected=true;
+     if(reconciliation)reply.result.reconciliation=reconciliation;
+    }
+    return reply;
+   }catch(e){return write?unknown():refused(code(e))}
+  };
+  return write&&history?history.write(operationId,a,send):send();
+ }
+ const sample=(stage='finish')=>bridge.sample(client,stage);
+ async function host(name,id,{openedPath,ref,stage}={}){
+  const verify=name==='verifyReopenedText';
+  const fail=reason=>verify?false:refused(reason);
+  if(busy)return fail('desktop_busy');
+  if(name!=='resources'&&!validId(id))return fail('invalid_operation_id');
+  if(!status&&name==='receipt'&&history){
+   if(!await valid())return fail('binding_changed');
+   const summary=await history.lookup(id);
+   return await valid()?summary:fail('binding_changed');
+  }
+  if(!status)return fail('inspect_first');
+  if((fatal||interrupted)&&name!=='receipt')return fail(fatal??'inspect_first');
+  if(name==='reopen'&&mode!=='control')return fail('foreground_required');
+  if(name==='reopen'&&last?.status==='effect_unknown')return fail('pending_receipt');
+  busy=true;
+  try{
+   if(!await valid())return fail('binding_changed');
+   if(name==='resources'){
+    const summary=await sample(stage);
+    return await valid()?summary:fail('binding_changed');
+   }
+   if(name==='reconcile')return await recover(id)??{settled:false};
+   const args={id};
+   if(name!=='receipt'){
+    args.spec=await target(id);
+    if(!await displayValid())return fail('desktop_session_changed');
+    if(verify){
+     if(!ref||!openedPath||args.spec&&args.spec.path!==openedPath)return false;
+     args.spec??={path:openedPath};
+     args.ref=ref;
+    }
+   }
+   if(name==='reopen'&&history)return await history.write(id,args,async()=>{
+    if(!await valid())return refused('binding_changed');
+    const raw=await collect(await client.request(name,args));
+    return await valid()?envelope(raw):unknown();
+   },'reopen');
+   const raw=await collect(await client.request(name,args));
+   if(!await valid())return name==='reopen'?unknown():fail('binding_changed');
+   if(verify){
+    const confirmed=raw===true||raw?.verified===true;
+    if(confirmed&&history)await history.reopened(id);
+    return confirmed;
+   }
+   if(name==='receipt'&&last?.id===id&&raw?.operationId===id&&
+      (raw.dispatch==='not_sent'||raw.status==='verified'&&raw.dispatch==='sent'))
+    last={id,status:raw.status,progress:raw.progress};
+   return envelope(raw);
+  }catch{
+   if(name==='receipt'&&history&&await valid())return history.lookup(id);
+   return verify?false:name==='resources'?refused('probe_unavailable'):unknown();
+  }
+  finally{busy=false}
+ }
+ const abort=()=>{void close().catch(()=>{})};
+ function close(){
+  return closing??=Promise.resolve().then(async()=>{
+   signal.removeEventListener('abort',abort);
+   const receipt={confirmed:!client&&!previousWorker,lastOperation:last};
+   try{
+    if(!client)lifetime.abort();
+    if(status&&!busy&&!signal.aborted&&options.onReminder&&await authorized())
+     await sample().catch(()=>{receipt.reportUnavailable=true});
+    const stop=async()=>{
+     try{return (await client.request('close',{}))?.confirmed===true}catch{return false}
+    };
+    const early=client&&!status?stop():null;
+    await connecting?.catch(()=>{});
+    if(client)receipt.confirmed=await (early??stop())&&!previousWorker;
+    if(fatal==='stop_unknown')receipt.confirmed=false;
+    if(fatal==='display_return_unconfirmed')receipt.displayReturned=false;
+   }finally{
+    lifetime.abort();
+    try{client?.destroy()}catch{receipt.confirmed=false}
+    if(seat?.ready){
+     try{receipt.displayReturned=await seat.release()===true}catch{receipt.displayReturned=false}
+    }else if(seat?.reason==='display_return_unconfirmed')receipt.displayReturned=false;
+    if(!receipt.confirmed||receipt.displayReturned===false){
+     try{
+      const logged=await work.record({name:'desktop.close'},{status:'error',phase:'cleanup',
+       reason:!receipt.confirmed?'stop_unknown':'display_return_unconfirmed'});
+      if(logged)receipt.eventId=logged.eventId;
+     }catch{receipt.reportUnavailable=true}
+    }
+    try{onClose?.(session);grant.stopped?.()}finally{await options.onStop?.(binding,receipt)}
+   }
+   return receipt;
+  });
+ }
+ const session={
+  async invoke(req){
+   if(busy)return refused('desktop_busy');
+   if(closing)return refused('binding_changed');
+   busy=true;
+   try{
+    let reply;
+    try{reply=await perform(req)}catch(e){reply=refused(code(e))}
+    reply.phase??=req.name==='desktop.run'?'dispatch':req.name==='desktop.inspect'?'inspect':'status';
+    if(req.name==='desktop.run'&&last?.status!=='effect_unknown')
+     last={id:req.operationId,status:reply.result.status,progress:reply.result.progress};
+    if(resources&&status&&!interrupted&&!fatal&&req.name!=='desktop.status'&&Date.now()-lastCheck>30000&&await valid()){
+     lastCheck=Date.now();
+     await sample('pressure').catch(()=>{reply.result.resourceWarning='probe_unavailable'});
+    }
+    try{
+     const logged=await work.record({name:req.name,operationId:req.operationId},reply);
+     if(logged)reply.result.eventId=logged.eventId;
+    }catch{reply.result.reportUnavailable=true}
+    return reply;
+   }finally{busy=false}
+  },
+  close,
+  receipt:id=>host('receipt',id),
+  reconcile:id=>host('reconcile',id),
+  async resumeReceipt(id){
+   const last=history&&validId(id)&&await valid()?await history.lookup(id):unknown();
+   const ready=!busy&&last.status==='ok'&&last.result.status==='verified'&&last.result.dispatch==='sent'&&
+    await history.current(id);
+   if(!await valid())return {last:refused('binding_changed'),next:'verify_only'};
+   return {last,next:ready?'inspect':'verify_only'};
+  },
+  reopen:id=>host('reopen',id),
+  verifyReopenedText:(id,args)=>host('verifyReopenedText',id,args),
+  confirmReopen:async()=>false,
+  checkResources:stage=>host('resources',undefined,{stage})
+ };
+ if(!await valid())throw Error('binding_changed');
+ signal.addEventListener('abort',abort,{once:true});
+ if(signal.aborted)abort();
+ return session;
+}

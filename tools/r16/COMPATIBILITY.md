@@ -1,0 +1,7 @@
+# Computer Use protocol 1
+
+Install the Provider tarball in a Node 22.19+ project. Run the bundled examples/standalone.mjs to observe a synthetic byte stream. This example never opens an SSH session. Replace its channel with the authenticated standard streams of the selected target. The host checks current(context) against the same grant, task generation and connection revision. Aborting its signal revokes the session. The channel belongs to this binding only.
+
+The public factory is createComputerUse. Map your tool registry to describe(), then call open(binding) once. The model sees status(), inspect(args), run(args) only. Supply the operation identifier as a separate trusted argument to run. Never put credentials, grant identifiers or host connection objects in model arguments. Keep result.status separate from the top-level transport status. A delivered action is not a verified effect. The samples in examples/replies.json contain synthetic device replies, not live evidence.
+
+V2 owns its desktop-runner registration, createDesktopProvider and createReports adapters, approval, account, engine, SSHME, testing, web, dependency locks and artifact pins. Map the existing receipt purpose to target.domain for continuity, and preserve the original scope, task, generation and revision. Bind optional authority per session. Other consumers may omit domain. Provider never resolves a default host or loads PI Coffee.

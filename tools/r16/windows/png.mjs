@@ -17,7 +17,12 @@ function paeth(a,b,c){
   const p=a+b-c,x=Math.abs(p-a),y=Math.abs(p-b),z=Math.abs(p-c);
   return x<=y&&x<=z?a:y<=z?b:c;
 }
-export function cropPng(image,region){
+export function requireRegion(region,w=32768,h=32768){
+  const {x,y,width,height}=region??{};
+  if(![x,y,width,height].every(Number.isSafeInteger)||x<0||y<0||width<1||height<1||
+    x+width>w||y+height>h||width*height>320000||Object.keys(region).length!==4)throw Error('invalid_region');
+}
+export function cropPng(image,region,metadata={}){
   valid(image?.mimeType==='image/png'&&typeof image.data==='string'&&image.data.length<=64*1024*1024);
   const source=Buffer.from(image.data,'base64');
   valid(source.subarray(0,8).equals(signature));
@@ -51,9 +56,12 @@ export function cropPng(image,region){
   const bpp=({0:1,2:3,4:2,6:4})[head[9]];
   valid(w&&h&&w<=32768&&h<=32768&&w*h<=33554432&&bpp&&head[8]===8&&
     head[10]===0&&head[11]===0&&head[12]===0);
-  const {x,y,width,height}=region??{};
-  if(![x,y,width,height].every(Number.isSafeInteger)||x<0||y<0||width<1||height<1||
-    x+width>w||y+height>h||width*height>320000)throw Error('invalid_region');
+  // Metadata belongs to this exact Cua frame. A WGC fallback has its own grid.
+  const {screenshot_width:sw,screenshot_height:sh,screenshot_scale:scale}=metadata;
+  valid((sw===undefined||sw===w)&&(sh===undefined||sh===h)&&
+    (scale===undefined||Number.isFinite(scale)&&scale>0));
+  requireRegion(region,w,h);
+  const {x,y,width,height}=region;
   const stride=1+w*bpp,rowBytes=width*bpp;
   let raw;
   try{raw=inflateSync(Buffer.concat(blocks),{maxOutputLength:stride*h});}

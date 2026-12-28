@@ -2,6 +2,7 @@
 // Only Cua observes application content or sends input. Native window identity
 // is checked independently of Cua's UIA element and screenshot tokens.
 import {createExecutor,pixels} from './executor.mjs';
+import {requireRegion} from './png.mjs';
 import {createHash,randomBytes} from 'node:crypto';
 import {setTimeout as sleep} from 'node:timers/promises';
 
@@ -52,6 +53,11 @@ export function createDesktop(options){
  const {supports,prepare}=driver;
  let active,busy=false,fallback,epoch=0;
  const invalidate=()=>{active=fallback=undefined;registry.clear();seen.clear();epoch++};
+ function retire(w){
+  registry.delete(w.id);
+  seen.delete(w.id);
+  if(fallback?.windowId===w.id)fallback=undefined;
+ }
 
  async function valid(){
   if(!driver.available())throw Error('stop_unknown');
@@ -77,7 +83,9 @@ export function createDesktop(options){
  async function bind(row){
   const p=await probe(row);
   for(const w of registry.values()){
-   if(same(row,w)&&w.birth===p.birth&&w.owner===p.owner)return w;
+   if(!same(row,w))continue;
+   if(w.birth===p.birth&&w.owner===p.owner)return w;
+   retire(w);
   }
   if(registry.size>=1024)throw Error('window_limit');
   const w={...target(row),birth:p.birth,owner:p.owner,id:id('w')};
@@ -86,7 +94,10 @@ export function createDesktop(options){
  }
  async function check(w){
   const p=await probe(w);
-  if(p.birth!==w.birth||p.owner!==w.owner)throw Error('window_changed');
+  if(p.birth!==w.birth||p.owner!==w.owner){
+   retire(w);
+   throw Error('window_changed');
+  }
   await valid();
   return p;
  }
@@ -118,12 +129,22 @@ export function createDesktop(options){
  async function inspect({window,requestControl=false,image=false,region,query='',offset=0}={}){
   active=undefined;
   if(typeof window!=='string'||!norm(window)||window.length>512)return refuse('window_required');
-  if(typeof requestControl!=='boolean'||typeof query!=='string'||!Number.isSafeInteger(offset)||offset<0)
+  if(typeof requestControl!=='boolean'||typeof image!=='boolean'||typeof query!=='string'||
+     !Number.isSafeInteger(offset)||offset<0)
    return refuse('invalid_inspect');
+  // A malformed crop paired with image:true cannot become a full-window request.
+  if(region!==undefined)requireRegion(region);
   if(mode==='view'&&requestControl)return refuse('view_only');
   let w=registry.get(window);
   if(requestControl&&(!w||!seen.has(w.id)))return refuse('inspect_first');
   const rows=await windows(w?.pid);
+  // The executor rejects truncated enumerations. Revoke vanished IDs only
+  // in the enumerated scope, even if the same process later reuses the HWND.
+  const listed=new Set(rows.map(r=>r.pid+'/'+r.window_id));
+  if(listed.size!==rows.length)return refuse('window_list_unavailable');
+  for(const prior of registry.values()){
+   if((!w||prior.pid===w.pid)&&!listed.has(prior.pid+'/'+prior.window_id))retire(prior);
+  }
   if(!w){
    if(/^w[a-f0-9]{24}$/.test(window))return refuse('stale_window');
    const matches=await options.scheduler.select(rows,window);
@@ -193,17 +214,23 @@ export function createDesktop(options){
     });
     imageSource=frame.source;
     if(frame.fallbackReason)reply.fallbackReason=frame.fallbackReason;
-    const picture=region?await crop(frame.image,region):frame.image;
+    const picture=region?await crop(frame.image,region,imageSource==='cua'?state:undefined):frame.image;
     reply.image={data:picture.data,mimeType:picture.mimeType};
     reply.capabilities.image=true;
    }catch(e){
     if(['window_changed','binding_changed','stop_unknown','modal_owner_unverified'].includes(e.message))throw e;
     reply.imageReason=code(e);
    }
+   // The window may have changed monitor, position or DPI during a slow capture.
+   // An identity failure must not be downgraded to an optional picture error.
+   const after=await check(w);
+   if(after.layout!==p.layout||after.focused!==p.focused&&requestControl&&mode==='control')
+    return refuse('window_changed');
+   reply.focused=after.focused;
   }
   const watch=!!(imageSource==='cua'&&reply.capabilities.foreground&&p.focused&&supports('click')&&reply.image&&region&&
     state.screenshot_frame_valid===true&&state.capture_id);
-  reply.visual={canWatch:watch,clickable:watch,focused:p.focused,region,source:imageSource};
+  reply.visual={canWatch:watch,clickable:watch,focused:reply.focused,region,source:imageSource};
   if(watch){
    reply.frame=id('f');
    reply.commands.push('click','doubleClick');
@@ -272,7 +299,7 @@ export function createDesktop(options){
    const next=await read(w,true);
    if(next.screenshot_frame_valid!==true||!next.capture_id||next.screenshot_error||
       next.screenshot_width!==a.width||next.screenshot_height!==a.height||next.screenshot_scale!==a.scale||
-      (await crop(next.image,a.region)).data!==a.picture)return refuse('frame_changed');
+      (await crop(next.image,a.region,next)).data!==a.picture)return refuse('frame_changed');
   }
   // Rust consumes the operation and selects the concrete Cua method. Recheck
   // the window and foreground *after* IPC so stale views never gain authority.
@@ -318,7 +345,7 @@ export function createDesktop(options){
      const after=await check(w);
      if(!after.focused||p.layout!==after.layout||state.screenshot_frame_valid!==true||state.screenshot_error)
       throw Error('frame_changed');
-     const picture=await crop(state.image,a.region);
+     const picture=await crop(state.image,a.region,state);
      if(picture.data!==a.picture&&picture.data===last)return {...sent,status:'verified',effect:'region_changed',
       requiresVerification:true,image:{data:picture.data,mimeType:picture.mimeType}};
      last=picture.data;

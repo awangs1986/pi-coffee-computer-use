@@ -26,7 +26,9 @@ export function createComputerUse(options){
     current:async()=>!stopped&&!signal.aborted&&await current(context)===true});
   const context=Object.freeze({scope,task,generation,mode,target:Object.freeze({domain:purpose,revision:target.revision})});
   const allowLaunch=mode==='control'&&extensions.allowLaunch===true;
+  const {saveTarget}=extensions;
   const grant={mode,current:()=>true,allowLaunch,
+   saveTarget:mode!=='view'&&typeof saveTarget==='function'?(_,id)=>saveTarget(context,id):undefined,
    documentExecutable:allowLaunch?extensions.documentExecutable:undefined};
   const work={record:async()=>{}};
   const preflight=managed?({valid,signal})=>prepareWindows({assets,signal,

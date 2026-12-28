@@ -8,11 +8,14 @@ export interface Connection {
  once(event:string,handler:()=>void):unknown; kill?():unknown;
 }
 export interface ChannelRequest {context:Binding;signal:AbortSignal}
+export interface SaveTarget {path:string;sha256?:string;expectedText?:string}
 export interface Extensions {
  /** Explicit opt-in. Effective for a control grant only. */
  allowLaunch?:boolean;
  /** Trusted local Windows application for document handoff. */
  documentExecutable?:string;
+ /** An observation may request the current trusted document without an operation ID. */
+ saveTarget?:(context:Binding,id?:string)=>SaveTarget|undefined|Promise<SaveTarget|undefined>;
 }
 export interface ProviderOptions {
  extensions?:Extensions;

@@ -33,3 +33,21 @@ To click, inspect the selected window ID with `requestControl: true` and `region
 ## Switching a release
 
 Quiesce new jobs in the calling project. Await provider.retire() on each instance. It rejects new sessions, requests stop, and reports whether the local leases and tracked pending receipts are clear. A false result is a stop condition. It is not a substitute for checking external producers or reconciling old tasks. Query unresolved operations only by original ID with their original trusted scope, revision, generation and state root. Preserve the entire old Provider, ZIP and host adapter as one pair. After a confirmed return use the pinned previous pair and a fresh read-only inspection. Never resend pending input. SSH and file work are outside this lifecycle.
+
+## V2 adapter mapping for the business profile
+
+The V2 project owns these conversions. Other hosts can implement the public interfaces directly. The consumer must not import the internal session, driver or Windows modules.
+
+| Existing V2 boundary | R16 public entry | Behavior to preserve |
+|---|---|---|
+| Provider factory, runner selection, grant lifetime | createComputerUse({current, signal, root, execute, launch, assets, extensions}) | Keep credentials and SSH handles in V2. Bind current and the callbacks to the same resolved device revision. Abort on revocation. A prepared channel replaces both execute and launch. |
+| open(binding) | provider.open({scope, task, generation, target:{domain, revision}, mode}) | Map the prior target purpose to domain, preserve operation ownership, cap access to view, background or control. Do not infer permission from the domain string. Keep a separate persistent private root for each trusted host boundary. |
+| Discovery, desktop.status | provider.describe(), session.status() | Local only. Codex and Pi keep their own discovery and approval entry points. No prompt injection or device selection in model arguments. |
+| desktop.inspect | session.inspect(args) | First observe a title, then the selected ID. Read before control. Deliver optional image with its view. If delivery is unsupported use extensions.images=false. |
+| desktop.run | session.run({base, steps}, operationId) | Generate the operation ID on the trusted side. Preserve top-level status, reason and phase, and nested result.status, dispatch, evidence and effect. Preserve effect_unknown even after a visually similar readback. |
+| Work receipt, resume | session.receipt(id), session.resumeReceipt(id), session.reconcile(id) | Use the original ID under the same binding. After interruption begin with read-only inspect. A verify_only response means investigate without new input. |
+| Work document | extensions.saveTarget, session.reopen(saveId), session.verifyReopenedText(saveId, {openedPath, ref}) | Bind the path on the trusted side, keep both disk and complete application evidence. Enable launch only under explicit existing authority. |
+| Reports, insights, cleanup | session.events(), session.report(input), session.checkResources(stage), extensions.onEvent, extensions.onReminder | Map to the host's view and storage. Never expose registration, receipts, credentials or unrestricted process access to model tools. |
+| End of turn and version change | session.close(), provider.retire(), provider.shutdown() | Keep the original SSH configuration. Check every release and pending receipt before switching both packages together. |
+
+Never give personal assistance the dedicated-machine display, document-proof, executable or cross-task resource extensions. Preserve the host's separate authority checks and expiry behavior. Release files and calls are shared across consumers. The bundled business examples only model the transport and host behavior.

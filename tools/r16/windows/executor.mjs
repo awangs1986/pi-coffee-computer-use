@@ -3,6 +3,7 @@
 const target=({pid,window_id})=>({pid,window_id});
 const same=(a,b)=>a?.pid===b.pid&&a.window_id===b.window_id;
 const positive=x=>Number.isSafeInteger(x)&&x>0;
+const unsupportedBackground=new Set(['background_unavailable','background_occluded','background_uipi_blocked']);
 export const pixels=['click','doubleClick','drag','scroll'];
 const empty=s=>!!s.screenshot_error||!s.image?.data||s.screenshot_frame_valid===false||
  s.screenshot_blank===true||s.image.blank===true;
@@ -104,19 +105,28 @@ export function createExecutor({mode,call,supports,extensions={},quiesce,stop}){
    if(args.delivery_mode!=='background')throw Error('background_only');
    const result=await uia.dispatch(target(w),{op:step.op,ref:args.element_token,
     ...(step.op==='set'?{value:args.value}:{})});
-   if(result?.dispatch==='not_sent')return {reason:'background_unavailable'};
+   if(result?.dispatch==='not_sent'&&result.status!=='effect_unknown'){
+    const reason=result.reason??'background_unavailable';
+    return {reason,fallback:unsupportedBackground.has(reason)};
+   }
    if(result?.dispatch!=='sent'||result.error||result.status==='effect_unknown')throw Error('unconfirmed');
    return {sent:true};
   }
   const r=await call(name,args);
+  if(r.status==='effect_unknown'||r.dispatch==='unknown'||
+    args.delivery_mode==='background'&&r.delivery_mode==='foreground')throw Error('unconfirmed');
   const refused=r.committed===false&&['none','refused'].includes(r.effect);
   // The 0.84.1 background refusal omits committed. An interruption may
   // carry the same error code but its effect is "unverifiable".
-  const blocked=args.delivery_mode==='background'&&r.effect==='refused'&&r.committed===undefined&&
-    ['background_unavailable','background_occluded','background_uipi_blocked'].includes(r.code);
-  if(refused||blocked)return {reason:r.code||'not_actionable'};
-  if(r.error||r.effect==='refused'||r.committed===false||
-    args.delivery_mode==='background'&&r.delivery_mode==='foreground')throw Error('unconfirmed');
+  const fallback=args.delivery_mode==='background'&&unsupportedBackground.has(r.code);
+  const blocked=fallback&&r.effect==='refused'&&r.committed===undefined;
+  if(refused||blocked){
+   if(r.dispatch==='sent')throw Error('unconfirmed');
+   // A stale token, invalid target or permission denial is not evidence
+   // that background controls are unsupported on the selected window.
+   return {reason:r.code||'not_actionable',fallback};
+  }
+  if(r.error||r.effect==='refused'||r.committed===false)throw Error('unconfirmed');
   return {sent:true};
  }
  function prepare(a,step,rest){

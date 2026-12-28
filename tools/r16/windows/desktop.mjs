@@ -264,6 +264,9 @@ export function createDesktop(options){
  }
  async function run({base,steps}={}){
   const a=active,issued=epoch;active=undefined;
+  // A fallback offer is evidence for a single attempt, never for an
+  // unknown result or a later attempt on a different control.
+  fallback=undefined;
   if(!a||base!==a.view||performance.now()-a.at>15000)return refuse('inspect_first');
   if(!Array.isArray(steps)||!steps.length||steps.length>16||steps.some(s=>typeof s?.op!=='string'||s.when!==undefined||s.find!==undefined))
    return refuse('invalid_steps');
@@ -317,9 +320,8 @@ export function createDesktop(options){
    const delivered=await driver.dispatch(w,step,command);
    if(!delivered.sent){
     const reason=code(Error(delivered.reason));
-    return semantic?decline(a,reason):refuse(reason);
+    return semantic&&delivered.fallback?decline(a,reason):refuse(reason);
    }
-   if(step.op!=='activate')fallback=undefined;
    await valid();
    const pixel=pixels.includes(step.op);
    const until=performance.now()+Math.min(4000,Math.max(pixel||canClose||documentClose?2200:900,...rest.map(s=>Number(s.timeoutMs)||0)));
@@ -339,7 +341,11 @@ export function createDesktop(options){
     }
     if(save)return {...sent,status:'delivered',effect:'save_requested'};
     if(step.op==='activate'){
-     if((await check(w)).focused)return {...sent,status:'verified',effect:'focused'};
+     if((await check(w)).focused){
+      // Activation only changes focus, the requested edit is still pending.
+      if(epoch===issued)fallback=a.recovery;
+      return {...sent,status:'verified',effect:'focused'};
+     }
      await sleep(80);
      continue;
     }

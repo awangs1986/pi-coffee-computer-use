@@ -263,7 +263,7 @@ export function createDesktop(options){
   return refuse(reason,{...fallback,next});
  }
  async function run({base,steps}={}){
-  const a=active;active=undefined;
+  const a=active,issued=epoch;active=undefined;
   if(!a||base!==a.view||performance.now()-a.at>15000)return refuse('inspect_first');
   if(!Array.isArray(steps)||!steps.length||steps.length>16||steps.some(s=>typeof s?.op!=='string'||s.when!==undefined||s.find!==undefined))
    return refuse('invalid_steps');
@@ -305,6 +305,9 @@ export function createDesktop(options){
   // the window and foreground *after* IPC so stale views never gain authority.
   if(options.schedule)command.name=await options.schedule(step,command);
   const p=await check(w);
+  // Explicit invalidation during async validation cancels an unsent action.
+  // Ordinary changes of foreground between other windows don't change epoch.
+  if(issued!==epoch)return refuse('binding_changed');
   if(p.layout!==a.p.layout)return refuse('window_changed');
   if(args.delivery_mode==='foreground'&&(!p.focused||!a.p.focused))return refuse('focus_required');
   if(performance.now()-a.at>15000)return refuse('stale_view');

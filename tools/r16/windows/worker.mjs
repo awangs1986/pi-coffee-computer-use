@@ -1,9 +1,10 @@
 import {openScheduler} from './scheduler.mjs';
 // Interactive Windows worker. SSH relays a private stream. Only Cua issues UI
 // actions. The Host, never the model, supplies document policy and identity.
-import {createConnection,createServer} from 'node:net';
+import {createConnection} from 'node:net';
+import {writerLease,writerName} from './writer.mjs';
 import {createInterface} from 'node:readline';
-import {once} from 'node:events';
+
 import {createHash,randomUUID} from 'node:crypto';
 import {readFile,writeFile} from 'node:fs/promises';
 import {join} from 'node:path';
@@ -22,7 +23,9 @@ if(!/^[a-f0-9]{64}$/i.test(instance))throw Error('invalid_login');
 const socket=createConnection(pipe);
 const life=new AbortController(),signal=life.signal;
 const root=join(process.env.LOCALAPPDATA,'PI-Coffee','receipts');
-let scheduler,guard,client,work,tracker,writer,busy,closed,opened,spec,expiry,desktop,stopFile;
+const writer=writerLease(writerName(process.env.LOCALAPPDATA));
+let access,operationId,scheduled;
+let scheduler,guard,client,work,tracker,busy,closed,opened,spec,expiry,desktop,stopFile;
 const current=async()=>!signal.aborted&&scheduler?.current()&&client.current()&&await guard.current()&&!signal.aborted;
 const safe=error=>/^[a-z][a-z0-9_]{1,63}$/.test(error?.message)?error.message:'device_error';
 function respond(msg){
@@ -42,7 +45,7 @@ function stop(id){
   if(confirmed&&stopFile){
    try{await writeFile(stopFile,workerId,{mode:0o600,flush:true})}catch{confirmed=false}
   }
-  if(confirmed&&writer?.listening)writer.close();
+  if(confirmed)try{await writer.release()}catch{confirmed=false}
   if(id)respond({id,result:{confirmed}});
   socket.end();
   socket.unref();
@@ -51,24 +54,19 @@ function stop(id){
 }
 
 async function begin({mode,binding,documentExecutable,previousWorker,expectedInstance}){
- if(mode!=='view')throw Error('read_only_candidate');
+ access=mode;
  if(opened||!['control','view','background'].includes(mode)||!binding?.target?.purpose)
   throw Error('invalid_binding');
  opened=true;
  if(expectedInstance&&expectedInstance!==instance)throw Error('login_changed');
  if(mode!=='view'){
-  // Exclusive for this Windows user, across tasks and worker versions.
-  writer=createServer(conn=>conn.destroy());
-  const identity=createHash('sha256').update(process.env.LOCALAPPDATA.toLowerCase()).digest('hex').slice(0,24);
-  writer.listen('\\\\.\\pipe\\coffee-windows-writer-'+identity);
-  await once(writer,'listening').catch(()=>{throw Error('desktop_busy')});
   const key=createHash('sha256').update(JSON.stringify([binding.scope,binding.task,binding.generation,
    binding.target.revision,instance])).digest('hex');
   const path=join(root,'stop-'+key);
   if(previousWorker&&(await readFile(path,'utf8').catch(()=>null))!==previousWorker)throw Error('stop_unknown');
   stopFile=path;
  }
- scheduler=await openScheduler({signal});
+ scheduler=await openScheduler({signal,mode});
  guard=await openGuard({signal});
  tracker=createTracker({guard});
  client=await openDriver({command:join(import.meta.dirname,'cua','cua-driver.exe'),args:['mcp','--legacy-mcp'],
@@ -76,7 +74,14 @@ async function begin({mode,binding,documentExecutable,previousWorker,expectedIns
  if(!await current())throw Error('desktop_session_changed');
  const saveTarget=async()=>spec;
  const launcher=createLauncher({mode,current,tracker,guard,call:client.call,documentExecutable,signal,saveTarget});
- desktop=launcher.wrap(createDesktop({scheduler,mode,current,call:client.call,supports:client.supports,
+ async function schedule(step,command){
+  if(!writer.held()||!await current())throw Error('binding_changed');
+  scheduled=await scheduler.dispatch({operationId,op:step.op,chord:!!command.args.keys,
+   delivery:command.args.delivery_mode??'foreground'});
+  if(scheduled.command!==command.name||!writer.held()||!await current())throw Error('dispatch_mismatch');
+  return scheduled.command;
+ }
+ desktop=launcher.wrap(createDesktop({scheduler,schedule,mode,current,call:client.call,supports:client.supports,
   guard:guard.guard,crop:cropPng,stop:client.close}));
  work=await createWork({root,binding,mode,desktop,current,saveTarget,openDocument:launcher.openDocument});
  return {platform:'windows',assistantVersion:scheduler.identity.version,scheduler:scheduler.identity,driverVersion:client.version,executor:'cua',
@@ -95,11 +100,23 @@ async function handle(name,args){
  spec=args.spec;
  try{
   switch(name){
-   case 'inspect':return await work.inspect(args);
+   case 'inspect':{
+    const result=await work.inspect(args);
+    if(result.status==='observed'&&result.access==='control'){
+     if(access==='view')throw Error('view_only');
+     try{await writer.acquire()}
+     catch{desktop.invalidate();return {status:'refused',dispatch:'not_sent',reason:'desktop_busy'}}
+     if(!await current())throw Error('binding_changed');
+    }
+    return result;
+   }
    case 'run':
    case 'reopen':{
+    if(name==='reopen'&&access==='control')await writer.acquire();
+    if(!writer.held()||access==='view')return {status:'refused',dispatch:'not_sent',reason:'control_required'};
+    operationId=args.operationId;
     const result=await (name==='run'?work.run(args):work.reopen(args.id));
-    return {...result,_launches:tracker.drain()};
+    return {...result,...(scheduled?{scheduler:scheduled}:{}),_launches:tracker.drain()};
    }
    case 'receipt':return await work.receipt(args.id);
    case 'reconcile':return await work.reconcile(args.id,args);
@@ -107,7 +124,7 @@ async function handle(name,args){
    case 'resources':return tracker.snapshot(args.pids);
    default:throw Error('unsupported_tool');
   }
- }finally{spec=undefined}
+ }finally{spec=operationId=scheduled=undefined}
 }
 
 socket.on('error',()=>stop());

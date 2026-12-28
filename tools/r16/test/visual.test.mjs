@@ -47,3 +47,26 @@ test('a text-only caller can still inspect controls but can never receive or act
  assert.equal((await click({...result,frame:'f1'},'try')).result.dispatch,'not_sent');
  assert.deepEqual(app.events,[]);
 });
+
+test('the caller receives pixel actions only for a delivered, focused, matching crop, and can consume it once',async t=>{
+ const {app,control,click}=await consumer(t);
+ for(const invalid of [{image:undefined},{image:{...image,data:'broken'}},
+  {region:{...region,x:0}},{source:'wgc'},{focused:false}]){
+  Object.assign(app,{image,region,source:'cua',focused:true},invalid);
+  const {result}=await control();
+  assert.ok(!result.frame&&!result.visual.clickable&&!result.commands.includes('click'));
+  const denied=await click({...result,frame:'f'+app.frame},'blocked-'+app.frame);
+  assert.equal(denied.result.dispatch,'not_sent');
+ }
+ assert.deepEqual(app.events,[]);
+ app.focused=true;
+ const old=await control();
+ const newest=await control();
+ assert.equal((await click(old.result,'old')).result.dispatch,'not_sent');
+ const fresh=await control();
+ assert.notEqual(fresh.result.frame,newest.result.frame);
+ assert.equal(fresh.image.data,image.data);
+ assert.equal((await click(fresh.result,'once')).result.effect,'region_changed');
+ assert.equal((await click(fresh.result,'again')).result.dispatch,'not_sent');
+ assert.equal(app.events.length,1);
+});

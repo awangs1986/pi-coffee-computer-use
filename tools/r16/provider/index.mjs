@@ -25,7 +25,9 @@ export function createComputerUse(options){
     target:Object.freeze({purpose,revision:target.revision}),
     current:async()=>!stopped&&!signal.aborted&&await current(context)===true});
   const context=Object.freeze({scope,task,generation,mode,target:Object.freeze({domain:purpose,revision:target.revision})});
-  const grant={mode,current:()=>true};
+  const allowLaunch=mode==='control'&&extensions.allowLaunch===true;
+  const grant={mode,current:()=>true,allowLaunch,
+   documentExecutable:allowLaunch?extensions.documentExecutable:undefined};
   const work={record:async()=>{}};
   const preflight=managed?({valid,signal})=>prepareWindows({assets,signal,
    execute:async(command,input)=>{
@@ -53,7 +55,7 @@ export function createComputerUse(options){
   return Object.freeze({
    status:()=>invoke('status'),inspect:args=>invoke('inspect',args),
    run:(args,operationId)=>invoke('run',args,operationId),close:session.close,
-   receipt:session.receipt,reconcile:session.reconcile,resumeReceipt:session.resumeReceipt
+   reopen:session.reopen,receipt:session.receipt,reconcile:session.reconcile,resumeReceipt:session.resumeReceipt
   });
  }
  async function shutdown(){stopped=true;return Promise.all([...sessions].map(s=>s.close()))}

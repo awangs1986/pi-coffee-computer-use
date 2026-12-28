@@ -24,7 +24,7 @@ const socket=createConnection(pipe);
 const life=new AbortController(),signal=life.signal;
 const root=join(process.env.LOCALAPPDATA,'PI-Coffee','receipts');
 const writer=writerLease(writerName(process.env.LOCALAPPDATA));
-let access,operationId,scheduled;
+let access,canLaunch=false,operationId,scheduled;
 let scheduler,guard,client,work,tracker,busy,closed,opened,spec,expiry,desktop,stopFile;
 const current=async()=>!signal.aborted&&scheduler?.current()&&client.current()&&await guard.current()&&!signal.aborted;
 const safe=error=>/^[a-z][a-z0-9_]{1,63}$/.test(error?.message)?error.message:'device_error';
@@ -53,8 +53,9 @@ function stop(id){
  });
 }
 
-async function begin({mode,binding,documentExecutable,previousWorker,expectedInstance}){
+async function begin({mode,binding,allowLaunch,documentExecutable,previousWorker,expectedInstance}){
  access=mode;
+ canLaunch=mode==='control'&&allowLaunch===true;
  if(opened||!['control','view','background'].includes(mode)||!binding?.target?.purpose)
   throw Error('invalid_binding');
  opened=true;
@@ -73,7 +74,8 @@ async function begin({mode,binding,documentExecutable,previousWorker,expectedIns
   env:{...process.env,DO_NOT_TRACK:'1',CUA_DRIVER_RS_TELEMETRY_ENABLED:'false'},signal});
  if(!await current())throw Error('desktop_session_changed');
  const saveTarget=async()=>spec;
- const launcher=createLauncher({mode,current,tracker,guard,call:client.call,documentExecutable,signal,saveTarget});
+ const launcher=createLauncher({mode,allowLaunch:canLaunch,current,tracker,guard,call:client.call,
+  documentExecutable:canLaunch?documentExecutable:undefined,signal,saveTarget});
  async function schedule(step,command){
   if(!writer.held()||!await current())throw Error('binding_changed');
   scheduled=await scheduler.dispatch({operationId,op:step.op,chord:!!command.args.keys,
@@ -83,9 +85,9 @@ async function begin({mode,binding,documentExecutable,previousWorker,expectedIns
  }
  desktop=launcher.wrap(createDesktop({scheduler,schedule,mode,current,call:client.call,supports:client.supports,
   guard:guard.guard,crop:cropPng,stop:client.close}));
- work=await createWork({root,binding,mode,desktop,current,saveTarget,openDocument:launcher.openDocument});
+ work=await createWork({root,binding,mode,desktop,current,saveTarget,openDocument:canLaunch?launcher.openDocument:undefined});
  return {platform:'windows',assistantVersion:scheduler.identity.version,scheduler:scheduler.identity,driverVersion:client.version,executor:'cua',
-  capabilities:desktop.capabilities(),instance,workerId,reopen:mode==='control'};
+  capabilities:{...desktop.capabilities(),launch:canLaunch,reopen:canLaunch},instance,workerId,reopen:canLaunch};
 }
 
 async function handle(name,args){
@@ -112,7 +114,10 @@ async function handle(name,args){
    }
    case 'run':
    case 'reopen':{
-    if(name==='reopen'&&access==='control')await writer.acquire();
+    if(name==='reopen'){
+     if(!canLaunch)return {status:'refused',dispatch:'not_sent',reason:'launch_not_authorized'};
+     await writer.acquire();
+    }
     if(!writer.held()||access==='view')return {status:'refused',dispatch:'not_sent',reason:'control_required'};
     operationId=args.operationId;
     const result=await (name==='run'?work.run(args):work.reopen(args.id));

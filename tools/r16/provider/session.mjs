@@ -38,6 +38,7 @@ function hints(result,mode,last){
 
 export async function openWindows({binding,grant,options={},work,onClose,preflight,connect,resources}){
  const {mode,grantId,documentExecutable}=grant;
+ const allowLaunch=mode==='control'&&grant.allowLaunch===true;
  if(documentExecutable!=null&&(typeof documentExecutable!=='string'||
     !/^[a-z]:[\\/][^:*?"<>|\x00-\x1f]+\.exe$/i.test(documentExecutable)||
     documentExecutable.slice(3).split(/[\\/]/).some(part=>!part||/[. ]$/.test(part))))
@@ -90,7 +91,7 @@ export async function openWindows({binding,grant,options={},work,onClose,preflig
   if(originalInstance&&seat?.newLogin)throw Error('login_changed');
   const hello=await client.request('open',{mode,binding:{scope,task,generation,target:{purpose,revision}},
    ...(originalInstance?{expectedInstance:originalInstance}:{}),...(previousWorker?{previousWorker}:{}),
-   ...(mode==='control'&&documentExecutable?{documentExecutable}:{})},abort);
+   ...(allowLaunch?{allowLaunch:true,documentExecutable}:{})},abort);
   if(hello?.platform!=='windows'||hello.assistantVersion!==release.assistant||hello.driverVersion!==release.driver||hello.executor!=='cua')
    throw Error('driver_version_mismatch');
   if(!hello.workerId||!hello.capabilities||typeof hello.capabilities!=="object")throw Error("incompatible_handshake");
@@ -158,6 +159,12 @@ export async function openWindows({binding,grant,options={},work,onClose,preflig
   if(!status&&(write||a.requestControl))return refused('inspect_first');
   if(write&&last?.status==='effect_unknown')return refused('pending_receipt');
   if(write&&(!validId(operationId)||!Array.isArray(a.steps)||!a.steps.length))return refused('invalid_arguments');
+  if(write&&a.steps.some(s=>s?.op==='launch')){
+   if(!allowLaunch)return refused('launch_not_authorized');
+   const [step]=a.steps;
+   if(a.steps.length!==1||!validId(step.ref)||Object.keys(step).some(k=>k!=='op'&&k!=='ref'))
+    return refused('invalid_launch');
+  }
   if(write&&mode==='background'&&a.steps.some(s=>!['set','invoke','select','wait','check'].includes(s?.op)))
    return refused('background_only');
   let restarted=false;
@@ -230,6 +237,7 @@ export async function openWindows({binding,grant,options={},work,onClose,preflig
   if(!status)return fail('inspect_first');
   if((fatal||interrupted)&&name!=='receipt')return fail(fatal??'inspect_first');
   if(name==='reopen'&&mode!=='control')return fail('foreground_required');
+  if(name==='reopen'&&!allowLaunch)return fail('launch_not_authorized');
   if(name==='reopen'&&last?.status==='effect_unknown')return fail('pending_receipt');
   busy=true;
   try{

@@ -16,6 +16,7 @@ async function packaged(t){
  const assets=await mkdtemp(join(tmpdir(),'computer-use-deployment-'));
  t.after(()=>rm(assets,{recursive:true,force:true}));
  await cp(new URL('../provider',import.meta.url),join(assets,'provider'),{recursive:true});
+ await cp(new URL('../package.json',import.meta.url),join(assets,'package.json'));
  const archive=Buffer.from([80,75,0,13,10,255,26]);
  const pins={version:release.assistant,file:'computer-use-'+release.assistant+'.zip',
   hash:digest(archive),manifest:digest('manifest')};

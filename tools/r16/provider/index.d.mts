@@ -64,10 +64,11 @@ export interface Session {
  verifyReopenedText(id:string,proof:{openedPath:string;ref:string}):Promise<boolean>;
  reconcile(id:string):Promise<unknown>; resumeReceipt(id:string):Promise<unknown>;
 }
-export const release:Readonly<{protocol:number;assistant:string;driver:string}>;
+export const release:Readonly<{protocol:number;assistant:string;driver:string;profile:'development'|'read'|'business'|'full';buildId?:string}>;
 export function createComputerUse(options:Options):{
  describe():{release:typeof release;tools:{name:string;fields:string[];required:string[];effect:string}[]};
- open(binding:Binding):Promise<Session>;shutdown():Promise<Release[]>
+ open(binding:Binding):Promise<Session>;shutdown():Promise<Release[]>;
+ retire():Promise<{ready:boolean;reason?:string;receipts:Release[]}>
 };
 export interface DisplayPolicy {
  allowReconnect?:boolean; allowLogin?:boolean;

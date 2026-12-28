@@ -28,6 +28,7 @@ export function createChannel(child,{valid,signal,authorized=valid}){
  child.once('close',destroy);
  child.stdin.on('error',destroy);
  child.stdout.on('error',destroy);
+ child.stdout.once('end',destroy);
  signal?.addEventListener('abort',destroy,{once:true});
  const reader=createInterface({input:child.stdout});
  reader.on('line',line=>{
@@ -36,7 +37,7 @@ export function createChannel(child,{valid,signal,authorized=valid}){
   try{reply=JSON.parse(line)}catch{return destroy()}
   const waiting=waiters.get(reply?.id);
   if(!waiting||typeof reply!=="object"||Object.hasOwn(reply,"error")===Object.hasOwn(reply,"result"))return destroy();
-  if(reply.error)waiting.reject(Error(/^[a-z][a-z0-9_]{0,63}$/.test(reply.error)?reply.error:'device_error'));
+  if(Object.hasOwn(reply,'error'))waiting.reject(Error(/^[a-z][a-z0-9_]{0,63}$/.test(reply.error)?reply.error:'device_error'));
   else waiting.resolve(reply.result);
  });
  async function request(name,args={},abort){
@@ -45,7 +46,7 @@ export function createChannel(child,{valid,signal,authorized=valid}){
   else if(returning||!await (name==='resources'?authorized:valid)()||abort?.aborted||dead)throw Error('binding_changed');
   const id=++sequence;
   const line=JSON.stringify({id,name,args});
-  if(line.length>2*1024*1024)throw Error('request_too_large');
+  if(Buffer.byteLength(line)>2*1024*1024)throw Error('request_too_large');
   let timer;
   try{
    return await new Promise((resolve,reject)=>{

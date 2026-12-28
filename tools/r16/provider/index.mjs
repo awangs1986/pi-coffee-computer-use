@@ -19,8 +19,16 @@ export function createComputerUse(options){
  if(typeof current!=='function'||!(signal instanceof AbortSignal))
   throw Error('invalid_connection');
  const sessions=new Set();
- let stopped=false;
+ let stopped=false,retiring,uncertain;
+ const pending=new Set();
+ function closed(session,receipt,check){
+  sessions.delete(session);
+  if(!receipt.confirmed)uncertain='stop_unknown';
+  else if(receipt.displayReturned===false)uncertain='display_return_unconfirmed';
+  if(check)pending.add(check);
+ }
  async function open(input){
+  if(stopped)throw Error('provider_retired');
   const {scope,task,generation,target,mode='view'}=input;
   const purpose=target?.domain??'default';
   if(![scope,task,purpose,target?.revision].every(identifier)||
@@ -58,7 +66,8 @@ export function createComputerUse(options){
    return createChannel(child,{valid,authorized,signal});
   };
   const session=await openWindows({binding,grant,work,resources,preflight,connect,options:{root:options.root},
-   onClose:s=>{closeDiagnostics();sessions.delete(s)}});
+   onClose:(s,r,check)=>{closeDiagnostics();closed(s,r,check)}});
+  if(stopped||signal.aborted){await session.close();throw Error('binding_changed')}
   sessions.add(session);
   const invoke=(name,args={},operationId)=>session.invoke({name:'desktop.'+name,arguments:args,operationId});
   return Object.freeze({
@@ -71,5 +80,18 @@ export function createComputerUse(options){
   });
  }
  async function shutdown(){stopped=true;return Promise.all([...sessions].map(s=>s.close()))}
- return Object.freeze({describe:()=>describe(images),open,shutdown});
+ // Report only on leases owned by this provider. Cross-process deployment
+ // still requires the caller to drain every producer and inspect prior receipts.
+ function retire(){
+  return retiring??=(async()=>{
+   const receipts=await shutdown();
+   let reason=uncertain;
+   for(const check of pending){
+    try{if(await check())reason??='pending_receipt'}
+    catch{reason??='receipt_unavailable'}
+   }
+   return {ready:!reason,reason,receipts};
+  })();
+ }
+ return Object.freeze({describe:()=>describe(images),open,shutdown,retire});
 }

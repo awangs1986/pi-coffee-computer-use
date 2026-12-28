@@ -53,3 +53,45 @@ test('business failure for an observed window leaves the original successful obs
  assert.deepEqual(view,before);
  assert.deepEqual(sent.map(m=>m.name),['open','inspect']);
 });
+
+test('only attributed processes reach consolidated reminders and a fresh probe confirms exit',async t=>{
+ const reminders=[],runner={pid:31,sessionId:2,createdAt:'638900000000000007'};
+ const desktop={source:'desktop',launchId:'local',...runner,pid:32};
+ let live=true;
+ const {session,sent,provider}=await consumer(t,{allowProcesses:true,allowLaunch:true,
+  onReminder:(_,summary,stage)=>reminders.push({summary,stage})},
+  ({name,args})=>{
+   if(name==='run')return {status:'verified',dispatch:'sent',_launches:[desktop]};
+   if(name==='resources')return {complete:true,queried:args.pids,observedAt:1798000000000,
+    availableMB:100,totalMB:8000,processes:[
+     {...runner,workingSetMB:101},...(live?[{...desktop,workingSetMB:151}]:[])]};
+  });
+ const {ref}=await session.registerProcess({source:'runner',launchId:'cli',...runner});
+ await session.status();
+ assert.equal(sent.length,0);
+ await session.inspect({window:'Doc'});
+ assert.equal(reminders[0].stage,'pressure');
+ const editor=await session.inspect({window:'w1',requestControl:true});
+ const action=await session.run({base:editor.result.view,steps:[{op:'activate'}]},'dispatch');
+ assert.equal(action.status,'ok');
+ assert.doesNotMatch(JSON.stringify(action),/launchId|createdAt/);
+ const next=await session.checkResources('before_batch');
+ assert.equal(next.counts.running,2);
+ assert.match(next.reminder,/252 MB/);
+ assert.doesNotMatch(JSON.stringify(next),/pid|createdAt|sessionId/);
+ await session.retainProcess(ref,'unsaved');
+ const kept=await session.checkResources('verify');
+ assert.equal(kept.counts.retained,1);
+ assert.equal(kept.items.find(row=>row.ref===ref).reason,'unsaved');
+ const other=await provider.open({...binding('control'),task:'unrelated'});
+ await assert.rejects(other.retainProcess(ref,'shared'),/unknown_resource/);
+ await session.close();
+ assert.equal(reminders.at(-1).stage,'finish');
+ assert.equal(reminders.at(-1).summary.counts.running,1);
+ const resumed=await provider.open(binding('control'));
+ await resumed.inspect({window:'Doc'});
+ live=false;
+ const exit=await resumed.checkResources('verify');
+ assert.deepEqual(exit.counts,{running:0,retained:1,exited:1,unknown:0});
+ assert.equal(sent.filter(m=>m.name==='run').length,1);
+});

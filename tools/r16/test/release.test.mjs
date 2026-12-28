@@ -60,3 +60,32 @@ test('P0 tarball accepts its paired read-only worker and refuses control and oth
  assert.equal(mismatch.reason,'release_mismatch');
  assert.deepEqual(wrong.sent.map(m=>m.name),['open','close']);
 });
+
+test('offline installation of the business tarball runs public consumer scenarios without host configuration',
+ {skip:base&&scheduler?false:'requires CU_BASE_ZIP and CU_WINDOWS_SCHEDULER'}, t=>{
+ const dir=scratch(t),out=join(dir,'out');
+ execFileSync(process.execPath,[build,resolve(base),resolve(scheduler),out,'business']);
+ const pair=JSON.parse(readFileSync(join(out,'release.json')));
+ assert.equal(pair.profile,'business');
+ assert.equal(sha(join(out,pair.file)),pair.hash);
+ const tarball=join(out,pair.provider.file);
+ assert.equal(sha(tarball),pair.provider.hash);
+ writeFileSync(join(dir,'package.json'),JSON.stringify({name:'isolated-client',private:true}));
+ const env=Object.fromEntries(Object.entries(process.env).filter(([key])=>!/^(PI_COFFEE|COFFEE_|CU_|NODE_PATH|NODE_OPTIONS)/i.test(key)));
+ const cli=process.env.CU_NPM_CLI??process.env.npm_execpath;
+ const npm=cli?[process.execPath,resolve(cli)]:process.platform==='win32'?
+  [process.execPath,resolve(process.execPath,'../node_modules/npm/bin/npm-cli.js')]:['npm'];
+ execFileSync(npm[0],[...npm.slice(1),'install','--offline','--ignore-scripts','--no-audit','--no-fund',
+  '--no-package-lock','--cache',join(dir,'npm-cache'),tarball],{cwd:dir,env});
+ const example=join(dir,'node_modules','@computer-use','provider','examples','business.mjs');
+ for(const [scenario,receipt,count] of [['success','verified',1],['loss','verified',1],['unknown','effect_unknown',1],['stop',undefined,0]]){
+  const result=JSON.parse(execFileSync(process.execPath,[example,scenario],{cwd:dir,env}));
+  assert.equal(result.evidence,'synthetic');
+  assert.equal(result.profile,'business');
+  assert.equal(result.buildId,pair.buildId);
+  assert.equal(result.handshake,true);
+  assert.equal(result.receipt,receipt);
+  assert.equal(result.writes,count);
+  assert.equal(result.closed,true);
+ }
+});

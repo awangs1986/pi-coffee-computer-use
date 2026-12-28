@@ -8,7 +8,17 @@ export interface Connection {
  once(event:string,handler:()=>void):unknown; kill?():unknown;
 }
 export interface ChannelRequest {context:Binding;signal:AbortSignal}
+export interface SaveTarget {path:string;sha256?:string;expectedText?:string}
+export interface Extensions {
+ /** Explicit opt-in. Effective for a control grant only. */
+ allowLaunch?:boolean;
+ /** Trusted local Windows application for document handoff. */
+ documentExecutable?:string;
+ /** An observation may request the current trusted document without an operation ID. */
+ saveTarget?:(context:Binding,id?:string)=>SaveTarget|undefined|Promise<SaveTarget|undefined>;
+}
 export interface ProviderOptions {
+ extensions?:Extensions;
  current:(binding:Binding)=>boolean|Promise<boolean>; signal:AbortSignal; root?:string;
 }
 /** Use a prepared stream, or let the Provider verify and stage the companion ZIP. */
@@ -34,6 +44,7 @@ export interface Session {
  status():Promise<Reply>; inspect(args:Observation):Promise<Reply>;
  run(args:{base:string;steps:Record<string,unknown>[]},operationId:string):Promise<Reply>;
  close():Promise<Release>; receipt(id:string):Promise<Reply>;
+ reopen(id:string):Promise<Reply>;
  reconcile(id:string):Promise<unknown>; resumeReceipt(id:string):Promise<unknown>;
 }
 export const release:Readonly<{protocol:number;assistant:string;driver:string}>;

@@ -1,3 +1,5 @@
+import {homedir} from 'node:os';
+import {join} from 'node:path';
 import {release} from "./contract.mjs";
 // R14 Windows branch of the portable Provider. Device-side Work owns the
 // dispatch fence and the file witness. Trusted operations are never MCP tools.
@@ -38,6 +40,7 @@ function hints(result,mode,last){
 
 export async function openWindows({binding,grant,options={},work,onClose,preflight,connect,resources}){
  const {mode,grantId,documentExecutable}=grant;
+ const allowLaunch=mode==='control'&&grant.allowLaunch===true;
  if(documentExecutable!=null&&(typeof documentExecutable!=='string'||
     !/^[a-z]:[\\/][^:*?"<>|\x00-\x1f]+\.exe$/i.test(documentExecutable)||
     documentExecutable.slice(3).split(/[\\/]/).some(part=>!part||/[. ]$/.test(part))))
@@ -48,7 +51,8 @@ export async function openWindows({binding,grant,options={},work,onClose,preflig
     !['control','view','background'].includes(mode)||(grant.platform??'windows')!=='windows')
   throw Error('invalid_binding');
  const signature=identity(snapshot),lifetime=new AbortController();
- const history=options.root&&hostHistory(options.root,snapshot,{envelope,unknown,refused});
+ const historyRoot=options.root??join(homedir(),'.computer-use');
+ const history=mode==='view'?undefined:hostHistory(historyRoot,snapshot,{envelope,unknown,refused});
  const bridge=resourceBridge({work,binding:snapshot,resources,options,authorized});
  let seat,client,connecting,status,busy=false,closing,last;
  let originalInstance,workerId,previousWorker,interrupted,fatal,lastCheck=0;
@@ -90,7 +94,7 @@ export async function openWindows({binding,grant,options={},work,onClose,preflig
   if(originalInstance&&seat?.newLogin)throw Error('login_changed');
   const hello=await client.request('open',{mode,binding:{scope,task,generation,target:{purpose,revision}},
    ...(originalInstance?{expectedInstance:originalInstance}:{}),...(previousWorker?{previousWorker}:{}),
-   ...(mode==='control'&&documentExecutable?{documentExecutable}:{})},abort);
+   ...(allowLaunch?{allowLaunch:true,documentExecutable}:{})},abort);
   if(hello?.platform!=='windows'||hello.assistantVersion!==release.assistant||hello.driverVersion!==release.driver||hello.executor!=='cua')
    throw Error('driver_version_mismatch');
   if(!hello.workerId||!hello.capabilities||typeof hello.capabilities!=="object")throw Error("incompatible_handshake");
@@ -158,6 +162,12 @@ export async function openWindows({binding,grant,options={},work,onClose,preflig
   if(!status&&(write||a.requestControl))return refused('inspect_first');
   if(write&&last?.status==='effect_unknown')return refused('pending_receipt');
   if(write&&(!validId(operationId)||!Array.isArray(a.steps)||!a.steps.length))return refused('invalid_arguments');
+  if(write&&a.steps.some(s=>s?.op==='launch')){
+   if(!allowLaunch)return refused('launch_not_authorized');
+   const [step]=a.steps;
+   if(a.steps.length!==1||!validId(step.ref)||Object.keys(step).some(k=>k!=='op'&&k!=='ref'))
+    return refused('invalid_launch');
+  }
   if(write&&mode==='background'&&a.steps.some(s=>!['set','invoke','select','wait','check'].includes(s?.op)))
    return refused('background_only');
   let restarted=false;
@@ -230,6 +240,7 @@ export async function openWindows({binding,grant,options={},work,onClose,preflig
   if(!status)return fail('inspect_first');
   if((fatal||interrupted)&&name!=='receipt')return fail(fatal??'inspect_first');
   if(name==='reopen'&&mode!=='control')return fail('foreground_required');
+  if(name==='reopen'&&!allowLaunch)return fail('launch_not_authorized');
   if(name==='reopen'&&last?.status==='effect_unknown')return fail('pending_receipt');
   busy=true;
   try{
@@ -261,7 +272,7 @@ export async function openWindows({binding,grant,options={},work,onClose,preflig
     if(confirmed&&history)await history.reopened(id);
     return confirmed;
    }
-   if(name==='receipt'&&last?.id===id&&raw?.operationId===id&&
+   if(name==='receipt'&&!await history?.pendingOperation(id)&&last?.id===id&&raw?.operationId===id&&
       (raw.dispatch==='not_sent'||raw.status==='verified'&&raw.dispatch==='sent'))
     last={id,status:raw.status,progress:raw.progress};
    return envelope(raw);

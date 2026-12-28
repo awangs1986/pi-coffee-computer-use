@@ -1,5 +1,5 @@
 import {createHash,randomUUID} from 'node:crypto';
-import {lstat,mkdir,open,readFile,unlink,writeFile} from 'node:fs/promises';
+import {readdir,lstat,mkdir,open,readFile,unlink,writeFile} from 'node:fs/promises';
 import {isAbsolute,join} from 'node:path';
 import {setTimeout as delay} from 'node:timers/promises';
 
@@ -126,6 +126,16 @@ export async function createWork({root,binding,desktop,current,saveTarget,openDo
   if(await read(pending)===hash(key))await unlink(pending);
  }
  async function exclusive(key,dispatch){
+  // All live writers hold the same legacy OS lease. Look for earlier
+  // unresolved dispatches without exposing another project's operation or data.
+  // This also handles pre-R16 records after purpose/revision migration.
+  const siblings=await readdir(join(root,'windows-intents'),{withFileTypes:true});
+  for(const entry of siblings){
+   if(!/^[a-f0-9]{64}$/.test(entry.name))continue;
+   if(!entry.isDirectory())return refuse('receipt_unavailable');
+   const file=join(root,'windows-intents',entry.name,'pending');
+   if(file!==pending&&await read(file)!==undefined)return refuse('pending_receipt');
+  }
   try{await append(pending,hash(key))}
   catch(e){return e.code==='EEXIST'?refuse('pending_receipt'):refuse('receipt_unavailable')}
   try{

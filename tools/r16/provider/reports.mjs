@@ -96,7 +96,8 @@ export function createReports(root){
     async record(binding,req,reply){
       const key=validId(req.operationId)?digest(req.operationId):undefined;
       const success=reply.status==='ok';
-      if(success&&!key)return;
+      const inspection=req.name==='desktop.inspect';
+      if(success&&!key&&!inspection)return;
       const eventId=randomUUID();
       const system={operationId:publicId(req.operationId),deviceOperationId:publicId(reply.result?.id),
         at:new Date().toISOString(),version,tool:token(req.name)??'unknown',
@@ -107,7 +108,7 @@ export function createReports(root){
         const previous=key&&rows.find(r=>r.key===key);
         if(previous)return previous.kind==='call'?undefined:{eventId:previous.eventId};
         rows.push({eventId,key,kind:classify(system),system,notes:[]});
-        if(!success)return {eventId};
+        if(!success||inspection)return {eventId};
       });
     },
     async report(binding,input){
@@ -115,7 +116,7 @@ export function createReports(root){
       const eventId=input.eventId,key=input.operationId&&digest(input.operationId);
       const resolution=input.resolutionOperationId&&digest(input.resolutionOperationId);
       return edit(binding,rows=>{
-        const row=eventId?rows.find(r=>r.eventId===eventId&&r.kind!=='call'):
+        const row=eventId?rows.find(r=>r.eventId===eventId):
           rows.find(r=>r.key===key);
         if(resolution&&!rows.some(r=>r!==row&&r.key===resolution))throw Error('report_not_found');
         if(!row)throw Error('report_not_found');

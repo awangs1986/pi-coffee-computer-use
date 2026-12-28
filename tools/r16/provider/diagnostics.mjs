@@ -32,7 +32,8 @@ export function bindDiagnostics({root=join(homedir(),'.computer-use'),binding,co
   return entry;
  }
  async function record(req,reply){
-  return notify(await reports.record(owner,req,reply));
+  const logged=await reports.record(owner,req,reply);
+  return reply.status==='ok'?logged:notify(logged);
  }
  async function report(input){
   await active();

@@ -7,6 +7,7 @@ export {release};
 // Callbacks belong to a single trusted consumer, never to the tool schema.
 export function createComputerUse(options){
  const {channel,execute,launch,assets,current,signal,extensions={}}=options;
+ if(options.root!==undefined&&(typeof options.root!=='string'||!options.root.trim()))throw Error('invalid_receipt_root');
  const managed=channel===undefined;
  if(managed?typeof execute!=='function'||typeof launch!=='function':
     typeof channel!=='function'||execute!==undefined||launch!==undefined)

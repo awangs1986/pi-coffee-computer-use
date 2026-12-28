@@ -5,6 +5,7 @@ import {release} from "./contract.mjs";
 // dispatch fence and the file witness. Trusted operations are never MCP tools.
 import {hostHistory} from './history.mjs';
 import {resourceBridge} from './resources.mjs';
+import {deliveredFrame,pixel,stripVisual} from './visual.mjs';
 const refused=reason=>({status:'refused',reason,result:{status:'refused',reason,dispatch:'not_sent',canReplay:false}});
 const unknown=()=>({status:'effect_unknown',reason:'receipt_unavailable',
  result:{status:'effect_unknown',dispatch:'unknown',canReplay:false}});
@@ -40,6 +41,8 @@ function hints(result,mode,last){
 
 export async function openWindows({binding,grant,options={},work,onClose,preflight,connect,resources}){
  const {mode,grantId,documentExecutable}=grant;
+ const images=grant.images!==false;
+ let frame;
  if(release.profile==='read'&&mode!=='view')throw Error('read_only_candidate');
  const allowLaunch=mode==='control'&&grant.allowLaunch===true;
  if(documentExecutable!=null&&(typeof documentExecutable!=='string'||
@@ -152,6 +155,8 @@ export async function openWindows({binding,grant,options={},work,onClose,preflig
   return {path,...(sha256!==undefined?{sha256}:{}),...(expectedText!==undefined?{expectedText}:{})};
  }
  async function perform({name,operationId,arguments:args={},signal:requestSignal}){
+  const priorFrame=frame;
+  if(name==='desktop.inspect'||name==='desktop.run')frame=undefined;
   if(!Object.hasOwn(fields,name))return refused('unsupported_tool');
   if(!args||typeof args!=='object'||Array.isArray(args)||Object.keys(args).some(key=>!fields[name].includes(key)))
    return refused('invalid_arguments');
@@ -176,6 +181,14 @@ export async function openWindows({binding,grant,options={},work,onClose,preflig
   }
   if(write&&mode==='background'&&a.steps.some(s=>!['set','invoke','select','wait','check'].includes(s?.op)))
    return refused('background_only');
+  if(!images){
+   if(write&&a.steps.some(s=>pixel(s?.op)))return refused('images_disabled');
+   delete a.image;
+   delete a.region;
+  }
+  if(write&&a.steps.some(s=>pixel(s?.op))&&
+     (!priorFrame||priorFrame.base!==a.base||priorFrame.frame!==a.steps[0]?.frame))
+   return refused('fresh_frame_required');
   let restarted=false;
   if(!status){
    try{await (connecting??=start())}
@@ -222,8 +235,10 @@ export async function openWindows({binding,grant,options={},work,onClose,preflig
     await collect(raw);
     if(!await live())return write?unknown():refused('binding_changed');
     const reply=envelope(raw);
+    if(!images)stripVisual(reply,args.image||args.region?'images_disabled':undefined);
+    else if(!write)frame=deliveredFrame(reply,a,mode);
     if(!write){
-     if(raw.status==='observed')reply.result.guidance=hints(raw,mode,last);
+     if(raw.status==='observed')reply.result.guidance=hints(reply.result,mode,last);
      if(restarted)reply.result.reconnected=true;
      if(reconciliation)reply.result.reconciliation=reconciliation;
     }
@@ -232,7 +247,11 @@ export async function openWindows({binding,grant,options={},work,onClose,preflig
   };
   return write&&history?history.write(operationId,a,send):send();
  }
- const sample=(stage='finish')=>bridge.sample(client,stage);
+ const sample=async(stage='finish')=>{
+  if(!['finish','before_batch','pressure','verify'].includes(stage))throw Error('invalid_stage');
+  const pending=last?.status==='effect_unknown'||!!await history?.pendingOperation();
+  return bridge.sample(client,stage,pending);
+ };
  async function host(name,id,{openedPath,ref,stage}={}){
   const verify=name==='verifyReopenedText';
   const fail=reason=>verify?false:refused(reason);
@@ -248,10 +267,12 @@ export async function openWindows({binding,grant,options={},work,onClose,preflig
   if(name==='reopen'&&mode!=='control')return fail('foreground_required');
   if(name==='reopen'&&!allowLaunch)return fail('launch_not_authorized');
   if(name==='reopen'&&last?.status==='effect_unknown')return fail('pending_receipt');
+  if(name==='reopen')frame=undefined;
   busy=true;
   try{
    if(!await valid())return fail('binding_changed');
    if(name==='resources'){
+    if(!resources)return fail('resources_unavailable');
     const summary=await sample(stage);
     return await valid()?summary:fail('binding_changed');
    }
@@ -294,8 +315,8 @@ export async function openWindows({binding,grant,options={},work,onClose,preflig
    const receipt={confirmed:!client&&!previousWorker,lastOperation:last};
    try{
     if(!client)lifetime.abort();
-    if(status&&!busy&&!signal.aborted&&options.onReminder&&await authorized())
-     await sample().catch(()=>{receipt.reportUnavailable=true});
+    if(status&&!busy&&!signal.aborted&&(resources||options.onReminder)&&await authorized())
+     receipt.resources=await sample().catch(()=>{receipt.reportUnavailable=true});
     const stop=async()=>{
      try{return (await client.request('close',{}))?.confirmed===true}catch{return false}
     };
@@ -335,7 +356,9 @@ export async function openWindows({binding,grant,options={},work,onClose,preflig
      last={id:req.operationId,status:reply.result.status,progress:reply.result.progress};
     if(resources&&status&&!interrupted&&!fatal&&req.name!=='desktop.status'&&Date.now()-lastCheck>30000&&await valid()){
      lastCheck=Date.now();
-     await sample('pressure').catch(()=>{reply.result.resourceWarning='probe_unavailable'});
+     const summary=await sample('pressure').catch(()=>{reply.result.resourceWarning='probe_unavailable'});
+     if(summary?.reminder&&(!resources.notifies||summary.notificationFailed))
+      reply.result.reminder=summary.reminder;
     }
     try{
      const logged=await work.record({name:req.name,operationId:req.operationId},reply);
@@ -354,7 +377,18 @@ export async function openWindows({binding,grant,options={},work,onClose,preflig
    if(!await valid())return {last:refused('binding_changed'),next:'verify_only'};
    return {last,next:ready?'inspect':'verify_only'};
   },
-  reopen:id=>host('reopen',id),
+  async reopen(id){
+   const reply=await host('reopen',id);
+   if(reply.status!=='ok'){
+    // The same operation ID already identifies a save. Give a failed
+    // reactivation its own event without revising that original receipt.
+    try{
+     const entry=await work.record({name:'desktop.reopen'},{...reply,phase:'reopen'});
+     if(entry)reply.result.eventId=entry.eventId;
+    }catch{reply.result.reportUnavailable=true}
+   }
+   return reply;
+  },
   verifyReopenedText:(id,args)=>host('verifyReopenedText',id,args),
   confirmReopen:async()=>false,
   checkResources:stage=>host('resources',undefined,{stage})

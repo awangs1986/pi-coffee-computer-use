@@ -43,6 +43,7 @@ export async function openWindows({binding,grant,options={},work,onClose,preflig
  const {mode,grantId,documentExecutable}=grant;
  const images=grant.images!==false;
  let frame;
+ if(release.profile==='read'&&mode!=='view')throw Error('read_only_candidate');
  const allowLaunch=mode==='control'&&grant.allowLaunch===true;
  if(documentExecutable!=null&&(typeof documentExecutable!=='string'||
     !/^[a-z]:[\\/][^:*?"<>|\x00-\x1f]+\.exe$/i.test(documentExecutable)||
@@ -85,7 +86,7 @@ export async function openWindows({binding,grant,options={},work,onClose,preflig
   if(!await valid())throw Error('binding_changed');
   startPhase='display';
   if(grant.prepareDisplay){
-   seat=await grant.prepareDisplay({...snapshot,current:authorized},abort);
+   seat=await grant.prepareDisplay({...snapshot,current:authorized},abort,originalInstance);
    if(seat?.ready!==true||typeof seat.release!=='function')
     throw Error(code({message:seat?.reason},'display_unavailable'));
   }
@@ -100,11 +101,16 @@ export async function openWindows({binding,grant,options={},work,onClose,preflig
    ...(allowLaunch?{allowLaunch:true,documentExecutable}:{})},abort);
   if(hello?.platform!=='windows'||hello.assistantVersion!==release.assistant||hello.driverVersion!==release.driver||hello.executor!=='cua')
    throw Error('driver_version_mismatch');
+  if(release.profile!=='development'&&(hello.profile!==release.profile||hello.buildId!==release.buildId||
+     hello.scheduler?.engine!=='rust'||hello.scheduler.protocol!==release.protocol||
+     hello.scheduler.version!==release.assistant))throw Error('release_mismatch');
   if(!hello.workerId||!hello.capabilities||typeof hello.capabilities!=="object")throw Error("incompatible_handshake");
-  if(!hello.instance||originalInstance&&hello.instance!==originalInstance)throw Error('login_changed');
+  if(!hello.instance||seat?.instance&&hello.instance!==seat.instance||originalInstance&&hello.instance!==originalInstance)throw Error('login_changed');
   originalInstance=hello.instance;workerId=hello.workerId;previousWorker=undefined;
   status={platform:'windows',assistantVersion:hello.assistantVersion,driverVersion:hello.driverVersion,
-   executor:'cua',capabilities:hello.capabilities};
+   displayStarted:seat?.started===true,newLogin:seat?.newLogin===true,
+   executor:'cua',capabilities:hello.capabilities,profile:hello.profile,buildId:hello.buildId,
+   scheduler:hello.scheduler?.engine==='rust'?{engine:'rust',version:hello.scheduler.version,protocol:hello.scheduler.protocol}:undefined};
   startPhase=undefined;
  }
  // Retire the old writer before asking for a fresh view. A lost stop reply
@@ -189,7 +195,7 @@ export async function openWindows({binding,grant,options={},work,onClose,preflig
    catch(e){
     const phase=code(e)==='desktop_ssh_failed'?'ssh':startPhase;
     await close().catch(()=>{});
-    return {...refused(code(e)),phase};
+    return {...refused(code(e)),phase,...(seat?{displayStarted:seat.started===true}:{})};
    }
   }
   if(!await displayValid())interrupted='desktop_session_changed';
@@ -271,8 +277,7 @@ export async function openWindows({binding,grant,options={},work,onClose,preflig
     args.spec=await target(id);
     if(!await displayValid())return fail('desktop_session_changed');
     if(verify){
-     if(!ref||!openedPath||args.spec&&args.spec.path!==openedPath)return false;
-     args.spec??={path:openedPath};
+     if(mode!=='control'||!allowLaunch||!validId(ref)||!openedPath||args.spec?.path!==openedPath)return false;
      args.ref=ref;
     }
    }

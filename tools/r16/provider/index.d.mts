@@ -12,6 +12,7 @@ export interface SaveTarget {path:string;sha256?:string;expectedText?:string}
 export interface Extensions {
  /** False for callers unable to deliver images to the model. Keeps text and controls. */
  images?:boolean;
+ display?:DisplayPolicy;
  /** Explicit opt-in. Effective for a control grant only. */
  allowLaunch?:boolean;
  /** Trusted local Windows application for document handoff. */
@@ -47,6 +48,7 @@ export interface Session {
  run(args:{base:string;steps:Record<string,unknown>[]},operationId:string):Promise<Reply>;
  close():Promise<Release>; receipt(id:string):Promise<Reply>;
  reopen(id:string):Promise<Reply>;
+ verifyReopenedText(id:string,proof:{openedPath:string;ref:string}):Promise<boolean>;
  reconcile(id:string):Promise<unknown>; resumeReceipt(id:string):Promise<unknown>;
 }
 export const release:Readonly<{protocol:number;assistant:string;driver:string}>;
@@ -54,3 +56,12 @@ export function createComputerUse(options:Options):{
  describe():{release:typeof release;tools:{name:string;fields:string[];required:string[];effect:string}[]};
  open(binding:Binding):Promise<Session>;shutdown():Promise<Release[]>
 };
+export interface DisplayPolicy {
+ allowReconnect?:boolean; allowLogin?:boolean;
+ probe(request:ChannelRequest):Promise<{
+  state:'active'|'locked'|'disconnected'|'vacant'|'taken-over'|'unavailable';
+  instance?:string; client?:string; locked?:boolean;
+ }>;
+ start?(request:ChannelRequest & {client:string;newLogin:boolean}):
+  Promise<{active():boolean;close():Promise<void>}>;
+}

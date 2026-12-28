@@ -3,6 +3,8 @@
 param([ValidatePattern('^[0-9a-f]{32}$')][string]$Launch)
 $ErrorActionPreference='Stop'
 $ProgressPreference='SilentlyContinue'
+$shell=[Diagnostics.Process]::GetCurrentProcess().MainModule.FileName
+if ([IO.Path]::GetFileName($shell) -notin @('pwsh.exe','powershell.exe')) { exit 5 }
 if ($Launch) {
   . "$PSScriptRoot\session.ps1"
   $login=Get-CoffeeSession
@@ -17,6 +19,8 @@ if ($Launch) {
   foreach ($key in @('NODE_OPTIONS','NODE_PATH','NODE_COMPILE_CACHE')) {
     $start.EnvironmentVariables.Remove($key)
   }
+  # The interactive user may have a different PATH from the SSH login.
+  $start.EnvironmentVariables['CU_WINDOWS_SHELL']=$shell
   $worker=[Diagnostics.Process]::Start($start)
   try { $worker.WaitForExit(); exit $worker.ExitCode } finally { $worker.Dispose() }
 }
@@ -31,12 +35,12 @@ if ($first.Reason -or !$first.Login -or !$first.Instance) {
 }
 Add-Type -Path "$PSScriptRoot\ssh-pipe.cs"
 $nonce=[guid]::NewGuid().ToString('N')
-$name='PI Coffee R14 '+$nonce
+$name='Computer Use '+$nonce
 $pipe=[CoffeePipe]::Listen('coffee-r14-'+$nonce)
 $registered=$false
 try {
   $arguments='-NoLogo -NoProfile -NonInteractive -WindowStyle Hidden -ExecutionPolicy RemoteSigned -File "'+$PSCommandPath+'" -Launch '+$nonce
-  $action=New-ScheduledTaskAction -Execute "$PSHOME\powershell.exe" -Argument $arguments -WorkingDirectory $PSScriptRoot
+  $action=New-ScheduledTaskAction -Execute $shell -Argument $arguments -WorkingDirectory $PSScriptRoot
   $principal=New-ScheduledTaskPrincipal -UserId $user -LogonType Interactive -RunLevel Limited
   # Demand start only. Expire the registration even if the receiver is killed.
   $trigger=New-ScheduledTaskTrigger -Once -At (Get-Date).AddMinutes(1)

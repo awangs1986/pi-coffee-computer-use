@@ -1,12 +1,17 @@
 import {openWindows} from './session.mjs';
 import {createChannel} from './channel.mjs';
+import {prepareWindows} from './deploy.mjs';
 import {describe,identifier,release} from './contract.mjs';
 export {release};
 
 // Callbacks belong to a single trusted consumer, never to the tool schema.
 export function createComputerUse(options){
- const {channel,current,signal,extensions={}}=options;
- if(typeof channel!=='function'||typeof current!=='function'||!(signal instanceof AbortSignal))
+ const {channel,execute,launch,assets,current,signal,extensions={}}=options;
+ const managed=channel===undefined;
+ if(managed?typeof execute!=='function'||typeof launch!=='function':
+    typeof channel!=='function'||execute!==undefined||launch!==undefined)
+  throw Error('invalid_connection');
+ if(typeof current!=='function'||!(signal instanceof AbortSignal))
   throw Error('invalid_connection');
  const sessions=new Set();
  let stopped=false;
@@ -22,13 +27,21 @@ export function createComputerUse(options){
   const context=Object.freeze({scope,task,generation,mode,target:Object.freeze({domain:purpose,revision:target.revision})});
   const grant={mode,current:()=>true};
   const work={record:async()=>{}};
-  const connect=async({valid,authorized,signal})=>{
+  const preflight=managed?({valid,signal})=>prepareWindows({assets,signal,
+   async execute(command,input){
+    if(!await valid())throw Error('binding_changed');
+    const result=await execute(command,input,{context,signal});
+    if(!await valid())throw Error('binding_changed');
+    return result;
+   }
+  }):undefined;
+  const connect=async({valid,authorized,signal,prepared})=>{
    if(!await valid())throw Error('binding_changed');
-   const child=await channel({context,signal});
+   const child=managed?await launch(prepared.command,{context,signal}):await channel({context,signal});
    if(signal.aborted||!await valid()){child.stdin.destroy();child.kill?.();throw Error('binding_changed')}
    return createChannel(child,{valid,authorized,signal});
   };
-  const session=await openWindows({binding,grant,work,connect,options:{root:options.root},onClose:s=>sessions.delete(s)});
+  const session=await openWindows({binding,grant,work,preflight,connect,options:{root:options.root},onClose:s=>sessions.delete(s)});
   sessions.add(session);
   const invoke=(name,args={},operationId)=>session.invoke({name:'desktop.'+name,arguments:args,operationId});
   return Object.freeze({

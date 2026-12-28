@@ -1,6 +1,6 @@
-import {createInterface} from "node:readline";
+import {readFrames} from '../windows/framing.mjs';
 export function createChannel(child,{valid,signal,authorized=valid}){
- let returning=false,sequence=0,dead=false,pinging=false;
+ let returning=false,sequence=0,dead=false,pinging=false,stopReading;
  const waiters=new Map();
  const ping=setInterval(async()=>{
   if(pinging)return;
@@ -14,6 +14,7 @@ export function createChannel(child,{valid,signal,authorized=valid}){
  function destroy(){
   if(dead)return;
   dead=true;
+  stopReading?.();
   clearInterval(ping);
   signal?.removeEventListener('abort',destroy);
   child.stdin.destroy();
@@ -30,20 +31,19 @@ export function createChannel(child,{valid,signal,authorized=valid}){
  child.stdout.on('error',destroy);
  child.stdout.once('end',destroy);
  signal?.addEventListener('abort',destroy,{once:true});
- const reader=createInterface({input:child.stdout});
- reader.on('line',line=>{
-  if(line.length>48*1024*1024)return destroy();
+ stopReading=readFrames(child.stdout,48*1024*1024,line=>{
   let reply;
   try{reply=JSON.parse(line)}catch{return destroy()}
   const waiting=waiters.get(reply?.id);
   if(!waiting||typeof reply!=="object"||Object.hasOwn(reply,"error")===Object.hasOwn(reply,"result"))return destroy();
   if(Object.hasOwn(reply,'error'))waiting.reject(Error(/^[a-z][a-z0-9_]{0,63}$/.test(reply.error)?reply.error:'device_error'));
   else waiting.resolve(reply.result);
- });
+ },destroy);
  async function request(name,args={},abort){
   if(dead||signal?.aborted||abort?.aborted)throw Error('transport_closed');
   if(name==='close'){returning=true;clearInterval(ping)}
-  else if(returning||!await (name==='resources'?authorized:valid)()||abort?.aborted||dead)throw Error('binding_changed');
+  else if(returning||!await (name==='resources'?authorized:valid)()||
+          returning||signal?.aborted||abort?.aborted||dead)throw Error('binding_changed');
   const id=++sequence;
   const line=JSON.stringify({id,name,args});
   if(Buffer.byteLength(line)>2*1024*1024)throw Error('request_too_large');

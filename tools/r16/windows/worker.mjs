@@ -4,7 +4,7 @@ import profile from './profile.mjs';
 // actions. The Host, never the model, supplies document policy and identity.
 import {createConnection} from 'node:net';
 import {writerLease,writerName} from './writer.mjs';
-import {createInterface} from 'node:readline';
+import {readFrames} from './framing.mjs';
 
 import {createHash,randomUUID} from 'node:crypto';
 import {readFile,writeFile} from 'node:fs/promises';
@@ -137,12 +137,10 @@ async function handle(name,args){
 
 socket.on('error',()=>stop());
 socket.on('close',()=>stop());
-const lines=createInterface({input:socket});
-lines.on('close',()=>stop());
+socket.on('end',()=>stop());
 heartbeat();
-lines.on('line',line=>{
+readFrames(socket,2*1024*1024,line=>{
  if(closed)return;
- if(line.length>2*1024*1024)return void stop();
  let msg;
  try{msg=JSON.parse(line)}catch{return void stop()}
  if(!msg||typeof msg!=='object')return void stop();
@@ -153,4 +151,4 @@ lines.on('line',line=>{
  if(name==='close')return void stop(id);
  if(busy)return respond({id,error:'desktop_busy'});
  busy=handle(name,args).then(result=>respond({id,result}),e=>respond({id,error:safe(e)})).finally(()=>{busy=undefined});
-});
+},()=>stop());

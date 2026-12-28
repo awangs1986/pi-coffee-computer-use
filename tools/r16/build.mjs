@@ -118,10 +118,11 @@ add(device,'LICENSE.scheduler.txt',source('rust/THIRD_PARTY_NOTICES.txt'));
 add(device,'Cargo.lock',source('rust/Cargo.lock'));
 collect(device,'windows','',/^[-\w]+\.(mjs|ps1|cs)$/);
 for(const name of ['guard.ps1','guard.mjs','worker.mjs','desktop.mjs','work.mjs','launcher.mjs','launcher.ps1',
- 'processes.mjs','executor.mjs','scheduler.mjs','driver.mjs','writer.mjs','session.ps1','relay.ps1','ssh-pipe.cs','png.mjs'])
+ 'processes.mjs','executor.mjs','scheduler.mjs','driver.mjs','writer.mjs','session.ps1','relay.ps1','ssh-pipe.cs','png.mjs','framing.mjs'])
  assert(device.has(name),'missing '+name);
 
 add(provider,'package.json',source('package.json'));
+add(provider,'windows/framing.mjs',device.get('framing.mjs'));
 const meta=JSON.parse(provider.get('package.json'));
 assert.equal(meta.name,'@computer-use/provider');
 assert.equal(meta.version,version);

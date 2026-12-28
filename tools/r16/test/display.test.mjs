@@ -9,7 +9,7 @@ async function start(state,policy={}){
   probe:async()=>({...state}),
   async start({client}){
    log.push('rdp');
-   Object.assign(state,{state:'active',client});
+   Object.assign(state,{state:'active',client,locked:false});
    return {active:()=>true,close:async()=>{
     log.push('close');
     Object.assign(state,{state:'disconnected',locked:true,client:undefined});

@@ -7,10 +7,31 @@ export interface Connection {
  stdin:Writable; stdout:Readable; on(event:string,handler:()=>void):unknown;
  once(event:string,handler:()=>void):unknown; kill?():unknown;
 }
-export interface Options {
- current:(binding:Binding)=>boolean|Promise<boolean>; signal:AbortSignal; root?:string;
- channel:(request:{context:Binding;signal:AbortSignal})=>Promise<Connection>;
+export interface ChannelRequest {context:Binding;signal:AbortSignal}
+export interface SaveTarget {path:string;sha256?:string;expectedText?:string}
+export interface Extensions {
+ /** Explicit opt-in. Effective for a control grant only. */
+ allowLaunch?:boolean;
+ /** Trusted local Windows application for document handoff. */
+ documentExecutable?:string;
+ /** An observation may request the current trusted document without an operation ID. */
+ saveTarget?:(context:Binding,id?:string)=>SaveTarget|undefined|Promise<SaveTarget|undefined>;
 }
+export interface ProviderOptions {
+ extensions?:Extensions;
+ current:(binding:Binding)=>boolean|Promise<boolean>; signal:AbortSignal; root?:string;
+}
+/** Use a prepared stream, or let the Provider verify and stage the companion ZIP. */
+export type Options=ProviderOptions & ({
+ channel:(request:ChannelRequest)=>Promise<Connection>;
+ execute?:never;launch?:never;assets?:never;
+}|{
+ channel?:never;
+ /** Absolute directory holding the ZIP named by the packaged release pins. */
+ assets?:string;
+ execute:(command:string,input:Uint8Array|undefined,request:ChannelRequest)=>Promise<{code:number;stdout:string}>;
+ launch:(command:string,request:ChannelRequest)=>Promise<Connection>;
+});
 export interface Reply {
  status:'ok'|'refused'|'error'|'stopped'|'needs_decision'|'effect_unknown';
  phase?:string; reason?:string; result:Record<string,unknown>;
@@ -23,6 +44,7 @@ export interface Session {
  status():Promise<Reply>; inspect(args:Observation):Promise<Reply>;
  run(args:{base:string;steps:Record<string,unknown>[]},operationId:string):Promise<Reply>;
  close():Promise<Release>; receipt(id:string):Promise<Reply>;
+ reopen(id:string):Promise<Reply>;
  reconcile(id:string):Promise<unknown>; resumeReceipt(id:string):Promise<unknown>;
 }
 export const release:Readonly<{protocol:number;assistant:string;driver:string}>;

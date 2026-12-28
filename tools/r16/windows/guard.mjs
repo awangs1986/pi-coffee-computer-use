@@ -1,5 +1,4 @@
 import {spawn} from 'node:child_process';
-import {join} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {setTimeout as sleep} from 'node:timers/promises';
 
@@ -8,7 +7,8 @@ import {setTimeout as sleep} from 'node:timers/promises';
 export async function openGuard({signal}={}){
   signal?.throwIfAborted();
   if(process.platform!=='win32')throw Error('platform_mismatch');
-  const exe=join(process.env.SystemRoot,'System32','WindowsPowerShell','v1.0','powershell.exe');
+  const exe=process.env.CU_WINDOWS_SHELL;
+  if(!exe)throw Error('powershell_unavailable');
   const file=fileURLToPath(new URL('./guard.ps1',import.meta.url));
   const child=spawn(exe,['-NoProfile','-NonInteractive','-ExecutionPolicy','RemoteSigned','-File',file],
     {stdio:['pipe','pipe','ignore'],windowsHide:true});

@@ -274,6 +274,9 @@ export function createDesktop(options){
       next.screenshot_width!==a.width||next.screenshot_height!==a.height||next.screenshot_scale!==a.scale||
       (await crop(next.image,a.region)).data!==a.picture)return refuse('frame_changed');
   }
+  // Rust consumes the operation and selects the concrete Cua method. Recheck
+  // the window and foreground *after* IPC so stale views never gain authority.
+  if(options.schedule)command.name=await options.schedule(step,command);
   const p=await check(w);
   if(p.layout!==a.p.layout)return refuse('window_changed');
   if(args.delivery_mode==='foreground'&&(!p.focused||!a.p.focused))return refuse('focus_required');

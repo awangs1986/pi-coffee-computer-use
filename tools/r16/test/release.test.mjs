@@ -98,8 +98,9 @@ test('the full release must match both external pins and its declared source bef
  execFileSync(process.execPath,[build,resolve(base),resolve(scheduler),out,'full'],
   {env:{...process.env,R16_SOURCE_BRANCH:'example',R16_SOURCE_COMMIT:commit}});
  const pair=JSON.parse(readFileSync(join(out,'release.json')));
- const pins={device:pair.hash,provider:pair.provider.hash,commit,profile:'full'};
+ const pins={metadata:sha(join(out,'release.json')),device:pair.hash,provider:pair.provider.hash,commit,profile:'full'};
  assert.equal(checkPair(out,pins).buildId,pair.buildId);
+ assert.throws(()=>checkPair(out,{...pins,metadata:'0'.repeat(64)}),/metadata/);
  assert.throws(()=>checkPair(out,{...pins,profile:'read'}),/profile/);
  assert.throws(()=>checkPair(out,{...pins,commit:'d'.repeat(40)}),/source/);
  assert.throws(()=>checkPair(out,{...pins,provider:'0'.repeat(64)}),/provider/);

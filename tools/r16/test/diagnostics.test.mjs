@@ -38,3 +38,18 @@ test('REPORT persists a redacted failure and appends notes without another devic
  }
  assert.equal(sent.length,0);
 });
+
+test('business failure for an observed window leaves the original successful observation unchanged',async t=>{
+ const {session,sent}=await consumer(t);
+ const view=await session.inspect({window:'Doc'});
+ const before=structuredClone(view);
+ const filter={eventId:view.result.eventId};
+ assert.ok(filter.eventId);
+ assert.deepEqual(await session.events(),[]);
+ await session.report({...filter,expected:'text visible',actual:'no controls'});
+ const [event]=await session.events(filter);
+ assert.equal(event.kind,'business');
+ assert.equal(event.system.status,'ok');
+ assert.deepEqual(view,before);
+ assert.deepEqual(sent.map(m=>m.name),['open','inspect']);
+});

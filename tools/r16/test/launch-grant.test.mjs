@@ -33,11 +33,15 @@ test('document handoff uses the trusted policy, never a tool-supplied path or la
  assert.doesNotMatch(JSON.stringify(found),/Work|Apps/);
  const forged={base:'v1',steps:[{op:'launch',ref:'ticket',args:['ignored']}]};
  assert.equal((await s.run(forged,'fake')).status,'refused');
- assert.deepEqual(f.sent.map(m=>m.name),['open','inspect']);
+ // A launch-enabled session can also sample trusted process state. Every
+ // other message, including an accidental forwarded launch, must match.
+ const commands=()=>f.sent.filter(m=>m.name!=='resources');
+ assert.deepEqual(commands().map(m=>m.name),['open','inspect']);
  await s.close();
  const view=await provider.open(binding('view'));
  await view.inspect({window:'Viewer'});
- const [open,read]=f.sent.slice(-2);
+ const [open,read]=commands().slice(-2);
+ assert.deepEqual([open.name,read.name],['open','inspect']);
  assert.equal(open.args.documentExecutable,undefined);
  assert.notEqual(open.args.allowLaunch,true);
  assert.equal(read.args.spec,undefined);

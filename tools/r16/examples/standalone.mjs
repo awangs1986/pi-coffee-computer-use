@@ -1,5 +1,8 @@
 // A byte-stream fixture for an independent consumer, never a live device.
 import {EventEmitter} from 'node:events';
+import {mkdtempSync,rmSync} from 'node:fs';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
 import {PassThrough} from 'node:stream';
 import {createInterface} from 'node:readline';
 import {pathToFileURL} from 'node:url';
@@ -8,9 +11,20 @@ export const binding=(mode='view')=>({scope:'demo',task:'one',generation:1,targe
 export const hello={platform:'windows',assistantVersion:release.assistant,driverVersion:release.driver,
  profile:release.profile,buildId:release.buildId,scheduler:{engine:'rust',version:release.assistant,protocol:release.protocol},
  executor:'cua',instance:'test-login',workerId:'test-worker',capabilities:{windows:true}};
+// Fake endpoints must never read or update a real consumer's receipts.
+// Allocate a private root per fixture, with one exit hook per module.
+let scratch,serial=0;
+function fixtureRoot(){
+ if(!scratch){
+  const dir=mkdtempSync(join(tmpdir(),'cu-fixture-'));
+  process.once('exit',()=>rmSync(dir,{recursive:true,force:true,maxRetries:3}));
+  scratch=dir;
+ }
+ return join(scratch,String(++serial));
+}
 export function fixture(respond){
  const sent=[],control=new AbortController();
- const options={signal:control.signal,current:async()=>true,async channel(){
+ const options={root:fixtureRoot(),signal:control.signal,current:async()=>true,async channel(){
   const child=Object.assign(new EventEmitter(),{stdin:new PassThrough(),stdout:new PassThrough()});
   const reader=createInterface({input:child.stdin});
   reader.on('line',async line=>{

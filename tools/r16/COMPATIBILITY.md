@@ -15,3 +15,9 @@ A missing app may offer a temporary windowId. Inspect that ID with requestContro
 ## Optional managed display
 
 Pass extensions.display only for a trusted grant. The probe supplies the verified interactive login and shell digest (the same instance as open), active client identity including the local console, lock state, and an explicit vacant or taken-over state. In the legacy WTS adapter instance is SHA-256 of Login + "/" + Instance, UTF-8 lower hex. Return active only for a usable, unlocked display. The authenticated start callback returns an owned handle and uses the generated client name. Its signal bounds acquisition only. Client teardown must not end the login. Keep a read-only return probe available after revocation. An unconfirmed return must be investigated before issuing a replacement grant. Without this extension a normal active session still works. Never inject dedicated recovery callbacks for personal assistance.
+
+## Image delivery
+
+Set `extensions.images` to `false` for text-only consumers, including adapters that cannot deliver images on a given turn. This removes image fields from discovery, suppresses capture requests and rejects pixel actions. The default is enabled. A host must display the returned image with its observation and must withhold the frame if its own downstream delivery fails.
+
+To click, inspect the selected window ID with `requestControl: true` and `region: {x,y,width,height}` in physical window pixels. Use only an actual returned picture with `result.visual.clickable` and its matching `result.frame`. The request uses `{base: result.view, steps: [{op:'click', frame: result.frame, x, y}, {op:'waitChange'}]}`, with x and y relative to the crop. The caller supplies the operation ID separately. Inspect again after a view, focus, display or source change. A changed region alone cannot verify an application's business result. Resolve an unknown dispatch by its original receipt without repeating the click.

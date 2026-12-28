@@ -92,6 +92,9 @@ export async function prepareWindows({execute,assets,signal}){
  catch{signal?.throwIfAborted();throw Error('invalid_release')}
  if(!sha(pins?.hash)||!sha(pins.manifest)||pins.file!==file||pins.version!==version)
   throw Error('invalid_release');
+ if(release.profile!=='development'&&(pins.profile!==release.profile||pins.buildId!==release.buildId||
+    pins.driverVersion!==release.driver||pins.protocol!==release.protocol))
+  throw Error('invalid_release');
  async function run(command,input){
   signal?.throwIfAborted();
   const result=await execute(command,input);

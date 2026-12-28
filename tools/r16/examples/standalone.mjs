@@ -6,6 +6,7 @@ import {pathToFileURL} from 'node:url';
 import {createComputerUse,release} from '@computer-use/provider';
 export const binding=(mode='view')=>({scope:'demo',task:'one',generation:1,target:{revision:'local-v1'},mode});
 export const hello={platform:'windows',assistantVersion:release.assistant,driverVersion:release.driver,
+ profile:release.profile,buildId:release.buildId,scheduler:{engine:'rust',version:release.assistant,protocol:release.protocol},
  executor:'cua',instance:'test-login',workerId:'test-worker',capabilities:{windows:true}};
 export function fixture(respond){
  const sent=[],control=new AbortController();

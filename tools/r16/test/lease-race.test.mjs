@@ -31,3 +31,33 @@ test('losing the borrowed display during document lookup refuses input before di
  assert.equal(sent.some(m=>m.name==='run'),false);
  assert.equal((await s.inspect({window:'w1',requestControl:true})).status,'refused');
 });
+
+test('a callback that closes the session cannot later yield a control observation',async t=>{
+ const {s,hooks,sent}=await setup(t);
+ hooks.lookup=async()=>{await s.close()};
+ const answer=await s.inspect({window:'w1',requestControl:true});
+ assert.equal(answer.status,'refused');
+ assert.equal(answer.result.view,undefined);
+ assert.equal(sent.filter(m=>m.name==='inspect').length,2);
+ assert.equal(sent.filter(m=>m.name==='close').length,1);
+});
+
+test('closing during the post-observation resource callback suppresses the now stale view',async t=>{
+ const root=await mkdtemp(join(tmpdir(),'cu-resource-race-'));
+ const row={pid:33,sessionId:2,createdAt:'638900000000000007'};
+ const f=fixture(({name,args})=>name==='resources'?{
+  complete:true,queried:args.pids,observedAt:1798000000000,
+  availableMB:100,totalMB:8000,processes:[{...row,workingSetMB:125}]
+ }:undefined);
+ let s;
+ const p=createComputerUse({...f.options,root,extensions:{
+  allowProcesses:true,onReminder:async()=>{await s.close()}
+ }});
+ t.after(async()=>{await p.shutdown();await rm(root,{recursive:true,force:true})});
+ s=await p.open(binding('control'));
+ await s.registerProcess({...row,source:'runner',launchId:'cli'});
+ const answer=await s.inspect({window:'Doc'});
+ assert.equal(answer.status,'refused');
+ assert.equal(answer.result.view,undefined);
+ assert.equal(f.sent.filter(m=>m.name==='close').length,1);
+});

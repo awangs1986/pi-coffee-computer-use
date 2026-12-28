@@ -13,9 +13,17 @@ export function stripVisual(reply,reason){
  if(r.capabilities)r.capabilities={...r.capabilities,image:false};
  removeFrame(r);
 }
+// Match the Windows PNG cropper's transport limits before any deployment.
+// The device also checks the actual window's dimensions when pixels arrive.
+const coordinates=['x','y','width','height'];
+export function validRegion(region){
+ if(!region||typeof region!=='object'||Array.isArray(region)||Object.keys(region).length!==4||
+    !coordinates.every(k=>Number.isSafeInteger(region[k])))return false;
+ const {x,y,width,height}=region;
+ return x>=0&&y>=0&&width>0&&height>0&&x+width<=32768&&y+height<=32768&&width*height<=320000;
+}
 function sameRegion(expected,actual){
- return ['x','y','width','height'].every(k=>Number.isSafeInteger(expected?.[k])&&
-  expected[k]>=(k==='x'||k==='y'?0:1)&&expected[k]===actual?.[k]);
+ return validRegion(expected)&&coordinates.every(k=>expected[k]===actual?.[k]);
 }
 // The Windows cropper always emits a PNG whose dimensions are the requested
 // physical pixels. A larger, uncropped fallback must not leave the adapter.

@@ -5,7 +5,7 @@ import {release} from "./contract.mjs";
 // dispatch fence and the file witness. Trusted operations are never MCP tools.
 import {hostHistory} from './history.mjs';
 import {resourceBridge} from './resources.mjs';
-import {deliveredFrame,pixel,stripVisual} from './visual.mjs';
+import {deliveredFrame,pixel,stripVisual,validRegion} from './visual.mjs';
 const refused=reason=>({status:'refused',reason,result:{status:'refused',reason,dispatch:'not_sent',canReplay:false}});
 const unknown=()=>({status:'effect_unknown',reason:'receipt_unavailable',
  result:{status:'effect_unknown',dispatch:'unknown',canReplay:false}});
@@ -73,8 +73,16 @@ export async function openWindows({binding,grant,options={},work,onClose,preflig
  // check alone, never the check that probes the seat itself.
  const valid=async()=>!closing&&await authorized()&&!closing;
  async function displayValid(){
-  try{return (!seat?.current||await seat.current()===true)&&await valid()}
+  try{return !closing&&!signal.aborted&&(!seat?.current||await seat.current()===true)&&await valid()}
   catch{return false}
+ }
+ // A save policy, reconciliation or ledger flush can outlive the seat that
+ // supplied the view. A stale seat cannot authorize the next request.
+ async function readyToSend(){
+  if(await displayValid()&&!closing&&!signal.aborted)return true;
+  frame=undefined;
+  interrupted='desktop_session_changed';
+  return false;
  }
  let startPhase;
  async function start(){
@@ -168,8 +176,14 @@ export async function openWindows({binding,grant,options={},work,onClose,preflig
     ...status,access:mode,lastOperation:last,...(fatal||interrupted?{state:'interrupted',reason:fatal??interrupted}:{})}};
   if(fatal)return refused(fatal);
   const write=name==='desktop.run';
-  if(!write&&(typeof a.window!=='string'||!a.window.trim()))return refused('window_required');
-  if(a.requestControl!==undefined&&typeof a.requestControl!=='boolean')return refused('invalid_arguments');
+  if(!write){
+   if(typeof a.window!=='string'||!a.window.normalize('NFKC').trim()||a.window.length>512)return refused('window_required');
+   if(a.requestControl!==undefined&&typeof a.requestControl!=='boolean'||
+      a.image!==undefined&&typeof a.image!=='boolean'||
+      a.query!==undefined&&typeof a.query!=='string'||
+      a.offset!==undefined&&(!Number.isSafeInteger(a.offset)||a.offset<0))return refused('invalid_arguments');
+   if(a.region!==undefined&&!validRegion(a.region))return refused('invalid_region');
+  }
   if(mode==='view'&&(write||a.requestControl))return refused('view_only');
   if(!status&&(write||a.requestControl))return refused('inspect_first');
   if(write&&last?.status==='effect_unknown')return refused('pending_receipt');
@@ -219,7 +233,7 @@ export async function openWindows({binding,grant,options={},work,onClose,preflig
   if(a.requestControl&&last?.status==='effect_unknown')return refused('pending_receipt');
   if(!await live())return refused('binding_changed');
   const send=async()=>{
-   if(!await live())return refused('binding_changed');
+   if(!await readyToSend()||requestSignal?.aborted)return refused('binding_changed');
    try{
     let raw;
     try{
@@ -231,7 +245,7 @@ export async function openWindows({binding,grant,options={},work,onClose,preflig
      interrupted=e.message;
      if(write||a.requestControl||restarted)throw e;
      try{await restart();restarted=true}catch(error){fatal=code(error);throw error}
-     if(!await live())return refused('binding_changed');
+     if(!await readyToSend()||requestSignal?.aborted)return refused('binding_changed');
      raw=await client.request('inspect',a,requestSignal);
     }
     await collect(raw);
@@ -292,7 +306,7 @@ export async function openWindows({binding,grant,options={},work,onClose,preflig
     }
    }
    if(name==='reopen'&&history)return await history.write(id,args,async()=>{
-    if(!await valid())return refused('binding_changed');
+    if(!await readyToSend())return refused('binding_changed');
     const raw=await collect(await client.request(name,args));
     return await valid()?envelope(raw):unknown();
    },'reopen');
@@ -371,6 +385,8 @@ export async function openWindows({binding,grant,options={},work,onClose,preflig
      const logged=await work.record({name:req.name,operationId:req.operationId},reply);
      if(logged)reply.result.eventId=logged.eventId;
     }catch{reply.result.reportUnavailable=true}
+    if(req.name==='desktop.inspect'&&reply.status==='ok'&&
+      (!await readyToSend()||req.signal?.aborted))return refused('binding_changed');
     return reply;
    }finally{busy=false}
   },

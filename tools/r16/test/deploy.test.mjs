@@ -16,6 +16,7 @@ async function packaged(t){
  const assets=await mkdtemp(join(tmpdir(),'computer-use-deployment-'));
  t.after(()=>rm(assets,{recursive:true,force:true}));
  await cp(new URL('../provider',import.meta.url),join(assets,'provider'),{recursive:true});
+ await cp(new URL('../windows/framing.mjs',import.meta.url),join(assets,'windows','framing.mjs'));
  await cp(new URL('../package.json',import.meta.url),join(assets,'package.json'));
  const archive=Buffer.from([80,75,0,13,10,255,26]);
  const pins={version:release.assistant,file:'computer-use-'+release.assistant+'.zip',
@@ -47,7 +48,7 @@ test('C1: only pwsh, lazy first installation followed by reuse on a fresh connec
   assert.match(command,/^pwsh\.exe /);
   return options.channel(request);
  };
- const p=createComputerUse({execute,launch,assets,current:options.current,signal:options.signal});
+ const p=createComputerUse({execute,launch,assets,root:options.root,current:options.current,signal:options.signal});
  t.after(()=>p.shutdown());
  const s=await p.open(binding());
  assert.equal((await s.status()).result.state,'unverified');
@@ -74,7 +75,7 @@ test('C1: absent pins, corrupt archive, lost SSH and stale runtime fail in their
  let fault='damaged';
  const activity=[];
  const provider=createComputerUse({
-  assets,signal:options.signal,current:options.current,
+  assets,root:options.root,signal:options.signal,current:options.current,
   async execute(command,input){
    activity.push(command);
    if(fault==='ssh')throw Error('disconnect');

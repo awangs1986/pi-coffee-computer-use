@@ -12,6 +12,18 @@ export interface Connection {
  once(event:string,handler:()=>void):unknown; kill?():unknown;
 }
 export interface ChannelRequest {context:Binding;signal:AbortSignal}
+export interface TransferRequest extends ChannelRequest {
+ source:string;destination:string;size:number;sha256:string;
+}
+export type Upload=(request:TransferRequest)=>Promise<void>;
+export function openSshScp(binding:{
+ host:string;username:string;knownHosts:string;port?:number;identityFile?:string;controlPath?:string
+}):Upload;
+export interface Transfer {
+ timeoutMs?:number;
+ localSend?:Upload; scp?:Upload;
+ onAttempt?:(event:{method:'localSend'|'scp'|'stream'|'chunks';state:'unavailable'|'failed'|'verified';size:number;sha256:string})=>void;
+}
 export interface SaveTarget {path:string;sha256?:string;expectedText?:string}
 export interface Extensions {
  /** Enable trusted command and verifier launch receipts, never model-supplied PIDs. */
@@ -40,8 +52,10 @@ export type Options=ProviderOptions & ({
  channel?:never;
  /** Absolute directory holding the ZIP named by the packaged release pins. */
  assets?:string;
+ transfer?:Transfer;
  execute:(command:string,input:Uint8Array|undefined,request:ChannelRequest)=>Promise<{code:number;stdout:string}>;
- launch:(command:string,request:ChannelRequest)=>Promise<Connection>;
+ /** Omit when only single SSH commands are available. */
+ launch?:(command:string,request:ChannelRequest)=>Promise<Connection>;
 });
 export interface Reply {
  status:'ok'|'refused'|'error'|'stopped'|'needs_decision'|'effect_unknown';
@@ -72,6 +86,11 @@ export function createComputerUse(options:Options):{
 };
 export interface DisplayPolicy {
  allowReconnect?:boolean; allowLogin?:boolean;
+ rdp?:{
+  probe(request:ChannelRequest):Promise<'disabled'|'enabled'|'unknown'>;
+  allowEnable?:boolean;
+  enable?(request:ChannelRequest):Promise<void>;
+ };
  probe(request:ChannelRequest):Promise<{
   state:'active'|'locked'|'disconnected'|'vacant'|'taken-over'|'unavailable';
   instance?:string; client?:string; locked?:boolean;

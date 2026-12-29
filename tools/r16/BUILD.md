@@ -19,7 +19,9 @@ node build.mjs "$CU_BASE_ZIP" "$CU_WINDOWS_SCHEDULER" ../out-read read
 
 ## 接入与最小取证
 
-在独立项目安装 computer-use-provider-0.16.0-rc.1.tgz。用 session.status() 查本地状态。要自动准备设备包，创建 Provider 时传入 assets 绝对目录、execute(command, input, request) 和 launch(command, request)。前者经已授权的 SSH 执行固定准备命令，原样发送可选的二进制 stdin，随后关闭输入并返回 {code, stdout}。后者经同一 SSH 绑定打开双向标准流。request 含 context 和 signal。也可以通过 channel(request) 连接已备好的同版助手。两种接入方式互斥。其他接口见 COMPATIBILITY.md。
+在独立项目安装 computer-use-provider-0.16.0-rc.1.tgz。用 session.status() 查本地状态。要自动准备设备包，创建 Provider 时传入 assets 绝对目录和 execute(command, input, request)，按[传包接口](TRANSFER.md)提供 transfer。execute 经已授权的 SSH 执行固定命令，原样发送可选的二进制 stdin，随后关闭输入并返回 {code, stdout}。request 含 context 和 signal，必须响应取消，保留同一目标的停止能力。默认通过 launch(command, request) 打开 SSH 双向标准流。也可以通过 channel(request) 连接已备好的同版助手，此时部署与流恢复由宿主负责。
+
+支持 [Agent 命令行入口](CLI.md)。设备只提供 SSH 单次命令时省略 launch。已有 launch 能明确确认尚未启动远端进程且无法建立双向流时，抛出 `Error('rpc_unavailable')` 即可切到设备端 CLI。首次握手丢失且无法证明未启动时停止，权限与业务错误不自动切换。运行中连接丢失后只读重观，核对原登录、前任写入者的停止证明和原操作号。连接后的 status 可查看 transport、deployment、displayStarted 和握手版本。
 
 在获准的隔离验收机执行 `node --test test/release.test.mjs`，需保留两个 CU 环境变量并提供 tar。它只确认包结构、两包绑定、只读限制和错版握手。examples/standalone.mjs 只产生合成回执。不能用这些结果替代以下现场证据。
 

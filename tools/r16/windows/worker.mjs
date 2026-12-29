@@ -5,6 +5,7 @@ import profile from './profile.mjs';
 import {createConnection} from 'node:net';
 import {writerLease,writerName} from './writer.mjs';
 import {readFrames} from './framing.mjs';
+import {serveCommands} from './once.mjs';
 
 import {createHash,randomUUID} from 'node:crypto';
 import {readFile,writeFile} from 'node:fs/promises';
@@ -21,7 +22,8 @@ const pipe=process.argv[2];
 if(process.platform!=='win32'||!/^\\\\\.\\pipe\\coffee-r14-[a-f0-9]{32}$/.test(pipe))throw Error('invalid_channel');
 const instance=process.argv[3],workerId=randomUUID();
 if(!/^[a-f0-9]{64}$/i.test(instance))throw Error('invalid_login');
-const socket=createConnection(pipe);
+const single=process.argv[4]==='--once';
+const socket=single?undefined:createConnection(pipe);
 const life=new AbortController(),signal=life.signal;
 const root=join(process.env.LOCALAPPDATA,'PI-Coffee','receipts');
 const writer=writerLease(writerName(process.env.LOCALAPPDATA));
@@ -36,7 +38,7 @@ function heartbeat(){
  clearTimeout(expiry);
  expiry=setTimeout(()=>stop(),30000);
 }
-function stop(id){
+function stop(id,reply=respond){
  return closed??=Promise.resolve().then(async()=>{
   clearTimeout(expiry);
   life.abort();
@@ -47,9 +49,10 @@ function stop(id){
    try{await writeFile(stopFile,workerId,{mode:0o600,flush:true})}catch{confirmed=false}
   }
   if(confirmed)try{await writer.release()}catch{confirmed=false}
-  if(id)respond({id,result:{confirmed}});
-  socket.end();
-  socket.unref();
+  if(id)reply({id,result:{confirmed}});
+  if(single)process.stdin.destroy();
+  socket?.end();
+  socket?.unref();
   if(writer)writer.unref();
  });
 }
@@ -135,27 +138,35 @@ async function handle(name,args){
  }finally{spec=operationId=scheduled=undefined}
 }
 
-socket.on('error',()=>stop());
-socket.on('close',()=>stop());
-socket.on('end',()=>stop());
-heartbeat();
-readFrames(socket,2*1024*1024,line=>{
+function dispatch(msg,reply){
  if(closed)return;
- let msg;
- try{msg=JSON.parse(line)}catch{return void stop()}
  if(!msg||typeof msg!=='object')return void stop();
  heartbeat();
- if(msg.name==='ping')return;
  const {id,name,args={}}=msg;
+ if(name==='ping')return single?reply({id,result:{}}):undefined;
  if(!Number.isSafeInteger(id)||id<1)return void stop();
- if(name==='close')return void stop(id);
- if(busy)return respond({id,error:'desktop_busy'});
+ if(name==='close')return void stop(id,reply);
+ if(busy)return reply({id,error:'desktop_busy'});
  busy=handle(name,args).then(result=>{
   if(['run','reopen','receipt'].includes(name)){
    const operationId=name==='run'?args.operationId:args.id;
    // Preserve any explicit mismatch so the receiving side cannot misattribute it.
    result={operationId,...result};
   }
-  respond({id,result});
- },e=>respond({id,error:safe(e)})).finally(()=>{busy=undefined});
-},()=>stop());
+  reply({id,result});
+ },e=>reply({id,error:safe(e)})).finally(()=>{busy=undefined});
+}
+
+heartbeat();
+if(single){
+ serveCommands({initial:pipe.slice(-32),notifications:process.stdin,onRequest:dispatch,onStop:()=>stop()});
+}else{
+ socket.on('error',()=>stop());
+ socket.on('close',()=>stop());
+ socket.on('end',()=>stop());
+ readFrames(socket,2*1024*1024,line=>{
+  let msg;
+  try{msg=JSON.parse(line)}catch{return void stop()}
+  dispatch(msg,respond);
+ },()=>stop());
+}

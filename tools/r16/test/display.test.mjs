@@ -43,3 +43,47 @@ test('reconnection cannot imply authority to establish a new login',async()=>{
  assert.equal((await inspect()).reason,'desktop_login_required');
  assert.deepEqual(log,[]);
 });
+
+test('C8: enable a disabled RDP endpoint only on an authorized recovery, and verify before connecting',async()=>{
+ const state={state:'locked',instance:'test-login',locked:true};
+ let enabled=false;
+ const checks=[];
+ const {s,inspect,log}=await start(state,{allowReconnect:true,rdp:{
+  allowEnable:true,
+  async probe({context}){
+   assert.equal(context.target.revision,'local-v1');
+   checks.push(enabled?'enabled':'disabled');
+   return checks.at(-1);
+  },
+  async enable(){checks.push('enable');enabled=true}
+ }});
+ try{
+  assert.equal((await inspect()).status,'ok');
+  assert.deepEqual(checks,['disabled','enable','enabled']);
+  assert.deepEqual(log,['rdp']);
+ }finally{await s.close()}
+});
+
+test('C8: disabled, unknown, refused or unverified RDP never launches a client or worker',async()=>{
+ for(const [state,allowEnable,outcome,reason] of [
+  ['disabled',false,'none','desktop_rdp_disabled'],
+  ['unknown',true,'none','desktop_rdp_unavailable'],
+  ['disabled',true,'denied','desktop_rdp_denied'],
+  ['disabled',true,'timeout','desktop_rdp_unconfirmed'],
+  ['disabled',true,'unchanged','desktop_rdp_unconfirmed']
+ ]){
+  let attempted=0;
+  const {inspect,sent,log}=await start({state:'locked',instance:'test-login',locked:true},{
+   allowReconnect:true,rdp:{allowEnable,probe:async()=>state,async enable(){
+    attempted++;
+    if(outcome==='denied')throw Error('desktop_rdp_denied');
+    if(outcome==='timeout')throw Error('private host error');
+   }}
+  });
+  const result=await inspect();
+  assert.equal(result.reason,reason);
+  assert.equal(result.phase,'display');
+  assert.equal(attempted,outcome==='none'?0:1);
+  assert.deepEqual([...log,...sent],[]);
+ }
+});

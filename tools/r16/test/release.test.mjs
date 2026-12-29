@@ -37,6 +37,7 @@ test('P0 tarball accepts its paired read-only worker and refuses control and oth
  execFileSync('tar',['-xzf',npm,'-C',dir]);
  const root=join(dir,'package');
  const pins=JSON.parse(readFileSync(join(root,'provider/pins.json')));
+ assert.match(readFileSync(join(root,'TRANSFER.md'),'utf8'),/openSshScp/);
  assert.equal(pins.hash,release.hash);
  assert.equal(pins.profile,'read');
  const {createComputerUse}=await import(pathToFileURL(join(root,'provider/index.mjs')).href);
@@ -78,6 +79,11 @@ test('offline installation of the business tarball runs public consumer scenario
  execFileSync(npm[0],[...npm.slice(1),'install','--offline','--ignore-scripts','--no-audit','--no-fund',
   '--no-package-lock','--cache',join(dir,'npm-cache'),tarball],{cwd:dir,env});
  const example=join(dir,'node_modules','@computer-use','provider','examples','business.mjs');
+ assert.match(readFileSync(resolve(example,'../../CLI.md'),'utf8'),/computer-use/);
+ const bin=join(dir,'node_modules','.bin',process.platform==='win32'?'computer-use.cmd':'computer-use');
+ assert.ok(readFileSync(bin).length);
+ const independent=JSON.parse(execFileSync(process.execPath,[resolve(example,'../cli.mjs')],{cwd:dir,env}));
+ assert.deepEqual(independent,{evidence:'synthetic',readback:'Reviewed ✓',receipt:'verified',confirmed:true});
  for(const [scenario,receipt,count] of [['success','verified',1],['loss','verified',1],['unknown','effect_unknown',1],['stop',undefined,0]]){
   const result=JSON.parse(execFileSync(process.execPath,[example,scenario],{cwd:dir,env}));
   assert.equal(result.evidence,'synthetic');

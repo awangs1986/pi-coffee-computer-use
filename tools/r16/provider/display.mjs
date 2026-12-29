@@ -10,7 +10,7 @@ const active=r=>validInstance(r)&&r.state==='active'&&r.locked!==true&&!!r.clien
 const taken=r=>r?.state==='taken-over';
 
 export function displayOperator(display,context){
- const {probe,start,allowReconnect,allowLogin}=display;
+ const {probe,start,allowReconnect,allowLogin,rdp}=display;
  if(typeof probe!=='function')throw Error('display_probe_required');
  let lost=false;
  return async function prepare(binding,signal,expected){
@@ -47,9 +47,28 @@ export function displayOperator(display,context){
     const allowed=newLogin?allowLogin===true&&!expected&&!first.instance:
      allowReconnect===true&&validInstance(first)&&['locked','disconnected'].includes(first.state);
     if(!allowed||typeof start!=='function')return denied(reason);
-    const check=await read(signal);
-    if(check.state!==first.state||check.instance!==first.instance||check.client!==first.client||
-       check.locked!==first.locked||!await live())return denied('desktop_session_changed');
+    const unchanged=async()=>{
+     if(!await live())return false;
+     const check=await read(signal);
+     return check.state===first.state&&check.instance===first.instance&&check.client===first.client&&
+      check.locked===first.locked&&await live();
+    };
+    if(!await unchanged())return denied('desktop_session_changed');
+    // Older brokers own the complete RDP policy inside start(). A split
+    // broker must demonstrate readiness before we ask it to connect.
+    if(rdp){
+     const request={context,signal};
+     const checkRdp=async()=>{try{return await rdp.probe(request)}catch{return 'unknown'}};
+     const state=await checkRdp();
+     if(state==='disabled'){
+      if(rdp.allowEnable!==true||typeof rdp.enable!=='function')return denied('desktop_rdp_disabled');
+      if(!await unchanged())return denied('desktop_session_changed');
+      try{await rdp.enable(request)}
+      catch(e){return denied(e?.message==='desktop_rdp_denied'?'desktop_rdp_denied':'desktop_rdp_unconfirmed')}
+      if(!await live()||await checkRdp()!=='enabled')return denied('desktop_rdp_unconfirmed');
+     }else if(state!=='enabled')return denied('desktop_rdp_unavailable');
+     if(!await unchanged())return denied('desktop_session_changed');
+    }
     const client='PC'+randomBytes(6).toString('hex');
     const deadline=AbortSignal.any([signal,AbortSignal.timeout(30000)]);
     started=true;

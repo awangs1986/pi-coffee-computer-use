@@ -14,6 +14,8 @@ A missing app may offer a temporary windowId. Inspect that ID with requestContro
 
 ## Optional managed display
 
+If the host manages RDP separately, pass `extensions.display.rdp` with `probe(request)` returning `enabled`, `disabled` or `unknown`. Only set `allowEnable: true` and supply `enable(request)` under a separate management grant. An explicit denial can throw `Error('desktop_rdp_denied')`. A disabled endpoint requires a successful enable and a new positive probe before the host starts FreeRDP. The original login and authorization must still match. Active displays skip RDP entirely. Existing hosts that omit this object continue to own the entire RDP preflight inside their start callback.
+
 Pass extensions.display only for a trusted grant. The probe supplies the verified interactive login and shell digest (the same instance as open), active client identity including the local console, lock state, and an explicit vacant or taken-over state. In the legacy WTS adapter instance is SHA-256 of Login + "/" + Instance, UTF-8 lower hex. Return active only for a usable, unlocked display. The authenticated start callback returns an owned handle and uses the generated client name. Its signal bounds acquisition only. Client teardown must not end the login. Keep a read-only return probe available after revocation. An unconfirmed return must be investigated before issuing a replacement grant. Without this extension a normal active session still works. Never inject dedicated recovery callbacks for personal assistance.
 
 ## Diagnostics and resource ownership
@@ -40,7 +42,7 @@ The V2 project owns these conversions. Other hosts can implement the public inte
 
 | Existing V2 boundary | R16 public entry | Behavior to preserve |
 |---|---|---|
-| Provider factory, runner selection, grant lifetime | createComputerUse({current, signal, root, execute, launch, assets, extensions}) | Keep credentials and SSH handles in V2. Bind current and the callbacks to the same resolved device revision. Abort on revocation. A prepared channel replaces both execute and launch. |
+| Provider factory, runner selection, grant lifetime | createComputerUse({current, signal, root, execute, launch, assets, transfer, extensions}) | Keep credentials and SSH handles in V2. Bind callbacks to the same device revision. See [package delivery](TRANSFER.md) and [CLI](CLI.md). A prepared channel replaces managed deployment and transport selection. |
 | open(binding) | provider.open({scope, task, generation, target:{domain, revision}, mode}) | Map the prior target purpose to domain, preserve operation ownership, cap access to view, background or control. Do not infer permission from the domain string. Keep a separate persistent private root for each trusted host boundary. |
 | Discovery, desktop.status | provider.describe(), session.status() | Local only. Codex and Pi keep their own discovery and approval entry points. No prompt injection or device selection in model arguments. |
 | desktop.inspect | session.inspect(args) | First observe a title, then the selected ID. Read before control. Deliver optional image with its view. If delivery is unsupported use extensions.images=false. |

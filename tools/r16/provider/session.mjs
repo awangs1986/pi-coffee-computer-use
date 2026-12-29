@@ -109,7 +109,8 @@ export async function openWindows({binding,grant,options={},work,onClose,preflig
   }
   if(!await displayValid())throw Error('desktop_session_changed');
   startPhase='ssh';
-  client=await connect({grant,signal:abort,valid,authorized,prepared,assets:options.assets});
+  client=await connect({grant,signal:abort,valid,authorized,prepared,assets:options.assets,
+   streamLost:interrupted==='transport_closed'});
   startPhase='handshake';
   if(!await valid())throw Error('binding_changed');
   if(originalInstance&&seat?.newLogin)throw Error('login_changed');
@@ -125,7 +126,8 @@ export async function openWindows({binding,grant,options={},work,onClose,preflig
      Array.isArray(hello.capabilities)||typeof hello.capabilities!=='object')throw Error('incompatible_handshake');
   if(!hello.instance||seat?.instance&&hello.instance!==seat.instance||originalInstance&&hello.instance!==originalInstance)throw Error('login_changed');
   originalInstance=hello.instance;workerId=hello.workerId;previousWorker=undefined;
-  status={platform:'windows',assistantVersion:hello.assistantVersion,driverVersion:hello.driverVersion,
+  status={platform:'windows',transport:client.transport??'rpc',assistantVersion:hello.assistantVersion,driverVersion:hello.driverVersion,
+   ...(prepared?.deployment?{deployment:prepared.deployment}:{}),
    displayStarted:seat?.started===true,newLogin:seat?.newLogin===true,
    executor:'cua',capabilities:hello.capabilities,profile:hello.profile,buildId:hello.buildId,
    scheduler:hello.scheduler?.engine==='rust'?{engine:'rust',version:hello.scheduler.version,protocol:hello.scheduler.protocol}:undefined};
@@ -168,7 +170,7 @@ export async function openWindows({binding,grant,options={},work,onClose,preflig
   const spec=await target(op.id);
   const ask=ack=>client.request('reconcile',{id:op.id,kind:op.kind,spec,ack});
   const evidence=await history.settle(op,ask,displayValid);
-  if(!evidence)return {blocked:true};
+  if(!evidence)return {blocked:true,id:op.id};
   last={id:op.id,status:evidence.status,progress:evidence.progress};
   return {...last,settled:true,dispatch:evidence.dispatch};
  }
@@ -192,7 +194,7 @@ export async function openWindows({binding,grant,options={},work,onClose,preflig
   const live=async()=>!requestSignal?.aborted&&await valid()&&!requestSignal?.aborted;
   if(!await live())return refused('binding_changed');
   if(name==='desktop.status')return {status:'ok',result:{status:'observed',state:status?'connected':'unverified',
-    ...status,access:mode,lastOperation:last,...(fatal||interrupted?{state:'interrupted',reason:fatal??interrupted}:{})}};
+    ...structuredClone(status),access:mode,lastOperation:structuredClone(last),...(fatal||interrupted?{state:'interrupted',reason:fatal??interrupted}:{})}};
   if(fatal)return refused(fatal);
   const write=name==='desktop.run';
   if(!write){
@@ -247,7 +249,10 @@ export async function openWindows({binding,grant,options={},work,onClose,preflig
     if(transient.has(e.message))interrupted=e.message;
     reconciliation={blocked:true};
    }
-   if(reconciliation?.blocked)last={status:'effect_unknown'};
+   if(reconciliation?.blocked){
+    const id=reconciliation.id??(last?.status==='effect_unknown'?last.id:undefined);
+    last={status:'effect_unknown',...(id?{id}:{})};
+   }
   }
   if(a.requestControl&&last?.status==='effect_unknown')return refused('pending_receipt');
   if(!await live())return refused('binding_changed');

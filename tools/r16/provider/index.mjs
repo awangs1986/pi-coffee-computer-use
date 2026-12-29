@@ -2,9 +2,11 @@ import {displayOperator} from './display.mjs';
 import {openWindows} from './session.mjs';
 import {bindDiagnostics} from './diagnostics.mjs';
 import {createChannel} from './channel.mjs';
+import {commandChannel} from './command.mjs';
 import {prepareWindows} from './deploy.mjs';
 import {describe,identifier,release} from './contract.mjs';
 export {release};
+export {openSshScp} from './transfer.mjs';
 
 // Callbacks belong to a single trusted consumer, never to the tool schema.
 export function createComputerUse(options){
@@ -13,7 +15,7 @@ export function createComputerUse(options){
  if(typeof images!=='boolean')throw Error('invalid_image_capability');
  if(options.root!==undefined&&(typeof options.root!=='string'||!options.root.trim()))throw Error('invalid_receipt_root');
  const managed=channel===undefined;
- if(managed?typeof execute!=='function'||typeof launch!=='function':
+ if(managed?typeof execute!=='function'||launch!==undefined&&typeof launch!=='function':
     typeof channel!=='function'||execute!==undefined||launch!==undefined)
   throw Error('invalid_connection');
  if(typeof current!=='function'||!(signal instanceof AbortSignal))
@@ -45,7 +47,7 @@ export function createComputerUse(options){
    saveTarget:mode!=='view'&&typeof saveTarget==='function'?(_,id)=>saveTarget(context,id):undefined,
    documentExecutable:allowLaunch?extensions.documentExecutable:undefined};
   const {work,api,resources,closeDiagnostics}=bindDiagnostics({root:options.root,binding,context,extensions});
-  const preflight=managed?({valid,signal})=>prepareWindows({assets,signal,
+  const preflight=managed?({valid,signal})=>prepareWindows({assets,signal,context,valid,transfer:options.transfer,
    execute:async(command,input)=>{
     if(!await valid())throw Error('binding_changed');
     let result;
@@ -59,9 +61,17 @@ export function createComputerUse(options){
     return result;
    }
   }):undefined;
-  const connect=async({valid,authorized,signal,prepared})=>{
+  const connect=async({valid,authorized,signal,prepared,streamLost})=>{
    if(!await valid())throw Error('binding_changed');
-   const child=managed?await launch(prepared.command,{context,signal}):await channel({context,signal});
+   const once=()=>commandChannel({execute,command:prepared.cliCommand,context,signal,valid,authorized});
+   if(managed&&(!launch||streamLost))return once();
+   let child;
+   try{child=managed?await launch(prepared.command,{context,signal}):await channel({context,signal})}
+   catch(e){
+    // Only the trusted launcher can attest the stream was unavailable before open.
+    if(!managed||e?.message!=='rpc_unavailable'||!await valid())throw e;
+    return once();
+   }
    if(signal.aborted||!await valid()){child.stdin.destroy();child.kill?.();throw Error('binding_changed')}
    return createChannel(child,{valid,authorized,signal});
   };

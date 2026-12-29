@@ -57,7 +57,8 @@ function tgz(files){
   assert(/^[\x20-\x7e]{1,100}$/.test(name),name);
   const h=Buffer.alloc(512);
   h.write(name);
-  h.write(oct(0o644,8)+oct(0,8)+oct(0,8)+oct(data.length,12)+oct(499162500,12)+'        0',100);
+  const mode=entry==='provider/cli.mjs'?0o755:0o644;
+  h.write(oct(mode,8)+oct(0,8)+oct(0,8)+oct(data.length,12)+oct(499162500,12)+'        0',100);
   h.write('ustar\0'+'00',257);
   h.write(oct(h.reduce((a,b)=>a+b,0),7)+' ',148);
   parts.push(h,data,Buffer.alloc((512-data.length%512)%512));
@@ -117,7 +118,7 @@ add(device,'cu-scheduler.exe',scheduler);
 add(device,'LICENSE.scheduler.txt',source('rust/THIRD_PARTY_NOTICES.txt'));
 add(device,'Cargo.lock',source('rust/Cargo.lock'));
 collect(device,'windows','',/^[-\w]+\.(mjs|ps1|cs)$/);
-for(const name of ['guard.ps1','guard.mjs','worker.mjs','desktop.mjs','work.mjs','launcher.mjs','launcher.ps1',
+for(const name of ['guard.ps1','guard.mjs','worker.mjs','once.mjs','desktop.mjs','work.mjs','launcher.mjs','launcher.ps1',
  'processes.mjs','executor.mjs','scheduler.mjs','driver.mjs','writer.mjs','session.ps1','relay.ps1','ssh-pipe.cs','png.mjs','framing.mjs'])
  assert(device.has(name),'missing '+name);
 
@@ -131,7 +132,10 @@ collect(provider,'examples','examples/',/^[-\w]+\.(mjs|mts|json)$/);
 add(provider,'COMPATIBILITY.md',source('COMPATIBILITY.md'));
 add(provider,'DELIVERY.md',source('DELIVERY.md'));
 add(provider,'README.md',source('BUILD.md'));
+add(provider,'CLI.md',source('CLI.md'));
+add(provider,'TRANSFER.md',source('TRANSFER.md'));
 for(const name of ['provider/index.mjs','provider/index.d.mts','provider/deploy.mjs','provider/session.mjs',
+ 'provider/transfer.mjs','provider/command.mjs','provider/cli.mjs','provider/cli-host.mjs','provider/cli-host.d.mts','examples/cli.mjs',
  'provider/contract.mjs','provider/channel.mjs','examples/standalone.mjs','examples/replies.json'])
  assert(provider.has(name),'missing '+name);
 
@@ -157,7 +161,7 @@ const commit=process.env.R16_SOURCE_COMMIT||git('rev-parse','HEAD');
 const branch=process.env.R16_SOURCE_BRANCH||git('branch','--show-current');
 assert(commit===null||/^[0-9a-f]{40}$/.test(commit),'invalid source commit');
 assert(branch===null||/^[a-zA-Z0-9_\/.+-]+$/.test(branch),'invalid source branch');
-const receipt={...pins,provider:{name:meta.name,version:meta.version,file:providerFile,hash:sha(tarball)},
+const receipt={...pins,deviceBytes:zipBytes.length,provider:{name:meta.name,version:meta.version,file:providerFile,hash:sha(tarball)},
  source:{commit,branch,lock:sha(device.get('Cargo.lock')),runtime:pinnedBase},
  platform:'windows-x64',deviceNode:'26.14.0',requires:meta.engines,readOnly:profile==='read'};
 const artifacts=new Map([[file,zipBytes],[providerFile,tarball],['pins.json',json(pins)],['release.json',json(receipt)],

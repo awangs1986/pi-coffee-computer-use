@@ -1,5 +1,9 @@
 # Desktop Runner 交接
 
+**R16 架构修订**　按 [Windows 接入架构](ARCHITECTURE.md)补齐安装包传输。PI Coffee 通用 LocalSend 的接口待提供。当前候选仅有第三级，票 03 与 C1 的[补充要求](tools/r16/TICKETS.md#transfer)尚未验收。
+
+**新增 P3**　[工单 20、21](tools/r16/TICKETS.md#cli)分别补 Host CLI 和设备端 CLI。前者让没有 MCP 的 Agent 直接使用 Computer Use，后者在双向 RPC 不可用时通过 SSH 单次命令调用同一助手。当前 `f440cbd` 未提供这两个入口，P3-1、P3-2 待验。
+
 **当前交接 · R16**　先读 [用户原话](goal.md)、[开发方案 r1](tools/r16/PLAN.md) 和 [执行记录](tools/r16/EXECUTION.md)。01–16 已集成。Computer Use 定义公共接口，PI Coffee V2 负责适配。[153 的自动化与安装](progress/153/r16/README.md)和[独立实机报告](progress/153/r16/field.md)分列。原 full 已验证真实握手、单窗、同名双窗、后台中文保存、局部点击及接回锁回。修复停止确认后，153 定向回归 6/6，另建 [f440cbd full](tools/r16/RELEASE.md)，同版本按 buildId 成对使用。接入方按 [PI Coffee V2 合并建议书](tools/r16/V2-MERGE.md)核对网页 Host 的接收版本、设备包和 SSH 传输，用一次记事本任务共验 C4/J1。17–19 待双方签收，无需重复旧测试。
 
 **历史基线**　[R14.1 P0–P6](tools/r14/PLAN-14.1.md) 已形成 [Windows 0.9.3 与 Provider 0.13.1](tools/r14/DEVELOPMENT-14.1.md) 候选，见 [151 验证](progress/151/r14.1/README.md)。151 是该轮指定目标，保留原 R6 和 [R14 未决关闭](progress/151/r14/README.md)两份独立记录，不重放。R16 的 Windows 实测按 [153 交接卡](TESTING-153.md)核实当次绑定。以下为旧版及其他平台交接。

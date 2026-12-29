@@ -15,3 +15,5 @@ V4,PI Coffee V2,故障隔离,未测,,,,,,,,,另候 PI Coffee 接入与共同验�
 V5,PI Coffee V2,撤销和回退,未测,,,,,,,,,另候 PI Coffee 接入与共同验收,票 07/15,,,,,
 J1,双方,Codex 专机与 C4 共用,未测,,,,,,,,,另候 PI Coffee 接入与共同验收,票 17,,,,,
 J2,双方,Pi 个人协助跨轮,未测,,,,,,,,,另候 PI Coffee 接入与共同验收,票 18,,,,,
+P3-1,Computer Use,无外部 MCP 时由 Agent 直接调用 Host CLI,未测,,,,,,,,,待实现 Host CLI 并验证选窗和受权操作,票 20,,,,,
+P3-2,Computer Use,无外部 MCP 和双向 RPC 时经 SSH 调用设备端 CLI,未测,,,,,,,,,待验证跨进程会话及丢回执后不重发,票 21,,,,,

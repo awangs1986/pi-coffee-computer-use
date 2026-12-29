@@ -2,6 +2,8 @@
 
 **产品验收目标以 [goal.md](goal.md) 收录的 Storytell 用户原话和后续澄清为准。** 接手项目、上下文压缩后恢复工作、制定版本计划和判断是否完成时，先重读原文。保留原文原貌和发言顺序，不把 Agent 的改写、举例或测试题当作用户要求。历史提问和指令仅供理解当时的讨论。日常工作流只在 [WORKFLOW.md](WORKFLOW.md) 维护。
 
+修改 Windows 接入、安装升级、传输、CLI 降级或桌面恢复，或评审版本迁移时，先读 [ARCHITECTURE.md](ARCHITECTURE.md)。分别核对安装包传输和运行时调用的真实入口与失败处理。
+
 涉及测试、设备选择或判断是否能继续时，先读 [153 测试交接卡](TESTING-153.md)。原本地 Codex 对照已取消。后续用户指定的 [Windows 执行器对照](progress/153/r14-preview/README.md)仅比较 Cua Driver 和桌面助手。153 本地 Codex 已卸载，不在该机安装、启动或登录 Codex。由 123 上的 Agent 经候选桌面助手操作 153，按真实任务结果验收。区分单项诊断、网页端到端和 17–19 场景。沿用已明确的 153 访问和 RDP 恢复授权。人工关窗取证仅用于相应验收。
 
 1. 先读 [HANDOFF.md](HANDOFF.md)、[WORKFLOW.md](WORKFLOW.md)、[STATUS.md](STATUS.md)。日常产品流程只在 WORKFLOW.md 维护，状态和证据分列。旧草案不自动替代当前流程。

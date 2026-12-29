@@ -2,9 +2,11 @@
 
 **修订 r1 · 2026-12-28 · Windows 首版 · 部分就绪**
 
+**2026-12-29 补充**　按 [Windows 架构](../../ARCHITECTURE.md)修订 P0 的安装包传输，新增 [P3 命令行入口](TICKETS.md#cli)。两项均待实现。现有候选及其验证范围见 [STATUS.md](../../STATUS.md)。
+
 **决定**　Computer Use 团队定义、版本化并发布公共接口。PI Coffee V2 是首个接入方，负责自己的适配。另一套 Agent 即使没有 PI Coffee 代码、账号体系、配置目录和服务，也要能用同一发行物完成观察和受权操作。
 
-**就绪范围**　R01–R17、R21 可以开发。R18 可准备各批候选，旧设备对照与回退结论待 O1，真实样本待 O2。R19 由 V2 负责，R20 的现场与签收待 O2、O3。计划有效至 R16 交付或新修订取代。本文是开发依据，产品原话保留在 [goal.md](../../goal.md)，日常流程只在 [WORKFLOW.md](../../WORKFLOW.md) 维护。
+**就绪范围**　R01–R17、R21–R22 可以开发。R18 可准备各批候选，旧设备对照与回退结论待 O1，真实样本待 O2。R19 由 V2 负责，R20 的现场与签收待 O2、O3。计划有效至 R16 交付或新修订取代。本文是开发依据，产品原话保留在 [goal.md](../../goal.md)，日常流程只在 [WORKFLOW.md](../../WORKFLOW.md) 维护。
 
 ## 1　依据与变更
 
@@ -13,11 +15,12 @@
 | U1 · 本轮用户决定 | “接口差异的问题 以你这边接口为准 我让它那边负责兼容你”。取代任务书 §3.2 里由本团队追随 V2 私有接口的要求。保留用户可见行为、权限隔离、可恢复性和联调义务。V2 自行映射旧包名、工厂、类型、工具和版本校验 |
 | U2 · 本轮用户决定 | “我们的computer use未来是可以用到别的agent项目的 不是完全针对pi coffee 所以要保持解耦的能力”。复用范围包括构建、接入、运行和结果解释。P0 即验证独立调用方 |
 | U3 · [Storytell 原话](../../goal.md) §02–07、10 与后续澄清 | 网页 Agent 给出与本地操作相当的结果，一次配置、后台优先、默认允许必要前台、不打扰时例外、局部图、获准的锁屏接续、版本自动更新、进程提醒和错误补报。游戏只需能看见和完成简单操作。应用名称是场景，不进入通用业务规则 |
+| U4 · 用户追加 P3 | “然后增加P3 除了MCP/RPC以外 允许降级使用cli 使用我们的computer use能力” |
 | B · [任务书 v1](http://gitea:3000/awangs/pi-coffee-computer-use/src/commit/0aa419923f3481d3da7e3e901bc0b45161719c5a/docs/development/rust-computer-use-task-v1.md)及[同提交验收表](http://gitea:3000/awangs/pi-coffee-computer-use/src/commit/0aa419923f3481d3da7e3e901bc0b45161719c5a/docs/development/rust-computer-use-task-v1.csv) | Windows、Rust 实际承接、现有 Cua、SSH 标准流、三批交付、C1–C9 / V1–V5 / J1–J2 和发布证据仍适用。该分支只在 R9 上增加了任务书和表，不能当实现基线 |
 | G · [接手规则](../../AGENTS.md)、[测试交接卡](../../TESTING-153.md)、工作流及用户要求避免过度测试 | 只补变化路径，保留未决证据，区分设备诊断、真实网页与 17–19 场景。个人协助状态不决定专机可用性。开发文档和已测记录分列 |
 | L · [上版架构决定](../r14/PLAN-14.1.md) | Cua 是默认通用执行器。Windows 原生补充按真实缺口启用。保留旧实现的源码、许可、测试与独立回退组合，不启用第二个完整写入引擎 |
 
-这次调整也取代上轮“先改 V2 Host/Web 补丁再交付”的路线。R14.1 及以前的票和实测留作基线，R16 的 P0/P1/P2 是批次，C/V/J 是验收编号，下面的 R 编号才是本版需求。既往通过的测试不自动变成本版通过。
+这次调整也取代上轮“先改 V2 Host/Web 补丁再交付”的路线。R14.1 及以前的票和实测留作基线。R16 的 P0–P3 是批次，C/V/J 沿用任务书验收编号，P3-1、P3-2 是补充验收编号，R 编号是本版需求。既往通过的测试不自动变成本版通过。
 
 ## 2　用户旅程与验收要求
 
@@ -48,18 +51,23 @@
 | R19 | B §3.1、§6.2，宿主侧行为 | V2 的 Codex/Pi 仍能自主发现 desktop.status、desktop.inspect、desktop.run，沿用各自入口。用户正文零追加、无 /desktop、无服务端误控、旧句柄不复用。有效关系跨轮不重复索权，个人授权失效只影响个人协助 |
 | R20 | B §6–7、G，联合验收和证据 | 每项有实际候选身份及结果，未测和阻塞不得填通过。两个 Agent 各一条联合任务，J1 与 C4 共用。实际写错、越权、重放、误报、拖垮 SSH 任一出现即停止替换 |
 | R21 | L、U3，保留通用操作能力 | 可发现已有应用启动或复用、文档转交、父子弹窗、另存为、标签保护和输入能力。没有窗口时仅可按既有启动许可打开应用，随后按 ID 重观并取权才能向窗口输入。没有软件专用预设。未迁移能力须提前声明，不能在替换时静默丢失 |
+| R22 | U4，[CLI 备用入口](../../ARCHITECTURE.md#cli) | 无外部 MCP 时，Agent 可通过 Host CLI 使用同一 Provider。无双向 RPC 时，可经已绑定的 SSH 单次调用设备端 CLI。在两者同时缺席时仍能观察、按权限操作、回读、查回执和停止。切换保留单一写入者和原操作号，未决不重发 |
 
 ## 3　技术设计及接口归属
 
 **建议实现，可在不改变上表承诺的前提下调整。** 一套公共契约，一套 Windows 设备包。调用方在外层把自身概念映射到 Computer Use，平台差异在设备端封装。接口样本含版本号与不支持能力的响应，新增字段先给样本及兼容说明。首版沿用现有工具和设备消息语义，减少联调成本。
 
 ```text
-PI Coffee V2 适配器（V2 团队）     独立 Agent 调用方（参考示例）
-                  ↘              ↙
-             Computer Use Provider（TypeScript）
-                受限连接回调 → SSH 标准流
-                  Windows Rust 助手
-               Cua Driver ／ 原生身份核对
+PI Coffee V2 或其他 Agent 宿主
+  ├─ 工具注册与调用（MCP 或宿主适配器）
+  └─ Host CLI（P3，独立入口）
+  ↓
+Computer Use Provider（TypeScript）
+  ├─ 准备 → 宿主传包能力 → 远端校验与安装
+  ├─ 显示 → 按需复用桌面或经 FreeRDP 接续
+  └─ 运行 → SSH 双向 RPC 或 SSH 单次命令调用设备端 CLI（P3）
+              ↓
+           同一 Windows 助手 → Rust 调度与 Cua 执行
 ```
 
 ### 3.1 给接入方的最小约定
@@ -67,7 +75,8 @@ PI Coffee V2 适配器（V2 团队）     独立 Agent 调用方（参考示例�
 | 边界 | 由谁提供 | 建议的数据和行为 |
 |---|---|---|
 | 会话 | 接入方 → Provider | 传不透明的隔离域、任务、代次、目标版本与有效性回调、取消信号和 view / background / control 上限。身份与授权只取可信宿主上下文。任务、代次与物理写入锁分开，不能按 Agent 品牌划锁 |
-| 通道 | 接入方 → Provider | 注入受限的准备命令、制品传输和打开双向字节流的能力。调用方保管 SSH、凭据、设备选择和连接引用。Provider 编排安装握手。默认使用已有 SSH，测试可注入内存通道 |
+| 通道 | 接入方 → Provider | 宿主保管 SSH、凭据和目标。Provider 按 [Windows 架构](../../ARCHITECTURE.md#transfer)编排传包、校验与安装。V2 对接通用 LocalSend 和原生 OpenSSH `scp`。运行时优先使用 SSH 双向流，P3 允许只提供 SSH 单次命令通道 |
+| CLI | Computer Use → 接入方 | Host CLI 直接使用 Provider。设备端 CLI 由 Provider 通过 SSH 启动，一次请求对应一次结构化响应。两端沿用现有状态、观察、操作、回执和停止语义，按 [P3 约定](../../ARCHITECTURE.md#cli)跨进程关联会话与操作号 |
 | 可选能力 | 接入方 → Provider | 按授权注入显示准备与归还、文档路径及核验、可信进程事件、提醒和错误投递。不传就不可调用。仅基本读窗不需要配置上述能力 |
 | 模型入口 | Provider → 接入方 | 本地描述 status、inspect、run，返回参数与可用动作。status 只读缓存。inspect 以 window 开始，按需 image、region、query、offset，编辑需选定 ID 和 requestControl。run 仅 base、steps。调用侧把 operationId 放在可信请求外层 |
 | 设备消息 | Provider ↔ Rust | 请求 {id,name,args}，结果 {id,result} 或 {id,error}。open 返回 platform、assistantVersion、driverVersion、executor、instance、workerId、capabilities。保留单向 ping、inspect、run、receipt、reconcile、resources、reopen、verifyReopenedText、close 的适用语义 |
@@ -118,13 +127,14 @@ try {
 | R10、R12、R21 | tools/r14/windows/work.mjs、launcher.mjs、provider/history.mjs 与 work、launcher、continuation 测试 | 迁移按文档、标签和进程归属核验，保留双端意图与回执、同窗重开和未知写入保护。用 C4、C6 与弹窗和其他标签回归 |
 | R13、R15–16 | tools/r12/provider/display.mjs、reports.mjs、tools/r14/provider/resources.mjs、windows/processes.mjs | 调用方提供允许的显示操作，助手复用会话核对和归还。复用资源及报告语义，不复制 Work 页面。核对 C8、C9、资源提醒和事件补报 |
 | R17–20 | tools/r14/fixture/release.mjs、tools/r14/provider/pins.json，任务书 §7 | 独立产物校验取代 V2 补丁生成。旧平台代码继续走原入口。V2 自行适配并核对版本组合，旧包不可直接改名。查验 C9、V1–V5 和两份联合记录 |
+| R22 | tools/r16/provider 的 index、session、channel 与 windows 的 relay、worker、writer | Host CLI 复用 Provider，设备端 CLI 复用交互助手。用 P3-1、P3-2 核对独立调用、会话延续、单次派发和停止 |
 
 ## 4　可调整的工程选择
 
 - [Cua Driver 0.84.1 发行记录](https://github.com/trycua/cua/releases/tag/cua-driver-rs-v0.84.1)、[MIT 清单](https://github.com/trycua/cua/blob/cua-driver-rs-v0.84.1/libs/cua-driver/rust/Cargo.toml)、[后台投递策略](https://github.com/trycua/cua/blob/cua-driver-rs-v0.84.1/libs/cua-driver/rust/crates/cua-driver-core/src/delivery.rs)。先沿用固定 CLI 及私有标准流，保留许可和第三方声明，隔离预发布版变化。显式后台请求严格后台。直接引用其内部 crate 会增加上游升级耦合，全量重写 UIA 又会重复已验证能力。
 - Rust 端优先用标准流配合 [serde_json 1.0.145](https://github.com/serde-rs/json/blob/v1.0.145/Cargo.toml) 的 [from_slice](https://docs.rs/serde_json/1.0.145/serde_json/fn.from_slice.html) 和 [to_writer](https://docs.rs/serde_json/1.0.145/serde_json/fn.to_writer.html) 处理有边界的 UTF-8 消息，MIT 或 Apache-2.0。复用成熟解析器，保留超时、大小限制与脱敏。版本为调研锚点，实施时核对工具链与锁文件。
 - [Microsoft 的窗口说明](https://learn.microsoft.com/en-us/windows/win32/api/winuser/nf-winuser-iswindow)指出句柄会复用。先复用现有身份探针。若需减少进程再评估 [windows-rs](https://github.com/microsoft/windows-rs) 的 Win32 绑定、版本和许可。WGC 和特殊 UIA 仍按实际缺口选用，不为重构新开第二套驱动。
-- 建议一个 Rust 可执行文件复用既有 SSH 中继与私有管道，移除旧 JS 的重复执行职责。若某段暂不能迁移，保持原版独立可回退，注明范围。禁止以两套执行器轮流试写来凑齐结果。此方案不引入守护服务、控制数据库或第二条对外协议。
+- 建议一个 Rust 可执行文件复用既有 SSH 中继与私有管道，移除旧 JS 的重复执行职责。若某段暂不能迁移，保持原版独立可回退，注明范围。禁止以两套执行器轮流试写来凑齐结果。P3 的 CLI 复用同一请求、回执与执行逻辑，无需新增网络服务、控制数据库或桌面引擎。
 
 ## 5　分批交付与验证
 
@@ -133,12 +143,13 @@ try {
 | P0 | 可独立安装的 Provider、Rust Windows 设备包、独立调用示例、合成请求响应和错误映射 | 真实握手、单窗只读、同名歧义三份样本和可复现候选，含局部图、首次安装和复用证据。此时即回函“可只读联调”，无需等待 P1 |
 | P1 | 同一接口下的受控编辑、视觉操作、文件保存重开、停止和断线查证 | 有独立的 Rust 写入证据和业务回读，回函“可业务联调”。不能自动重发未决操作 |
 | P2 | 显示恢复、异常隔离、资源、可安装与可回退组合和完整记录 | 共同签收后回函“可申请替换”。生产发布是另一个决定 |
+| P3 | Host CLI、设备端 CLI 和跨命令会话支持 | 分别证明移除外部 MCP、再停用双向 RPC 后任务仍能完成。提交实际通道、回执、应用效果与归还记录 |
 
-**验收分工与最少证据**　各项沿用 B §6 编号。下列场景是任务书要求。将独立调用方纳入同一批合成及设备用例是本方案选择，不另开模型批次。
+**验收分工与最少证据**　原任务书沿用 B §6 编号。U4 的两项补充验收可复用双窗夹具与故障注入，不另开模型批次。
 
 | 编号 | 负责方与观察结果 |
 |---|---|
-| C1 | 本团队。干净安装、重复观察复用、仅 pwsh 环境，记录版本与两次耗时 |
+| C1 | 本团队核对干净安装、复用、仅 pwsh 环境、版本与耗时。与 V2 共验 [Host 首次传包及降级](../../ARCHITECTURE.md#acceptance) |
 | C2、C3 | 本团队。共用双窗，按 ID 选定，失效引用不能误写。目标后台改值不抢焦点，只读时零输入，另一窗口不变 |
 | C4、J1 | 共用同次真实结果。Codex 在专机按本次工单号向记事本追加新核对码，保存一次，关目标，从原路径重开报告末行。独立核对文件和应用内容 |
 | C5 | 本团队。自绘窗局部图定位随机标记，点击一次，应用事件和新画面均核实。仅改捕获后端才补受影响的 DX11 等冒烟 |
@@ -148,6 +159,8 @@ try {
 | V1–V3 | V2。Codex/Pi 的 HI 和普通问题零正文注入、零远端连接、零助手启动。普通 SSH、专机、个人协助交替及“继续”选对目的地，重新发现入口并使用有效句柄。发现三个能力，无本机误控 |
 | V4、V5 | V2。禁用、缺资源、协议不兼容时 Host、Web 与普通工作可用。撤销、停止和回退保留原号，零双写、零重放 |
 | J2 | 双方。Pi 在获准的隔离个人协助夹具先读随机编号，再以“继续”填入同一窗口备注并核对。无实际关系先验替身，标明真机缺口，不借私人电脑顶替 |
+| P3-1 | 本团队。停用外部 MCP，独立 Agent 通过 Host CLI 查询本地状态、选窗、获准编辑、回读并归还。正常 RPC 可复用 |
+| P3-2 | 本团队。再停用双向 RPC，经 SSH 单次命令跨进程完成选窗、取权、写入一次、回读和归还。另核对切换前丢回执时只查原号，应用无重复输入 |
 
 **共同取证规则**　联合题面只给业务目标，不附工具名、动作顺序、窗口 ID 和答案。双方共用一张表，逐项写提交、版本和包摘要、真实接收者、目标别名、工作目录、耗时、结果、证据、人工介入、未决、残留与限制。合成样本覆盖只读、歧义、写成功、未知和停止归还，另附故障触发方法。每批交付 .tgz、.zip、清单、两份 SHA-256、源码分支及提交、差异与复用许可、适配说明、回退组合。真实样本脱敏，二进制走私有渠道。相同制品已有证据可复用并说明依据，改变 Rust 路径的项目必须命中新候选。未测和阻塞分别标注，不重做旧 A/B。
 
@@ -157,10 +170,11 @@ try {
 
 ## 6　拆票路线、开放项和延期
 
-见[对应工单](TICKETS.md)和[双方验收表](ACCEPTANCE.csv)。验收表沿用任务书的 16 行和原字段，末尾补充工单、接收方、工作目录、证据类型、操作号引用与签收记录。
+见[对应工单](TICKETS.md)和[双方验收表](ACCEPTANCE.csv)。验收表保留任务书的 16 行及已有记录，另列 P3-1、P3-2。原有签收不覆盖新增 CLI 能力。
 
 - 先让独立调用方通过可信连接读取一个真实窗口（R01–07、R14），同步准备接口样本与故障映射。安装、同名选择和局部图可围绕同一候选并行，合齐 P0 即交接。
 - 有读窗身份后做单写入者、后台编辑、视觉和文档路径（R08–12、R21），用同一操作号验丢回执。显示和资源（R13、R15–16）可提前开发。P2 合并发布证据（R17–20）。V2 取得首批样本就能独立做映射，不承担设备专项。
+- P3（R22）复用既有业务包、授权、显示和账本。先做独立 Host CLI，再补设备端单次命令。两票无需等待 V2 联合验收或 PI Coffee 通用 LocalSend 的接口定稿。
 - **O1 设备来源**　当前 origin 取不到独立提交 4c9cdb8，旧 ZIP 未核实。可凭已知上游和实际 vendor 制品做新接口和独立候选。取得原源码或完成可追溯后继的设备差异核对后才能评估等价性。签回滚结论还须核实实际回退包及与接入方适配的版本组合。U1 已解除 V2 私有签名对开发的阻塞。
 - **O2 现场**　153 当前在线状态及实际候选绑定未核实。影响实测取证，不影响设计、实现和替身验证。真机环境缺失要记录阻塞。个人协助单列 J2。
 - **O3 接入与签收**　V2 的适配、实测和双方同版签收尚未发生。取得可调用的适配器即可开展联合任务。双方同版签收在汇总真实结果后进行。交付候选和开放接口可先完成。Host 重启后的个人关系持久化由 V2 处理。手柄、新平台功能与其他模型路由不在本次工作内。

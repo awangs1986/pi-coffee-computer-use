@@ -2,6 +2,10 @@
 
 # 给 PI Coffee V2 的 R16 合并建议书
 
+**2026-12-29 传输修订，待实现。** V2 适配器优先调用 PI Coffee 的通用 LocalSend，失败后使用同一目标的原生 OpenSSH `scp`。再失败依次使用 SSH 二进制流、PowerShell 分块。按[接入架构与 C1 验收](../../ARCHITECTURE.md)核对。具体 LocalSend 调用接口待提供。以下 `f440cbd` 的安装与排障说明仅适用于当前单一 SSH 二进制流实现。
+
+**[P3 运行时 CLI](../../ARCHITECTURE.md#cli)待实现。** Computer Use 团队交付 Host CLI 与设备端 CLI。V2 负责绑定已有目标和授权、传递取消信号、提供 SSH 单次命令通道并投递结果。外部 MCP 不可用时 Agent 可直接调用 Host CLI。双向 RPC 不可用时 Provider 可经 SSH 调用设备端 CLI。切换沿用同一操作账本，结果未明只查原号。当前 `f440cbd` 不提供这两项入口，不能据此签收 [P3-1、P3-2](TICKETS.md#cli)。
+
 **建议先合并默认关闭的 Windows 适配器。** 只在隔离候选上指向 153，先用修复版 full 完成一次只读接入，再用同一套包开放获准的业务操作。暂时保留原默认版本。网页实测、个人协助隔离与真实回退尚未签收，当前不建议切换生产。
 
 | 交接项 | 接收依据 |
@@ -46,7 +50,7 @@ node tools/r16/check-pair.mjs /path/to/full-f440cbd full \
 |---|---|
 | 工具与发现 | 从 `@computer-use/provider` 导入 `createComputerUse`。用 `provider.describe()` 发现能力，`session.status()` 查本地状态。沿用 Codex 按名授权和 Pi 的 search/call，只暴露 `desktop.status`、`desktop.inspect`、`desktop.run`。普通聊天不注入指导，不连远端，不增加用户配对步骤。 |
 | 身份与权限 | 将 `current(binding)`、撤销用 `signal`、持久私有 `root` 和 `extensions` 绑定到同一授权。调用 `await provider.open({scope, task, generation, target: {domain, revision}, mode})`。旧 purpose 映射到 domain，保持原账本身份。按授权选择 view、background、control。账号、目标、权限和操作号由 Host 持有。 |
-| 传输与自动准备 | 提供 `assets` 设备 ZIP 绝对目录、`execute(command, input, {context, signal})` 和 `launch(command, {context, signal})`。前者原样写入二进制并结束 stdin，返回 `{code, stdout}`，后者返回双向长连接。已有预备流可用 `channel` 代替这三项。首次合规 inspect 才准备，匹配则复用，不匹配时自动部署已锁定的兼容包。 |
+| f440cbd 现有通道 | 提供 `assets` 设备 ZIP 绝对目录、`execute(command, input, {context, signal})` 和 `launch(command, {context, signal})`。前者原样写入二进制并结束 stdin，返回 `{code, stdout}`，后者返回双向长连接。已有预备流可用 `channel` 代替这三项。首次合规 inspect 才准备，匹配则复用，不匹配时自动部署已锁定的兼容包。 |
 | 选窗与输入 | `session.inspect({window})` 先只读。同名时按返回 ID 分别读，选定后用 ID 加 `requestControl: true` 重观。用最新 `result.view` 作为 base 调用 `session.run({base, steps}, operationId)`。后台优先，只有确认未派发且允许前台时才能改走前台。用户要求不打扰时禁止前台。 |
 | 局部图 | 顶层 `image` 与对应 `result.frame` 一同交付。仅当图已送达且 `result.visual.clickable` 为真，才可用局部图内坐标点击。纯文本接收端设 `extensions.images: false`。 |
 | 回执与重开 | 原样传递 `status/reason/phase/result`。顶层 ok 也可能只是 observed 或 delivered。保存需核实磁盘，重开需核实原路径及完整应用内容。专机用 `extensions.saveTarget(context, id?)` 提供受信路径，观察时 id 可省略。获准启动时使用 control 和 `allowLaunch`，确认保存及关窗后由 Host 调用 `reopen(saveId)` 和 `verifyReopenedText(saveId, {openedPath, ref})`。 |

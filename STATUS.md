@@ -1,6 +1,6 @@
 # 当前进度与下一次验收
 
-**[R16 · 0.16.0-rc.1](tools/r16/RELEASE.md)**　[01–16 已集成](tools/r16/EXECUTION.md)。[153 已通过 97 项自动化](progress/153/r16/README.md)，[原 full 隔离实测](progress/153/r16/field.md)核实真实握手、同名选窗、后台中文保存、局部单击及原登录接回和锁回。发现断开时的停止误报，f440cbd 已修复，定向回归 6/6，真实断开分支通过，新 full 已在 153 构建并核对。首次显示归还异常的具体原因未确认。网页入口此前的 desktop_ssh_failed 仍待 V2 核对。旧 R14.2 设备来源、真实回退和 17–19 联合工单见[验收表](tools/r16/ACCEPTANCE.csv)。未推送、未部署。
+**[R16 · 0.16.0-rc.1](tools/r16/RELEASE.md)**　[01–16 已集成](tools/r16/EXECUTION.md)。[153 已通过 97 项自动化](progress/153/r16/README.md)，[原 full 隔离实测](progress/153/r16/field.md)核实真实握手、同名选窗、后台中文保存、局部单击及原登录接回和锁回。发现断开时的停止误报，f440cbd 已修复，定向回归 6/6，真实断开分支通过，新 full 已在 153 构建并核对。首次显示归还异常的具体原因未确认。网页入口此前的 desktop_ssh_failed 仍待 V2 核对。旧 R14.2 设备来源、真实回退和 17–19 联合工单见[验收表](tools/r16/ACCEPTANCE.csv)。[V2 合并建议书](tools/r16/V2-MERGE.md)随 `r16/integration` 交付，未合入 main、未部署。
 
 **[R14.1 · Windows 0.9.3 候选](tools/r14/DEVELOPMENT-14.1.md)**　P0–P6 已实现，[151 分批验证](progress/151/r14.1/README.md)通过 31 个不同用例及离线安装检查。真实应用、锁屏、网页与 V2 整体构建未签收。P7 遗留项按 R16 新分工推进。
 

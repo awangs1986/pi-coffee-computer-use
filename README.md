@@ -1,5 +1,7 @@
 # PI Coffee Computer Use
 
+**[R16 · PI Coffee V2 合并建议书](tools/r16/V2-MERGE.md)**　Windows 独立候选可在隔离环境联调。仅使用 [f440cbd 修复版 full](tools/r16/RELEASE.md)，先只读核对真实握手。见 [153 原包实测和修复记录](progress/153/r16/field.md)与[双方验收表](tools/r16/ACCEPTANCE.csv)。未上线。
+
 [Windows 执行器对照](progress/153/r14-preview/README.md)已形成 [0.9.1 预览接入](tools/r14/README.md)。仅试验只读控件加速，保留 0.9.0 基线和 R13.2 接入路径。未发布。
 
 **[R13.2 桌面助手 0.12.0](tools/r13/README.md)** 已在 [105](progress/105/r13.2/README.md)完成两项系统权限核验。本轮真实应用覆盖双窗选取、后台操作、中文保存重开、Retina 局部图与拖放。已实测锁屏识别、超时与取消，Mac 无人值守解锁尚未通过。[V2 接入](tools/r13/v2/README.md)沿用向导 0.11.2。未上线。
@@ -34,7 +36,7 @@
 | 用户怎样使用，什么结果算完成 | [唯一产品工作流](WORKFLOW.md) · [设计修订索引](docs/README.md) |
 | 已经做到了什么，哪些还没接通 | [状态](STATUS.md) · [能力证据表](progress/CAPABILITIES.md) · [R4 真实模型诊断](progress/153/diagnosis-20261220/REPORT.md) |
 | 到什么程度才算完成 | [P0–P6 交付清单、缺口和验收标准](ROADMAP.md) |
-| 下一步先做什么 | [V2 真实 Work 验收](tools/r12/V2-TASK.md) · [17–19 正式验收安排](docs/development/windows-153-scope.md) |
+| 下一步先做什么 | [R16 接入与联合验收](tools/r16/V2-MERGE.md) · [17–19 正式验收安排](docs/development/windows-153-scope.md) |
 | 如何查看和还原候选 | [源码来源](SOURCES.md) · [Server](sources/server/) · [Windows 助手](sources/device/packages/desktop-runner/) · [Pi 插件](sources/handoff/packages/context-handoff/) |
 | 如何追溯以前的结论 | [Windows 回归](progress/153/README.md) · [历史档案](archive/README.md) · [文件校验](SHA256SUMS) |
 

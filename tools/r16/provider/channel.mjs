@@ -1,6 +1,6 @@
 import {readFrames} from '../windows/framing.mjs';
 export function createChannel(child,{valid,signal,authorized=valid}){
- let returning=false,sequence=0,dead=false,pinging=false,stopReading;
+ let returning=false,sequence=0,dead=false,pinging=false,stopReading,notStarted=false;
  const waiters=new Map();
  const ping=setInterval(async()=>{
   if(pinging)return;
@@ -36,8 +36,15 @@ export function createChannel(child,{valid,signal,authorized=valid}){
   try{reply=JSON.parse(line)}catch{return destroy()}
   const waiting=waiters.get(reply?.id);
   if(!waiting||typeof reply!=="object"||Object.hasOwn(reply,"error")===Object.hasOwn(reply,"result"))return destroy();
-  if(Object.hasOwn(reply,'error'))waiting.reject(Error(/^[a-z][a-z0-9_]{0,63}$/.test(reply.error)?reply.error:'device_error'));
-  else waiting.resolve(reply.result);
+  waiters.delete(reply.id);
+  if(Object.hasOwn(reply,'error')){
+   // Only the relay's initial rejection can attest that no worker was created.
+   // EOF and an unmarked error can also occur after a worker started.
+   if(reply.id===1&&waiting.name==='open'&&reply.workerStarted===false&&
+      typeof reply.error==='string'&&/^desktop_[a-z_]{1,55}$/.test(reply.error)&&
+      Object.keys(reply).length===3)notStarted=true;
+   waiting.reject(Error(/^[a-z][a-z0-9_]{0,63}$/.test(reply.error)?reply.error:'device_error'));
+  }else waiting.resolve(reply.result);
  },destroy);
  async function request(name,args={},abort){
   if(dead||signal?.aborted||abort?.aborted)throw Error('transport_closed');
@@ -50,7 +57,7 @@ export function createChannel(child,{valid,signal,authorized=valid}){
   let timer;
   try{
    return await new Promise((resolve,reject)=>{
-    waiters.set(id,{resolve,reject});
+    waiters.set(id,{name,resolve,reject});
     timer=setTimeout(destroy,name==='close'?24000:55000);
     abort?.addEventListener('abort',destroy,{once:true});
     child.stdin.write(line+'\n');
@@ -61,5 +68,5 @@ export function createChannel(child,{valid,signal,authorized=valid}){
    waiters.delete(id);
   }
  }
- return {request,destroy};
+ return {request,destroy,workerNotStarted:()=>notStarted};
 }

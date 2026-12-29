@@ -3,6 +3,39 @@ import assert from 'node:assert/strict';
 import {createComputerUse} from '../provider/index.mjs';
 import {binding,fixture} from '../examples/standalone.mjs';
 
+test('a disconnected relay can prove it never started a replacement worker',async()=>{
+ for(const [mode,previousStopped,workerStarted,expected] of [
+  ['control',true,false,true],
+  ['control',true,undefined,false], // older relay or failure after starting the task
+  ['control',true,'false',false],
+  ['control',false,false,false],
+  ['view',false,false,false]
+ ]){
+  let opens=0;
+  const f=fixture((m,child)=>{
+   if(m.name==='open'&&++opens===2){
+    child.stdout.end(JSON.stringify({id:m.id,error:'desktop_session_disconnected',workerStarted})+'\n');
+    return null;
+   }
+   if(m.name==='inspect'&&m.args.window==='lost'){
+    child.stdout.write(JSON.stringify({id:m.id,error:'desktop_session_changed'})+'\n');
+    return null;
+   }
+   if(m.name==='close')return {confirmed:previousStopped};
+  });
+  const provider=createComputerUse(f.options),session=await provider.open(binding(mode));
+  assert.equal((await session.inspect({window:'doc'})).status,'ok');
+  const refused=await session.inspect({window:'lost'});
+  assert.equal(refused.reason,'desktop_session_disconnected');
+  assert.equal(refused.result.dispatch,'not_sent');
+  assert.equal((await session.close()).confirmed,expected,
+   JSON.stringify({mode,previousStopped,workerStarted}));
+  const retirement=await provider.retire();
+  assert.equal(retirement.ready,expected);
+  assert.equal(retirement.reason,expected?undefined:'stop_unknown');
+ }
+});
+
 test('a prior unconfirmed release blocks version replacement even after explicit close',async()=>{
  const f=fixture(m=>m.name==='close'?{confirmed:false}:undefined);
  const p=createComputerUse(f.options),s=await p.open(binding());

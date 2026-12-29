@@ -30,7 +30,9 @@ $user=[Security.Principal.WindowsIdentity]::GetCurrent().Name
 $first=Resolve-CoffeeSession
 if ($first.Reason -or !$first.Login -or !$first.Instance) {
   $reason=if ($first.Reason -match '^desktop_[a-z_]+$') { $first.Reason } else { 'desktop_session_unknown' }
-  [Console]::WriteLine('{"id":1,"error":"'+$reason+'"}')
+  # No pipe or scheduled task exists yet. A later failure after Start-ScheduledTask
+  # cannot make this assertion, even when the session error is identical.
+  [Console]::WriteLine('{"id":1,"error":"'+$reason+'","workerStarted":false}')
   exit 4
 }
 Add-Type -Path "$PSScriptRoot\ssh-pipe.cs"

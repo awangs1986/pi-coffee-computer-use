@@ -68,6 +68,7 @@ export async function openWindows({binding,grant,options={},work,onClose,preflig
  const bridge=resourceBridge({work,binding:snapshot,resources,options,authorized});
  let seat,client,connecting,returning,status,busy=false,closing,last;
  let originalInstance,workerId,previousWorker,interrupted,fatal,lastCheck=0;
+ let readerStopUnknown=false;
  const transient=new Set(['desktop_session_changed','desktop_locked','desktop_session_locked',
   'driver_disconnected','driver_timeout','transport_closed','guard_unavailable']);
  async function authorized(){
@@ -147,6 +148,8 @@ export async function openWindows({binding,grant,options={},work,onClose,preflig
   returning=returnPrevious(client,seat);
   client=seat=connecting=status=undefined;
   const retired=await returning;
+  // A read-only worker has no persistent stop file to reconcile on restart.
+  if(!retired.confirmed&&mode==='view')readerStopUnknown=true;
   if(retired.displayReturned===false)throw Error('display_return_unconfirmed');
   if(!retired.confirmed&&mode!=='view'){
    if(!workerId)throw Error('stop_unknown');
@@ -358,12 +361,13 @@ export async function openWindows({binding,grant,options={},work,onClose,preflig
     if(status&&!busy&&!signal.aborted&&(resources||options.onReminder)&&await authorized())
      receipt.resources=await sample().catch(()=>{receipt.reportUnavailable=true});
     const stop=async()=>{
+     if(client.workerNotStarted?.()===true)return true;
      try{return (await client.request('close',{}))?.confirmed===true}catch{return false}
     };
     const early=client&&!status?stop():null;
     await connecting?.catch(()=>{});
     if(client)receipt.confirmed=await (early??stop())&&!previousWorker;
-    if(fatal==='stop_unknown')receipt.confirmed=false;
+    if(fatal==='stop_unknown'||readerStopUnknown)receipt.confirmed=false;
     if(fatal==='display_return_unconfirmed')receipt.displayReturned=false;
    }finally{
     lifetime.abort();

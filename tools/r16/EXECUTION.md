@@ -38,6 +38,10 @@
 
 ## Checks run
 
+**后续验证**　[153 实际执行记录](../../progress/153/r16/README.md)及 [TAP](../../progress/153/r16/suite.tap)取代下文的未运行状态。用户重新绑定后，Windows 上 97 项通过、0 失败、0 跳过。实际包安装组件准备和复用成功，网页首次观察仍缺握手。下文保留开发集成时的环境与审查结论。
+
+### 集成时记录
+
 - 构建环境为 154 的独立用户目录，未改系统安装。工具链包括 Rust 1.90.0、MinGW、Node 22.23.2、TypeScript 5.9.3 和 Node 22 类型。离线目录保留供后续复现。Windows 候选按锁文件构建，Linux 原生程序仅供隔离契约测试使用。未开展 Linux 新功能。
 - Cargo 在 rust 目录以 `cargo build --locked --offline --release --target x86_64-pc-windows-gnu` 及不带 target 两次编译均成功。编译自 06 的源码，之后 Rust 目录只补了第三方许可。Windows 可执行文件导入清单仅含系统 DLL。实际设备握手未采集。
 - 154 在 772c767 的源码快照中以 `tsc --strict --module NodeNext --moduleResolution NodeNext --target ES2022 --rootDir . --declaration` 编译公开声明与 examples/consumer.mts，指定独立输出目录和 Node 类型根目录。第一次缺 rootDir 时遇到 TS2209，明确根目录后成功。生产 JS 另以 allowJs 和 NodeNext 编译成功，未将其称作全部 JS 严格类型检查。
@@ -46,7 +50,7 @@
 - 专机授权使用 Coffee Tools 的 intent=test、origin=testing。核对显示策略允许，但当前专机实际是 151。本轮只在该入口查询目标身份，没有向它发 GUI 操作、部署或测试。后续两次重新发现仍是同一版本的绑定。未借用个人协助、未尝试旁路。154 用获准 SSH 准备离线构建、编译与传输，未以 SSH 启动测试。共享 Host、WSL 均未构建或运行产品测试。
 - 现场未满足的条件属于验收前置项。未向错误目标发起试验，未出现同一实现失败连续重试三次的情况。下一项是 154 获得 Coffee Tools 构建机测试入口后运行隔离契约，153 入口对应现场可用后取真实握手、单窗、歧义和 C1 等证据。无需将 153 的旧模型对照重做。
 
-## Verify
+## Verify · 首次集成时记录
 
 运行验收按 01–16 的 R01–R18、R20、R21 计 20 项。下表每个 ID 的运行结论均为 UNVERIFIABLE，0 PASS、0 FAIL。构建成功与包摘要属于独立的工程证据。R19 属外部 V2。现场未启动，观察样本 0，GUI 步骤 0，C4 与 J1 保留同次取证安排。
 

@@ -1,0 +1,107 @@
+TAP version 13
+ok 1 - ordinary activity in another window preserves a background edit, explicit takeover cancels even during scheduling
+ok 2 - a stale token never grants fallback, confirmed unsupported background offers a fresh view, ambiguity cancels the offer
+ok 3 - view, old control references, background-only restrictions and lost focus block input
+ok 4 - an independent client gets semantic hints first and is blocked from retrying an unknown attempt
+ok 5 - a refused background edit can finish once in the selected window only when interruption is allowed
+ok 6 - the reference client checks its handshake, uses one background edit and reads the new value before stopping
+ok 7 - losing the only write reply reopens the same login and reconciles the original ID before readback
+ok 8 - unknown with no device evidence stays verify-only even if the text appears correct
+ok 9 - a stopped caller returns the writer once and rejects all later edits
+ok 10 - Recovered device response survives loss of the acknowledgement, without repeating a save
+ok 11 - Different tasks cannot resolve pending work, missing evidence cannot release a writer
+ok 12 - A locked desktop retires the old view and resumes on a fresh inspect only
+ok 13 - Driver failure can repeat a read only, never steal a new login
+ok 14 - Host and device settle the original save across a dropped link before the next control
+ok 15 - unresolved input on the same device is fenced across unrelated provider roots and domains
+ok 16 - wrong operation identity and contradictory delivery cannot settle a run, reopen or receipt
+ok 17 - C1: only pwsh, lazy first installation followed by reuse on a fresh connection
+ok 18 - C1: absent pins, corrupt archive, lost SSH and stale runtime fail in their own phase
+ok 19 - Only a new control view of the selected window can write Unicode in background
+ok 20 - Background invocation must satisfy its postcondition. A replacement cannot inherit access
+ok 21 - Treat save as a request, then independently verify the selected window disappeared
+ok 22 - A focused local frame maps to the window once and loses its authority on focus change
+ok 23 - Only foreground controls can type into a Document and perform frame-bound gestures
+ok 24 - A strict Cua refusal without committed differs from an interrupted attempt
+ok 25 - Close only the selected document and preserve restored tabs
+ok 26 - R14.1 foreground fallback is offered only for definite background refusal and a control grant
+ok 27 - R14.1 WGC recovers only a read-only window crop, never reuses a Cua frame
+ok 28 - R14.1 an owned dialog gets its own view and closing it cannot prove parent closure
+ok 29 - R14.1 optional UIA requires a quiesced writer and a fresh native reference
+ok 30 - register only direct launches, probe just the requested identities including session 0
+ok 31 - REPORT persists a redacted failure and appends notes without another device call
+ok 32 - business failure for an observed window leaves the original successful observation unchanged
+ok 33 - only attributed processes reach consolidated reminders and a fresh probe confirms exit
+ok 34 - ungranted and closed sessions cannot add process ownership or perform cleanup input
+ok 35 - an unresolved operation suppresses a reminder and preserves the process for later verification
+ok 36 - Rust admits one semantic action per operation and refuses foreground on a background lease
+ok 37 - a second project cannot write on the same desktop until the previous writer releases
+ok 38 - active desktop remains borrowed, with zero display starts and no attempt to reclaim after takeover
+ok 39 - locked sessions require delegated recovery and return to the same protected login
+ok 40 - reconnection cannot imply authority to establish a new login
+ok 41 - unbranded caller saves once, closes, reopens and independently verifies full text
+ok 42 - a clean evidence index never grants production approval or accepts mismatched, missing or simulated samples
+ok 43 - a frame exceeding its byte budget closes before a newline and cannot release a trailing frame
+ok 44 - split UTF-8 and coalesced frames use separate limits
+ok 45 - malformed UTF-8 cannot silently change an input value
+ok 46 - a control grant alone cannot launch, impose a program policy, or reopen
+ok 47 - document handoff uses the trusted policy, never a tool-supplied path or launch arguments
+ok 48 - an installed application needs fresh control, starts once, and is then reused
+ok 49 - newly visible app, injected arguments and background-only mode never launch
+ok 50 - document handoff proves the new selected tab without claiming the old user process
+ok 51 - control alone permits existing windows but no launch ticket, document activation or forged launch
+ok 52 - losing the borrowed display during document lookup refuses input before dispatch
+ok 53 - a callback that closes the session cannot later yield a control observation
+ok 54 - closing during the post-observation resource callback suppresses the now stale view
+ok 55 - reopen refuses the old seat when takeover is seen at the final dispatch boundary
+ok 56 - inspect returns IDs only for ambiguity, filters before paging and retires a vanished HWND
+ok 57 - only the selected native pixel rectangle leaves a stable window
+ok 58 - next batch sees only registered launches after a Host restart and a new turn
+ok 59 - a complete check confirms exit even when a different process has reused the PID
+ok 60 - a failed, partial, outdated or wrong-login probe is inconclusive and preserves the original registration
+ok 61 - reminders ignore working-set noise, verify-only probes and duplicate calls but escalate once for a low-memory signal
+ok 62 - a user request, unsaved work, shared app or pending operation prevents a release suggestion, across turns
+ok 63 - concurrent launch receipts survive, child attribution requires a live parent record and duplicate registration is idempotent
+ok 64 - invalid or ambiguous identity never becomes a task-owned release candidate
+ok 65 - R13 reconnect rejects a changed login, an authorized new login starts without the prior view
+ok 66 - R07 R11 R12 retirement and new grants cannot turn an unproved write into a second dispatch
+ok 67 - R07 R15 EOF, non-protocol output and mismatched line IDs isolate one write without breaking subsequent reads
+ok 68 - an unpinned runtime archive cannot become a release
+ok 69 - P0 tarball accepts its paired read-only worker and refuses control and other profiles
+ok 70 - offline installation of the business tarball runs public consumer scenarios without host configuration
+ok 71 - the full release must match both external pins and its declared source before staging
+ok 72 - a failed lookup is traceable after restart even without a device or operation id
+ok 73 - an agent can append its hypothesis to a retained failure without duplicating it or editing the device facts
+ok 74 - successful calls stay out of diagnostics unless the agent reports a business failure for that task
+ok 75 - parallel redelivery and concurrent notes preserve one immutable failure and its follow-up operation
+ok 76 - the diagnostic export excludes controls, paths, command lines, credentials and oversized content
+ok 77 - filter by task, event, original operation or code and separate expected denials, stops and failures
+ok 78 - an authorization refusal is retained verbatim without credentials
+ok 79 - each task has bounded report history, and successful traffic does not evict failures
+ok 80 - Work receives desktop launch and combines with its existing command ledger for a single reminder
+ok 81 - a prior unconfirmed release blocks version replacement even after explicit close
+ok 82 - a healthy replacement drains the old stream then admits only a fresh observation
+ok 83 - invalid protocol and premature EOF are isolated from the next healthy consumer
+ok 84 - retirement waits for interrupted worker release and preserves a negative acknowledgement
+ok 85 - retirement waits for interrupted display release and preserves a negative acknowledgement
+ok 86 - the packaged Rust chooser resolves title before app and reports every exact duplicate
+ok 87 - independent caller can search locally and inspect one window without product configuration
+ok 88 - malformed observation parameters never start the display or a remote stream
+ok 89 - the installed example leaves no real user ledger or synthetic reports after exit
+ok 90 - a text-only caller can still inspect controls but can never receive or act on image data
+ok 91 - the caller receives pixel actions only for a delivered, focused, matching crop, and can consume it once
+ok 92 - verified disk change permits same-turn close, then only the trusted new instance proves reopen
+ok 93 - lost delivery receipt freezes writes across reconnect even if the file later matches
+ok 94 - Closing another tab cannot attest the saved document, the matching tab can
+ok 95 - Lost save reply reconciles against the original disk target and only its own persistent ack
+ok 96 - An opened path is enough to show change, and same-window reopen requires a trusted tab transition and real text
+ok 97 - Save As is attributed only to the owned dialog and never confirms an overwrite by itself
+1..97
+# tests 97
+# suites 0
+# pass 97
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 62132.7012

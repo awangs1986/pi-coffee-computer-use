@@ -2,7 +2,7 @@
 
 ## R16 Windows 首版
 
-按[开发方案 r1](tools/r16/PLAN.md)及[工单](tools/r16/TICKETS.md)推进。01–16 已构建[独立候选](tools/r16/RELEASE.md)。先补 154 隔离套件与 153 Windows 的实际结果，再按验收表交接。17–19 为双方联合工单。V2 的五项接入验证由对方负责。
+按[开发方案 r1](tools/r16/PLAN.md)及[工单](tools/r16/TICKETS.md)推进。01–16 已构建[独立候选](tools/r16/RELEASE.md)。[153 自动化 97 项通过](progress/153/r16/README.md)。先查网页入口实际加载版本和 SSH 传输，再补交互场景。17–19 为双方联合工单。V2 的五项接入验证由对方负责。
 
 ## R14.1 Windows 上线进度
 

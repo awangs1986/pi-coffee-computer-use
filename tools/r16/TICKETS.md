@@ -1,6 +1,6 @@
 # R16 工单提案 · Computer Use
 
-依据 [开发方案 r1](PLAN.md) · 2026-12-28 · Windows 首版。01–16 由 Computer Use 团队交付，17–19 由双方共同验收。文内编号供排期引用，尚未发布到 Gitea。所有 R16 用例当前均未测。
+依据 [开发方案 r1](PLAN.md) · 2026-12-28 · Windows 首版。01–16 由 Computer Use 团队交付，17–19 由双方共同验收。文内编号供排期引用，尚未发布到 Gitea。[153 已执行 97 项自动化用例](../../progress/153/r16/README.md)，真实交互按验收表单列。
 
 **执行状态**　01–16 已交付本地集成分支，未正式验收。逐票提交和检查见 [Comments](EXECUTION.md#comments) 和 [Checks run](EXECUTION.md#checks-run)。联合工单 17–19 依用户指令留待 V2。以下按原票保留前置、判据和未勾选的验收清单。
 

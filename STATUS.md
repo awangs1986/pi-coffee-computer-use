@@ -1,6 +1,6 @@
 # 当前进度与下一次验收
 
-**[R16 · 0.16.0-rc.1](tools/r16/RELEASE.md)**　[01–16 已集成](tools/r16/EXECUTION.md)，154 已构建三套独立双包。Windows Rust 和独立 TS 调用方编译成功。[97 条用例](tools/r16/TEST-AUDIT.md)均尚未执行。专机入口指向 151，未用它替代 153 或 154。[共用验收表](tools/r16/ACCEPTANCE.csv)保留真实缺口。旧 R14.2 设备来源、真实回退、V2 适配和 17–19 联合工单未签收，未推送、未部署。
+**[R16 · 0.16.0-rc.1](tools/r16/RELEASE.md)**　[01–16 已集成](tools/r16/EXECUTION.md)，154 已构建三套独立双包。Windows Rust 和独立 TS 调用方编译成功。[153 本轮记录](progress/153/r16/README.md)显示 97/97 自动化通过，实际安装组件在隔离目录准备和复用成功。首次只读观察返回 desktop_ssh_failed，尚未取得 R16 交互助手握手。[共用验收表](tools/r16/ACCEPTANCE.csv)保留真实缺口。旧 R14.2 设备来源、真实回退、V2 适配和 17–19 联合工单未签收，未推送、未部署。
 
 **[R14.1 · Windows 0.9.3 候选](tools/r14/DEVELOPMENT-14.1.md)**　P0–P6 已实现，[151 分批验证](progress/151/r14.1/README.md)通过 31 个不同用例及离线安装检查。真实应用、锁屏、网页与 V2 整体构建未签收。P7 遗留项按 R16 新分工推进。
 

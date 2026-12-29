@@ -1,5 +1,5 @@
 ﻿编号,责任方,场景,状态,候选提交,Provider及摘要,助手及摘要,驱动版本,环境与目标别名,证据位置或复用依据,结果与耗时,人工介入及进程收尾,未决与限制,R16关联票,真实接收方,工作目录,证据类型,对应操作号或脱敏引用,签收记录
-C1,Computer Use,首次部署和复用,部分通过,772c767,原 full 0.16.0-rc.1 见 RELEASE.md,原 full 0.16.0-rc.1 见 RELEASE.md,0.84.1 握手,Windows 153,../../progress/153/r16/field.md,准备 8801ms 复用 2547ms 首次交互含握手 12036ms,无人工输入，相关进程 0,未经过网页 SSH 传包，缺仅 pwsh 实机,票 03/05,153 独立 Provider 与 Windows 交互 worker,%TEMP%/R16-924ea8c-153/field-29a,实际安装器与握手 + TAP 17–18,0e9ee1e1 / cff7ee37,
+C1,Computer Use,首次部署和复用,部分通过,772c767,原 full 0.16.0-rc.1 见 RELEASE.md,原 full 0.16.0-rc.1 见 RELEASE.md,0.84.1 握手,Windows 153,../../progress/153/r16/field.md,准备 8801ms 复用 2547ms 首次交互含握手 12036ms,无人工输入，相关进程 0,旧包未经过网页 SSH。288282a 独立 scp 实测见 p0-p3.md，缺 V2 通用 LocalSend 和仅 pwsh 实机,票 03/05,153 独立 Provider 与 Windows 交互 worker,%TEMP%/R16-924ea8c-153/field-29a,实际安装器与握手 + TAP 17–18,0e9ee1e1 / cff7ee37,
 C2,Computer Use,同名窗口,实机通过,772c767,原 full 0.16.0-rc.1 见 RELEASE.md,原 full 0.16.0-rc.1 见 RELEASE.md,0.84.1 握手,Windows 153,../../progress/153/r16/field.md,双 ID 各读 181ms 和 95ms，关闭后旧 ID 零派发,无人工输入，相关进程 0,失效写引用由受控用例覆盖,票 04/08,153 独立 Provider 与 Windows 交互 worker,%TEMP%/R16-924ea8c-153/field-29a,同名窗口与独立事件 + TAP 1–3、56、86,cff7ee37 / 3c3a2681,
 C3,Computer Use,后台及只读,实机通过,772c767,原 full 0.16.0-rc.1 见 RELEASE.md,原 full 0.16.0-rc.1 见 RELEASE.md,0.84.1 握手,Windows 153,../../progress/153/r16/field.md,B 后台改值 178ms 提交 167ms，A 保持前台且未改,无人工输入，相关进程 0,只读拒写和鼠标活动另有受控用例,票 08,153 独立 Provider 与 Windows 交互 worker,%TEMP%/R16-924ea8c-153/field-29a,双窗回读、焦点与 B 文件独立核对 + TAP 1–5、19–20,e3ee042c / f5a748f3,
 C4,Computer Use,保存和重开,待联合,772c767 / tests 924ea8c,0.16.0-rc.1 测试源码,依用例使用调度器或夹具,0.84.1 包内标识,Windows 153,../../progress/153/r16/README.md,TAP 41、92–97,无人工输入，相关进程 0,真实记事本与 J1 共用一次,票 11/17,153 Node 测试进程,%TEMP%/R16-924ea8c-153/tools/r16,真实临时文件 + 应用夹具,4a8a84b1,
@@ -15,5 +15,5 @@ V4,PI Coffee V2,故障隔离,未测,,,,,,,,,另候 PI Coffee 接入与共同验�
 V5,PI Coffee V2,撤销和回退,未测,,,,,,,,,另候 PI Coffee 接入与共同验收,票 07/15,,,,,
 J1,双方,Codex 专机与 C4 共用,未测,,,,,,,,,另候 PI Coffee 接入与共同验收,票 17,,,,,
 J2,双方,Pi 个人协助跨轮,未测,,,,,,,,,另候 PI Coffee 接入与共同验收,票 18,,,,,
-P3-1,Computer Use,无外部 MCP 时由 Agent 直接调用 Host CLI,未测,,,,,,,,,待实现 Host CLI 并验证选窗和受权操作,票 20,,,,,
-P3-2,Computer Use,无外部 MCP 和双向 RPC 时经 SSH 调用设备端 CLI,未测,,,,,,,,,待验证跨进程会话及丢回执后不重发,票 21,,,,,
+P3-1,Computer Use,无外部 MCP 时由 Agent 直接调用 Host CLI,通过（受控）,288282a,0.16.0-rc.1 见 RELEASE.md,0.16.0-rc.1 见 RELEASE.md,0.84.1 包内标识,Windows 153 与独立宿主 154,../../progress/153/r16/p0-p3.md,真实 CLI 进程完成单次写入与原号查询,无人工输入，临时目录已清理,真实 GUI 待验,票 20,独立宿主及受限会话,隔离目录，已清理,TAP 72–83 和发行包示例,受控原号核对,
+P3-2,Computer Use,无外部 MCP 和双向 RPC 时经 SSH 调用设备端 CLI,部分通过,288282a,0.16.0-rc.1 见 RELEASE.md,0.16.0-rc.1 见 RELEASE.md,0.84.1 包内标识,Windows 153 与独立宿主 154,../../progress/153/r16/p0-p3.md,跨机传包 62929579 字节，二次 0 字节，受控写入 1 次,无人工输入，临时目录已清理,模拟 open 和窗口，首轮辅助进程退出 255，只读复查退出 0,票 21,153 PowerShell 与受控窗口,隔离目录，已清理,TAP 10–16、47–52 及真实 SSH,受控原号核对,

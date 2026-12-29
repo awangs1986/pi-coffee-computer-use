@@ -1,8 +1,8 @@
 # PI Coffee Computer Use
 
-[Windows 接入架构与传输验收](ARCHITECTURE.md) · [P3 命令行入口规划](ARCHITECTURE.md#cli) · [产品目标](goal.md) · [工作流](WORKFLOW.md) · [实现进度](STATUS.md)
+[Windows 接入架构与传输验收](ARCHITECTURE.md) · [P3 命令行入口](ARCHITECTURE.md#cli) · [产品目标](goal.md) · [工作流](WORKFLOW.md) · [实现进度](STATUS.md)
 
-**[R16 · PI Coffee V2 合并建议书](tools/r16/V2-MERGE.md)**　Windows 独立候选可在隔离环境联调。仅使用 [f440cbd 修复版 full](tools/r16/RELEASE.md)，先只读核对真实握手。见 [153 原包实测和修复记录](progress/153/r16/field.md)与[双方验收表](tools/r16/ACCEPTANCE.csv)。未上线。
+**[R16 · PI Coffee V2 合并建议书](tools/r16/V2-MERGE.md)**　Windows 独立候选可在隔离环境联调。使用 [288282a 完整包](tools/r16/RELEASE.md)，先只读核对真实握手。见 [P0–P3 验证报告](progress/153/r16/p0-p3.md)与[双方验收表](tools/r16/ACCEPTANCE.csv)。未上线。
 
 [Windows 执行器对照](progress/153/r14-preview/README.md)已形成 [0.9.1 预览接入](tools/r14/README.md)。仅试验只读控件加速，保留 0.9.0 基线和 R13.2 接入路径。未发布。
 

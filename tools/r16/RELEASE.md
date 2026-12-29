@@ -2,7 +2,20 @@
 
 版本 0.16.0-rc.1，协议 1，集成分支 `r16/integration`。原三套制品的源码为 `772c767e8e01d26d0a68a59a0a8c7dc4c0aae19b`。[153 原套件 97/97](../../progress/153/r16/README.md)，[原 full 现场验证](../../progress/153/r16/field.md)已取得双窗、后台保存、自绘点击及显示接回和归还证据。**修复版 full 另列于下。V2 联合验收未完成，不能替换生产。**
 
-## 修复版 full · f440cbd
+## 当前完整包 · 288282a
+
+使用 `R16-full-288282a.zip` 内的 `full-288282a/`。沿用 0.16.0-rc.1 和已有 Rust 调度器。必须按 buildId 和摘要成对锁定。[跨机验证与 136 项自动化](../../progress/153/r16/p0-p3.md)覆盖安装、复用、单次命令和受控应用效果。真实 GUI 与 V2 联合验收未签收。
+
+| 项目 | 值 |
+|---|---|
+| 源码 | `288282a31e8b622db23200941151314abef07694` |
+| buildId | `b0760d5d33877562877e82f420a484fb35ebbb72e988150bbcd04f972841f538` |
+| Provider SHA-256 | `39eeb65872e957be7061733eb2357174cc701137f2930aac4ffa0ce9b8eaf711` |
+| Windows SHA-256 | `46775e43229a529abdfc99f5bcfc7e5452e7059cbe6e038df4c81ea4bf1813b7` |
+| release.json SHA-256 | `e56abdae8d530e797cc2eed22153aeeaa712673434e6ef5b0160c50398b04692` |
+| 外层 ZIP SHA-256 | `e29b80d7ef5086220ee06af809145dc7ccdcb0479c2bcc120a98433477c4664b` |
+
+## 历史修复版 full · f440cbd
 
 153 使用原有 Rust 二进制与固定运行时构建。中继在启动前拒绝时显式证明没有启动 worker。Provider 不会把同一错误码、EOF 或旧实例未确认当作该证明。退役回归 6/6 通过，另在断开状态实测修复源码的只读拒绝及正常退役。check-pair 和取回摘要已核对。此次未重跑原 full 的真实输入。
 
@@ -19,7 +32,7 @@
 
 ## 交给接入方
 
-按 [V2 合并建议书](V2-MERGE.md)只接入上表的修复版 full。先以 `mode: "view"` 核对真实握手和观察，再在同一构建上按授权开通业务会话。下表保留原三批分工，read 和 business 未重建。若只为阅读接口或独立实现接入，参考 [差异和接入约定](COMPATIBILITY.md)、[声明](provider/index.d.mts) 和 [带类型的独立调用示例](examples/consumer.mts)。V2 自行映射原工具、权限、回调和版本锁，其他项目不需要 PI Coffee。首次合规观察前不启动助手。模型不能控制目标连接或指定操作号。
+按 [V2 合并建议书](V2-MERGE.md)只接入当前 288282a full。先以 `mode: "view"` 核对真实握手和观察，再在同一构建上按授权开通业务会话。下表保留原三批分工，read 和 business 未重建。若只为阅读接口或独立实现接入，参考 [差异和接入约定](COMPATIBILITY.md)、[声明](provider/index.d.mts) 和 [带类型的独立调用示例](examples/consumer.mts)。V2 自行映射原工具、权限、回调和版本锁，其他项目不需要 PI Coffee。首次合规观察前不启动助手。模型不能控制目标连接或指定操作号。
 
 | 交付 | 适用范围 | 现状 |
 |---|---|---|

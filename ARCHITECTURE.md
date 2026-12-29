@@ -2,7 +2,7 @@
 
 2026-12-29 · Windows 接入与升级的验收依据。用户目标见 [goal.md](goal.md)，日常行为见 [WORKFLOW.md](WORKFLOW.md)，已实现范围见 [STATUS.md](STATUS.md)。
 
-**目标架构。** PI Coffee 优先使用自己的通用 LocalSend 能力投递助手安装包。首次合规的窗口观察才启动准备。助手已匹配且完整时跳过传输。运行时默认使用 MCP 或宿主适配器和 SSH 双向 RPC，另设 [P3 的 CLI 备用入口](#cli)。当前候选 `f440cbd` 仅有第三级传包方式，尚无 P3 入口。
+**目标架构。** PI Coffee 优先使用自己的通用 LocalSend 能力投递助手安装包。首次合规的窗口观察才启动准备。助手已匹配且完整时跳过传输。运行时默认使用 MCP 或宿主适配器和 SSH 双向 RPC，另设 [P3 的 CLI 备用入口](#cli)。[288282a 候选](progress/153/r16/p0-p3.md)已交付传输编排和两层 CLI。PI Coffee 通用 LocalSend 需接入方提供适配。
 
 ```text
 Agent

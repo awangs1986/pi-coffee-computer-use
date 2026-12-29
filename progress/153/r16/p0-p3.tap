@@ -1,0 +1,828 @@
+TAP version 13
+# Subtest: ordinary activity in another window preserves a background edit, explicit takeover cancels even during scheduling
+ok 1 - ordinary activity in another window preserves a background edit, explicit takeover cancels even during scheduling
+  ---
+  duration_ms: 124.4716
+  type: 'test'
+  ...
+# Subtest: a stale token never grants fallback, confirmed unsupported background offers a fresh view, ambiguity cancels the offer
+ok 2 - a stale token never grants fallback, confirmed unsupported background offers a fresh view, ambiguity cancels the offer
+  ---
+  duration_ms: 42.5478
+  type: 'test'
+  ...
+# Subtest: view, old control references, background-only restrictions and lost focus block input
+ok 3 - view, old control references, background-only restrictions and lost focus block input
+  ---
+  duration_ms: 110.4889
+  type: 'test'
+  ...
+# Subtest: an independent client gets semantic hints first and is blocked from retrying an unknown attempt
+ok 4 - an independent client gets semantic hints first and is blocked from retrying an unknown attempt
+  ---
+  duration_ms: 218.5599
+  type: 'test'
+  ...
+# Subtest: a refused background edit can finish once in the selected window only when interruption is allowed
+ok 5 - a refused background edit can finish once in the selected window only when interruption is allowed
+  ---
+  duration_ms: 278.2895
+  type: 'test'
+  ...
+# Subtest: the reference client checks its handshake, uses one background edit and reads the new value before stopping
+ok 6 - the reference client checks its handshake, uses one background edit and reads the new value before stopping
+  ---
+  duration_ms: 100.4188
+  type: 'test'
+  ...
+# Subtest: losing the only write reply reopens the same login and reconciles the original ID before readback
+ok 7 - losing the only write reply reopens the same login and reconciles the original ID before readback
+  ---
+  duration_ms: 80.6614
+  type: 'test'
+  ...
+# Subtest: unknown with no device evidence stays verify-only even if the text appears correct
+ok 8 - unknown with no device evidence stays verify-only even if the text appears correct
+  ---
+  duration_ms: 66.2668
+  type: 'test'
+  ...
+# Subtest: a stopped caller returns the writer once and rejects all later edits
+ok 9 - a stopped caller returns the writer once and rejects all later edits
+  ---
+  duration_ms: 25.9079
+  type: 'test'
+  ...
+# Subtest: P3-2: a command-only host edits and verifies one window across independent SSH requests
+ok 10 - P3-2: a command-only host edits and verifies one window across independent SSH requests
+  ---
+  duration_ms: 278.0888
+  type: 'test'
+  ...
+# Subtest: P3: unavailable stream establishment falls back before open, an authorization failure does not
+ok 11 - P3: unavailable stream establishment falls back before open, an authorization failure does not
+  ---
+  duration_ms: 335.2121
+  type: 'test'
+  ...
+# Subtest: P3: RPC loss after writing switches the next observation to CLI, verifying the original operation once
+ok 12 - P3: RPC loss after writing switches the next observation to CLI, verifying the original operation once
+  ---
+  duration_ms: 244.325
+  type: 'test'
+  ...
+# (node:10252) ExperimentalWarning: The MockTimers API is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: P3: the CLI session retains a live worker between commands and ends its lease on cancellation
+ok 13 - P3: the CLI session retains a live worker between commands and ends its lease on cancellation
+  ---
+  duration_ms: 171.2967
+  type: 'test'
+  ...
+# Subtest: P2: the public status distinguishes a verified cache hit from a fresh upload and an unverified launch
+ok 14 - P2: the public status distinguishes a verified cache hit from a fresh upload and an unverified launch
+  ---
+  duration_ms: 171.8119
+  type: 'test'
+  ...
+# Subtest: P3: losing a heartbeat still allows one acknowledged stop on the same CLI session
+ok 15 - P3: losing a heartbeat still allows one acknowledged stop on the same CLI session
+  ---
+  duration_ms: 165.002
+  type: 'test'
+  ...
+# Subtest: P3: stop cancels an in-flight command before waiting on the independent close receipt
+ok 16 - P3: stop cancels an in-flight command before waiting on the independent close receipt
+  ---
+  duration_ms: 220.0055
+  type: 'test'
+  ...
+# Subtest: Recovered device response survives loss of the acknowledgement, without repeating a save
+ok 17 - Recovered device response survives loss of the acknowledgement, without repeating a save
+  ---
+  duration_ms: 110.5119
+  type: 'test'
+  ...
+# Subtest: Different tasks cannot resolve pending work, missing evidence cannot release a writer
+ok 18 - Different tasks cannot resolve pending work, missing evidence cannot release a writer
+  ---
+  duration_ms: 37.0321
+  type: 'test'
+  ...
+# Subtest: A locked desktop retires the old view and resumes on a fresh inspect only
+ok 19 - A locked desktop retires the old view and resumes on a fresh inspect only
+  ---
+  duration_ms: 5.9993
+  type: 'test'
+  ...
+# Subtest: Driver failure can repeat a read only, never steal a new login
+ok 20 - Driver failure can repeat a read only, never steal a new login
+  ---
+  duration_ms: 7.4324
+  type: 'test'
+  ...
+# Subtest: Host and device settle the original save across a dropped link before the next control
+ok 21 - Host and device settle the original save across a dropped link before the next control
+  ---
+  duration_ms: 129.4819
+  type: 'test'
+  ...
+# Subtest: unresolved input on the same device is fenced across unrelated provider roots and domains
+ok 22 - unresolved input on the same device is fenced across unrelated provider roots and domains
+  ---
+  duration_ms: 26.8455
+  type: 'test'
+  ...
+# Subtest: wrong operation identity and contradictory delivery cannot settle a run, reopen or receipt
+ok 23 - wrong operation identity and contradictory delivery cannot settle a run, reopen or receipt
+  ---
+  duration_ms: 312.6253
+  type: 'test'
+  ...
+# Subtest: C1: LocalSend can lose its reply after delivery; verified ZIP is installed once, then reused
+ok 24 - C1: LocalSend can lose its reply after delivery; verified ZIP is installed once, then reused
+  ---
+  duration_ms: 3932.5515
+  type: 'test'
+  ...
+# Subtest: C1: a corrupt LocalSend copy is isolated before scp to the same binding
+ok 25 - C1: a corrupt LocalSend copy is isolated before scp to the same binding
+  ---
+  duration_ms: 3929.8949
+  type: 'test'
+  ...
+# Subtest: C1: binary stream delivers the pinned ZIP after both file services fail
+ok 26 - C1: binary stream delivers the pinned ZIP after both file services fail
+  ---
+  duration_ms: 4677.4834
+  type: 'test'
+  ...
+# Subtest: C1: truncated binary stream falls back to numbered PowerShell parts and leaves no transfer files
+ok 27 - C1: truncated binary stream falls back to numbered PowerShell parts and leaves no transfer files
+  ---
+  duration_ms: 4957.2264
+  type: 'test'
+  ...
+# Subtest: C1: failed stream and interrupted second part report exhaustion, no activation or orphan
+ok 28 - C1: failed stream and interrupted second part report exhaustion, no activation or orphan
+  ---
+  duration_ms: 2497.1594
+  type: 'test'
+  ...
+# Subtest: C1: native scp is pinned to one OpenSSH destination and cannot accept a remote command
+ok 29 - C1: native scp is pinned to one OpenSSH destination and cannot accept a remote command
+  ---
+  duration_ms: 11.1394
+  type: 'test'
+  ...
+# Subtest: C1: reject redirected destination before calling any Host upload service
+ok 30 - C1: reject redirected destination before calling any Host upload service
+  ---
+  duration_ms: 1472.7928
+  type: 'test'
+  ...
+# Subtest: C1: an asynchronous telemetry error cannot veto deployment or become unhandled
+ok 31 - C1: an asynchronous telemetry error cannot veto deployment or become unhandled
+  ---
+  duration_ms: 2877.2018
+  type: 'test'
+  ...
+# Subtest: C1: revocation stops a stalled external uploader without switching targets or waiting for its return
+ok 32 - C1: revocation stops a stalled external uploader without switching targets or waiting for its return
+  ---
+  duration_ms: 1431.9402
+  type: 'test'
+  ...
+# Subtest: C1: expiry cancels a stalled uploader and scp uses a fresh target path
+ok 33 - C1: expiry cancels a stalled uploader and scp uses a fresh target path
+  ---
+  duration_ms: 4248.0566
+  type: 'test'
+  ...
+# Subtest: C1: only pwsh, lazy first installation followed by reuse on a fresh connection
+ok 34 - C1: only pwsh, lazy first installation followed by reuse on a fresh connection
+  ---
+  duration_ms: 224.2755
+  type: 'test'
+  ...
+# Subtest: C1: absent pins, corrupt archive, lost SSH and stale runtime fail in their own phase
+ok 35 - C1: absent pins, corrupt archive, lost SSH and stale runtime fail in their own phase
+  ---
+  duration_ms: 216.227
+  type: 'test'
+  ...
+# Subtest: Only a new control view of the selected window can write Unicode in background
+ok 36 - Only a new control view of the selected window can write Unicode in background
+  ---
+  duration_ms: 30.2627
+  type: 'test'
+  ...
+# Subtest: Background invocation must satisfy its postcondition. A replacement cannot inherit access
+ok 37 - Background invocation must satisfy its postcondition. A replacement cannot inherit access
+  ---
+  duration_ms: 5.9371
+  type: 'test'
+  ...
+# Subtest: Treat save as a request, then independently verify the selected window disappeared
+ok 38 - Treat save as a request, then independently verify the selected window disappeared
+  ---
+  duration_ms: 6.6127
+  type: 'test'
+  ...
+# Subtest: A focused local frame maps to the window once and loses its authority on focus change
+ok 39 - A focused local frame maps to the window once and loses its authority on focus change
+  ---
+  duration_ms: 93.6346
+  type: 'test'
+  ...
+# Subtest: Only foreground controls can type into a Document and perform frame-bound gestures
+ok 40 - Only foreground controls can type into a Document and perform frame-bound gestures
+  ---
+  duration_ms: 280.902
+  type: 'test'
+  ...
+# Subtest: A strict Cua refusal without committed differs from an interrupted attempt
+ok 41 - A strict Cua refusal without committed differs from an interrupted attempt
+  ---
+  duration_ms: 4.3118
+  type: 'test'
+  ...
+# Subtest: Close only the selected document and preserve restored tabs
+ok 42 - Close only the selected document and preserve restored tabs
+  ---
+  duration_ms: 89.2404
+  type: 'test'
+  ...
+# Subtest: R14.1 foreground fallback is offered only for definite background refusal and a control grant
+ok 43 - R14.1 foreground fallback is offered only for definite background refusal and a control grant
+  ---
+  duration_ms: 6.518
+  type: 'test'
+  ...
+# Subtest: R14.1 WGC recovers only a read-only window crop, never reuses a Cua frame
+ok 44 - R14.1 WGC recovers only a read-only window crop, never reuses a Cua frame
+  ---
+  duration_ms: 4.662
+  type: 'test'
+  ...
+# Subtest: R14.1 an owned dialog gets its own view and closing it cannot prove parent closure
+ok 45 - R14.1 an owned dialog gets its own view and closing it cannot prove parent closure
+  ---
+  duration_ms: 4.987
+  type: 'test'
+  ...
+# Subtest: R14.1 optional UIA requires a quiesced writer and a fresh native reference
+ok 46 - R14.1 optional UIA requires a quiesced writer and a fresh native reference
+  ---
+  duration_ms: 4.061
+  type: 'test'
+  ...
+# Subtest: separate local command pipes share one assistant from open through close
+ok 47 - separate local command pipes share one assistant from open through close
+  ---
+  duration_ms: 259.8518
+  type: 'test'
+  ...
+# Subtest: wrong session, repeated id and second open cannot inject an operation
+ok 48 - wrong session, repeated id and second open cannot inject an operation
+  ---
+  duration_ms: 372.5354
+  type: 'test'
+  ...
+# Subtest: relay -Once processes use a single interactive endpoint and preserve exact Unicode
+ok 49 - relay -Once processes use a single interactive endpoint and preserve exact Unicode
+  ---
+  duration_ms: 3506.5647
+  type: 'test'
+  ...
+# Subtest: real read worker refuses control and still acknowledges CLI heartbeat and release
+ok 50 - real read worker refuses control and still acknowledges CLI heartbeat and release
+  ---
+  duration_ms: 393.5496
+  type: 'test'
+  ...
+# Subtest: invalid single command fails without echoing the private session
+ok 51 - invalid single command fails without echoing the private session
+  ---
+  duration_ms: 777.7508
+  type: 'test'
+  ...
+# Subtest: loss of an in-flight CLI client stops the assistant before another dispatch
+ok 52 - loss of an in-flight CLI client stops the assistant before another dispatch
+  ---
+  duration_ms: 58.3744
+  type: 'test'
+  ...
+# Subtest: register only direct launches, probe just the requested identities including session 0
+ok 53 - register only direct launches, probe just the requested identities including session 0
+  ---
+  duration_ms: 5.947
+  type: 'test'
+  ...
+# Subtest: REPORT persists a redacted failure and appends notes without another device call
+ok 54 - REPORT persists a redacted failure and appends notes without another device call
+  ---
+  duration_ms: 74.7548
+  type: 'test'
+  ...
+# Subtest: business failure for an observed window leaves the original successful observation unchanged
+ok 55 - business failure for an observed window leaves the original successful observation unchanged
+  ---
+  duration_ms: 48.1842
+  type: 'test'
+  ...
+# Subtest: only attributed processes reach consolidated reminders and a fresh probe confirms exit
+ok 56 - only attributed processes reach consolidated reminders and a fresh probe confirms exit
+  ---
+  duration_ms: 154.7987
+  type: 'test'
+  ...
+# Subtest: ungranted and closed sessions cannot add process ownership or perform cleanup input
+ok 57 - ungranted and closed sessions cannot add process ownership or perform cleanup input
+  ---
+  duration_ms: 43.8215
+  type: 'test'
+  ...
+# Subtest: an unresolved operation suppresses a reminder and preserves the process for later verification
+ok 58 - an unresolved operation suppresses a reminder and preserves the process for later verification
+  ---
+  duration_ms: 67.2977
+  type: 'test'
+  ...
+# Subtest: Rust admits one semantic action per operation and refuses foreground on a background lease
+ok 59 - Rust admits one semantic action per operation and refuses foreground on a background lease
+  ---
+  duration_ms: 45.6251
+  type: 'test'
+  ...
+# Subtest: a second project cannot write on the same desktop until the previous writer releases
+ok 60 - a second project cannot write on the same desktop until the previous writer releases
+  ---
+  duration_ms: 6.2335
+  type: 'test'
+  ...
+# Subtest: active desktop remains borrowed, with zero display starts and no attempt to reclaim after takeover
+ok 61 - active desktop remains borrowed, with zero display starts and no attempt to reclaim after takeover
+  ---
+  duration_ms: 49.7371
+  type: 'test'
+  ...
+# Subtest: locked sessions require delegated recovery and return to the same protected login
+ok 62 - locked sessions require delegated recovery and return to the same protected login
+  ---
+  duration_ms: 20.9134
+  type: 'test'
+  ...
+# Subtest: reconnection cannot imply authority to establish a new login
+ok 63 - reconnection cannot imply authority to establish a new login
+  ---
+  duration_ms: 8.5804
+  type: 'test'
+  ...
+# Subtest: C8: enable a disabled RDP endpoint only on an authorized recovery, and verify before connecting
+ok 64 - C8: enable a disabled RDP endpoint only on an authorized recovery, and verify before connecting
+  ---
+  duration_ms: 14.4595
+  type: 'test'
+  ...
+# Subtest: C8: disabled, unknown, refused or unverified RDP never launches a client or worker
+ok 65 - C8: disabled, unknown, refused or unverified RDP never launches a client or worker
+  ---
+  duration_ms: 36.4867
+  type: 'test'
+  ...
+# Subtest: unbranded caller saves once, closes, reopens and independently verifies full text
+ok 66 - unbranded caller saves once, closes, reopens and independently verifies full text
+  ---
+  duration_ms: 261.7059
+  type: 'test'
+  ...
+# Subtest: a clean evidence index never grants production approval or accepts mismatched, missing or simulated samples
+ok 67 - a clean evidence index never grants production approval or accepts mismatched, missing or simulated samples
+  ---
+  duration_ms: 2.7709
+  type: 'test'
+  ...
+# Subtest: P2: a managed build needs the actual host, a verified cold delivery and zero-transfer reuse
+ok 68 - P2: a managed build needs the actual host, a verified cold delivery and zero-transfer reuse
+  ---
+  duration_ms: 2.7599
+  type: 'test'
+  ...
+# Subtest: a frame exceeding its byte budget closes before a newline and cannot release a trailing frame
+ok 69 - a frame exceeding its byte budget closes before a newline and cannot release a trailing frame
+  ---
+  duration_ms: 6.1123
+  type: 'test'
+  ...
+# Subtest: split UTF-8 and coalesced frames use separate limits
+ok 70 - split UTF-8 and coalesced frames use separate limits
+  ---
+  duration_ms: 0.9183
+  type: 'test'
+  ...
+# Subtest: malformed UTF-8 cannot silently change an input value
+ok 71 - malformed UTF-8 cannot silently change an input value
+  ---
+  duration_ms: 0.6545
+  type: 'test'
+  ...
+# Subtest: P3-1: an independent command can check a bound session without connecting to the device
+ok 72 - P3-1: an independent command can check a bound session without connecting to the device
+  ---
+  duration_ms: 143.5616
+  type: 'test'
+  ...
+# Subtest: separate CLI processes select, edit once, read back, query the trusted receipt and stop one session
+ok 73 - separate CLI processes select, edit once, read back, query the trusted receipt and stop one session
+  ---
+  duration_ms: 819.3109
+  type: 'test'
+  ...
+# Subtest: lost edit reply keeps its original operation across command exits and blocks replays
+ok 74 - lost edit reply keeps its original operation across command exits and blocks replays
+  ---
+  duration_ms: 931.0067
+  type: 'test'
+  ...
+# Subtest: a lost local CLI process cannot cause a second write with the same control view
+ok 75 - a lost local CLI process cannot cause a second write with the same control view
+  ---
+  duration_ms: 765.3316
+  type: 'test'
+  ...
+# Subtest: command arguments cannot change session identity, authority or the receipt to query
+ok 76 - command arguments cannot change session identity, authority or the receipt to query
+  ---
+  duration_ms: 1136.9958
+  type: 'test'
+  ...
+# Subtest: malformed stdin and missing bindings return one structured failure without remote work
+ok 77 - malformed stdin and missing bindings return one structured failure without remote work
+  ---
+  duration_ms: 477.1025
+  type: 'test'
+  ...
+# Subtest: idle expiry and task cancellation retire the endpoint and release the original session
+ok 78 - idle expiry and task cancellation retire the endpoint and release the original session
+  ---
+  duration_ms: 573.7408
+  type: 'test'
+  ...
+# Subtest: when a previous tool already dispatched, CLI can reconcile but cannot write until the outcome is known
+ok 79 - when a previous tool already dispatched, CLI can reconcile but cannot write until the outcome is known
+  ---
+  duration_ms: 296.0572
+  type: 'test'
+  ...
+# Subtest: stop must report an unconfirmed display return even after the worker stopped
+ok 80 - stop must report an unconfirmed display return even after the worker stopped
+  ---
+  duration_ms: 265.8102
+  type: 'test'
+  ...
+# Subtest: CLI handoff drops tool-window authority and starts with a fresh observation and delivered crop
+ok 81 - CLI handoff drops tool-window authority and starts with a fresh observation and delivered crop
+  ---
+  duration_ms: 390.9702
+  type: 'test'
+  ...
+# Subtest: the packaged example drives a task without MCP, host configuration or a remote device
+ok 82 - the packaged example drives a task without MCP, host configuration or a remote device
+  ---
+  duration_ms: 1003.8993
+  type: 'test'
+  ...
+# Subtest: CLI receipt still names the original operation after a read cannot verify the outcome
+ok 83 - CLI receipt still names the original operation after a read cannot verify the outcome
+  ---
+  duration_ms: 1043.8059
+  type: 'test'
+  ...
+# Subtest: a control grant alone cannot launch, impose a program policy, or reopen
+ok 84 - a control grant alone cannot launch, impose a program policy, or reopen
+  ---
+  duration_ms: 77.9986
+  type: 'test'
+  ...
+# Subtest: document handoff uses the trusted policy, never a tool-supplied path or launch arguments
+ok 85 - document handoff uses the trusted policy, never a tool-supplied path or launch arguments
+  ---
+  duration_ms: 51.1405
+  type: 'test'
+  ...
+# Subtest: an installed application needs fresh control, starts once, and is then reused
+ok 86 - an installed application needs fresh control, starts once, and is then reused
+  ---
+  duration_ms: 9.5362
+  type: 'test'
+  ...
+# Subtest: newly visible app, injected arguments and background-only mode never launch
+ok 87 - newly visible app, injected arguments and background-only mode never launch
+  ---
+  duration_ms: 2.1397
+  type: 'test'
+  ...
+# Subtest: document handoff proves the new selected tab without claiming the old user process
+ok 88 - document handoff proves the new selected tab without claiming the old user process
+  ---
+  duration_ms: 4.6231
+  type: 'test'
+  ...
+# Subtest: control alone permits existing windows but no launch ticket, document activation or forged launch
+ok 89 - control alone permits existing windows but no launch ticket, document activation or forged launch
+  ---
+  duration_ms: 0.6998
+  type: 'test'
+  ...
+# Subtest: losing the borrowed display during document lookup refuses input before dispatch
+ok 90 - losing the borrowed display during document lookup refuses input before dispatch
+  ---
+  duration_ms: 101.6463
+  type: 'test'
+  ...
+# Subtest: a callback that closes the session cannot later yield a control observation
+ok 91 - a callback that closes the session cannot later yield a control observation
+  ---
+  duration_ms: 48.6856
+  type: 'test'
+  ...
+# Subtest: closing during the post-observation resource callback suppresses the now stale view
+ok 92 - closing during the post-observation resource callback suppresses the now stale view
+  ---
+  duration_ms: 33.9558
+  type: 'test'
+  ...
+# Subtest: reopen refuses the old seat when takeover is seen at the final dispatch boundary
+ok 93 - reopen refuses the old seat when takeover is seen at the final dispatch boundary
+  ---
+  duration_ms: 50.4778
+  type: 'test'
+  ...
+# Subtest: inspect returns IDs only for ambiguity, filters before paging and retires a vanished HWND
+ok 94 - inspect returns IDs only for ambiguity, filters before paging and retires a vanished HWND
+  ---
+  duration_ms: 58.5549
+  type: 'test'
+  ...
+# Subtest: only the selected native pixel rectangle leaves a stable window
+ok 95 - only the selected native pixel rectangle leaves a stable window
+  ---
+  duration_ms: 49.0612
+  type: 'test'
+  ...
+# Subtest: next batch sees only registered launches after a Host restart and a new turn
+ok 96 - next batch sees only registered launches after a Host restart and a new turn
+  ---
+  duration_ms: 44.1109
+  type: 'test'
+  ...
+# Subtest: a complete check confirms exit even when a different process has reused the PID
+ok 97 - a complete check confirms exit even when a different process has reused the PID
+  ---
+  duration_ms: 50.3112
+  type: 'test'
+  ...
+# Subtest: a failed, partial, outdated or wrong-login probe is inconclusive and preserves the original registration
+ok 98 - a failed, partial, outdated or wrong-login probe is inconclusive and preserves the original registration
+  ---
+  duration_ms: 29.5505
+  type: 'test'
+  ...
+# Subtest: reminders ignore working-set noise, verify-only probes and duplicate calls but escalate once for a low-memory signal
+ok 99 - reminders ignore working-set noise, verify-only probes and duplicate calls but escalate once for a low-memory signal
+  ---
+  duration_ms: 92.3477
+  type: 'test'
+  ...
+# Subtest: a user request, unsaved work, shared app or pending operation prevents a release suggestion, across turns
+ok 100 - a user request, unsaved work, shared app or pending operation prevents a release suggestion, across turns
+  ---
+  duration_ms: 136.6285
+  type: 'test'
+  ...
+# Subtest: concurrent launch receipts survive, child attribution requires a live parent record and duplicate registration is idempotent
+ok 101 - concurrent launch receipts survive, child attribution requires a live parent record and duplicate registration is idempotent
+  ---
+  duration_ms: 70.9786
+  type: 'test'
+  ...
+# Subtest: invalid or ambiguous identity never becomes a task-owned release candidate
+ok 102 - invalid or ambiguous identity never becomes a task-owned release candidate
+  ---
+  duration_ms: 23.1399
+  type: 'test'
+  ...
+# Subtest: R13 reconnect rejects a changed login, an authorized new login starts without the prior view
+ok 103 - R13 reconnect rejects a changed login, an authorized new login starts without the prior view
+  ---
+  duration_ms: 119.2815
+  type: 'test'
+  ...
+# Subtest: R07 R11 R12 retirement and new grants cannot turn an unproved write into a second dispatch
+ok 104 - R07 R11 R12 retirement and new grants cannot turn an unproved write into a second dispatch
+  ---
+  duration_ms: 332.4907
+  type: 'test'
+  ...
+# Subtest: R07 R15 EOF, non-protocol output and mismatched line IDs isolate one write without breaking subsequent reads
+ok 105 - R07 R15 EOF, non-protocol output and mismatched line IDs isolate one write without breaking subsequent reads
+  ---
+  duration_ms: 249.27
+  type: 'test'
+  ...
+# Subtest: an unpinned runtime archive cannot become a release
+ok 106 - an unpinned runtime archive cannot become a release
+  ---
+  duration_ms: 144.4446
+  type: 'test'
+  ...
+# Subtest: P0 tarball accepts its paired read-only worker and refuses control and other profiles
+ok 107 - P0 tarball accepts its paired read-only worker and refuses control and other profiles
+  ---
+  duration_ms: 13297.5127
+  type: 'test'
+  ...
+# Subtest: offline installation of the business tarball runs public consumer scenarios without host configuration
+ok 108 - offline installation of the business tarball runs public consumer scenarios without host configuration
+  ---
+  duration_ms: 16388.5783
+  type: 'test'
+  ...
+# Subtest: the full release must match both external pins and its declared source before staging
+ok 109 - the full release must match both external pins and its declared source before staging
+  ---
+  duration_ms: 21923.1795
+  type: 'test'
+  ...
+# Subtest: a failed lookup is traceable after restart even without a device or operation id
+ok 110 - a failed lookup is traceable after restart even without a device or operation id
+  ---
+  duration_ms: 39.8869
+  type: 'test'
+  ...
+# Subtest: an agent can append its hypothesis to a retained failure without duplicating it or editing the device facts
+ok 111 - an agent can append its hypothesis to a retained failure without duplicating it or editing the device facts
+  ---
+  duration_ms: 50.5139
+  type: 'test'
+  ...
+# Subtest: successful calls stay out of diagnostics unless the agent reports a business failure for that task
+ok 112 - successful calls stay out of diagnostics unless the agent reports a business failure for that task
+  ---
+  duration_ms: 38.6546
+  type: 'test'
+  ...
+# Subtest: parallel redelivery and concurrent notes preserve one immutable failure and its follow-up operation
+ok 113 - parallel redelivery and concurrent notes preserve one immutable failure and its follow-up operation
+  ---
+  duration_ms: 71.6364
+  type: 'test'
+  ...
+# Subtest: the diagnostic export excludes controls, paths, command lines, credentials and oversized content
+ok 114 - the diagnostic export excludes controls, paths, command lines, credentials and oversized content
+  ---
+  duration_ms: 97.3866
+  type: 'test'
+  ...
+# Subtest: filter by task, event, original operation or code and separate expected denials, stops and failures
+ok 115 - filter by task, event, original operation or code and separate expected denials, stops and failures
+  ---
+  duration_ms: 66.3505
+  type: 'test'
+  ...
+# Subtest: an authorization refusal is retained verbatim without credentials
+ok 116 - an authorization refusal is retained verbatim without credentials
+  ---
+  duration_ms: 17.4127
+  type: 'test'
+  ...
+# Subtest: each task has bounded report history, and successful traffic does not evict failures
+ok 117 - each task has bounded report history, and successful traffic does not evict failures
+  ---
+  duration_ms: 1698.442
+  type: 'test'
+  ...
+# Subtest: Work receives desktop launch and combines with its existing command ledger for a single reminder
+ok 118 - Work receives desktop launch and combines with its existing command ledger for a single reminder
+  ---
+  duration_ms: 4.4619
+  type: 'test'
+  ...
+# Subtest: a disconnected relay can prove it never started a replacement worker
+ok 119 - a disconnected relay can prove it never started a replacement worker
+  ---
+  duration_ms: 209.0914
+  type: 'test'
+  ...
+# Subtest: a prior unconfirmed release blocks version replacement even after explicit close
+ok 120 - a prior unconfirmed release blocks version replacement even after explicit close
+  ---
+  duration_ms: 26.1553
+  type: 'test'
+  ...
+# Subtest: a healthy replacement drains the old stream then admits only a fresh observation
+ok 121 - a healthy replacement drains the old stream then admits only a fresh observation
+  ---
+  duration_ms: 24.5106
+  type: 'test'
+  ...
+# Subtest: invalid protocol and premature EOF are isolated from the next healthy consumer
+ok 122 - invalid protocol and premature EOF are isolated from the next healthy consumer
+  ---
+  duration_ms: 40.5093
+  type: 'test'
+  ...
+# Subtest: retirement waits for interrupted worker release and preserves a negative acknowledgement
+ok 123 - retirement waits for interrupted worker release and preserves a negative acknowledgement
+  ---
+  duration_ms: 49.9599
+  type: 'test'
+  ...
+# Subtest: retirement waits for interrupted display release and preserves a negative acknowledgement
+ok 124 - retirement waits for interrupted display release and preserves a negative acknowledgement
+  ---
+  duration_ms: 48.613
+  type: 'test'
+  ...
+# Subtest: the packaged Rust chooser resolves title before app and reports every exact duplicate
+ok 125 - the packaged Rust chooser resolves title before app and reports every exact duplicate
+  ---
+  duration_ms: 50.4672
+  type: 'test'
+  ...
+# Subtest: independent caller can search locally and inspect one window without product configuration
+ok 126 - independent caller can search locally and inspect one window without product configuration
+  ---
+  duration_ms: 142.4136
+  type: 'test'
+  ...
+# Subtest: malformed observation parameters never start the display or a remote stream
+ok 127 - malformed observation parameters never start the display or a remote stream
+  ---
+  duration_ms: 218.8471
+  type: 'test'
+  ...
+# Subtest: the installed example leaves no real user ledger or synthetic reports after exit
+ok 128 - the installed example leaves no real user ledger or synthetic reports after exit
+  ---
+  duration_ms: 185.0984
+  type: 'test'
+  ...
+# Subtest: a text-only caller can still inspect controls but can never receive or act on image data
+ok 129 - a text-only caller can still inspect controls but can never receive or act on image data
+  ---
+  duration_ms: 63.6561
+  type: 'test'
+  ...
+# Subtest: the caller receives pixel actions only for a delivered, focused, matching crop, and can consume it once
+ok 130 - the caller receives pixel actions only for a delivered, focused, matching crop, and can consume it once
+  ---
+  duration_ms: 239.5172
+  type: 'test'
+  ...
+# Subtest: verified disk change permits same-turn close, then only the trusted new instance proves reopen
+ok 131 - verified disk change permits same-turn close, then only the trusted new instance proves reopen
+  ---
+  duration_ms: 133.4905
+  type: 'test'
+  ...
+# Subtest: lost delivery receipt freezes writes across reconnect even if the file later matches
+ok 132 - lost delivery receipt freezes writes across reconnect even if the file later matches
+  ---
+  duration_ms: 30.1238
+  type: 'test'
+  ...
+# Subtest: Closing another tab cannot attest the saved document, the matching tab can
+ok 133 - Closing another tab cannot attest the saved document, the matching tab can
+  ---
+  duration_ms: 95.5392
+  type: 'test'
+  ...
+# Subtest: Lost save reply reconciles against the original disk target and only its own persistent ack
+ok 134 - Lost save reply reconciles against the original disk target and only its own persistent ack
+  ---
+  duration_ms: 93.8296
+  type: 'test'
+  ...
+# Subtest: An opened path is enough to show change, and same-window reopen requires a trusted tab transition and real text
+ok 135 - An opened path is enough to show change, and same-window reopen requires a trusted tab transition and real text
+  ---
+  duration_ms: 98.7486
+  type: 'test'
+  ...
+# Subtest: Save As is attributed only to the owned dialog and never confirms an overwrite by itself
+ok 136 - Save As is attributed only to the owned dialog and never confirms an overwrite by itself
+  ---
+  duration_ms: 79.4604
+  type: 'test'
+  ...
+1..136
+# tests 136
+# suites 0
+# pass 136
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 73732.8713

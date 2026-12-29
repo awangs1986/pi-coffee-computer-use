@@ -2,7 +2,7 @@
 
 依据 [开发方案 r1 及 12 月 29 日补充](PLAN.md) · Windows 首版。01–16 和新增的 20–21 由 Computer Use 团队交付，17–19 由双方共同验收。文内编号供排期引用，尚未发布到 Gitea。[153 已执行 97 项自动化用例](../../progress/153/r16/README.md)，真实交互按验收表单列。
 
-**执行状态**　01–16 原范围已集成，未正式验收。[票 03 新增的分级传输要求](#transfer)和 [P3 的 CLI 入口](#cli)待实现。逐票提交和检查见 [Comments](EXECUTION.md#comments) 和 [Checks run](EXECUTION.md#checks-run)。联合工单 17–19 依用户指令留待 V2。
+**执行状态**　01–16 原范围已集成，未正式验收。[票 03 新增的分级传输要求](#transfer)和 [P3 的 CLI 入口](#cli)已完成独立实现。[136 项与跨机记录](../../progress/153/r16/p0-p3.md)区分真实传输、进程和窗口替身。下列勾选框保留正式验收状态。逐票提交和检查见 [Comments](EXECUTION.md#comments) 和 [Checks run](EXECUTION.md#checks-run)。联合工单 17–19 依用户指令留待 V2。
 
 ## 交付与直接依赖
 
@@ -246,7 +246,7 @@
 <a id="cli"></a>
 ## P3　CLI 备用入口
 
-按 [Windows 架构](../../ARCHITECTURE.md#cli)分别验证 Agent 入口和设备通道。可复用双窗夹具，记录实际命中的入口、通道、助手实例、应用事件和停止确认。两项分别填写[验收表](ACCEPTANCE.csv)，不重复 17–19 的联合任务。
+按 [Windows 架构](../../ARCHITECTURE.md#cli)分别验证 Agent 入口和设备通道。票 20 通过实际 CLI 子进程和 bindCli 观察应用结果，票 21 通过 createComputerUse 的 execute 回调及真实 PowerShell 单次命令验证，确保测试能发现依赖长连接的问题。可复用双窗夹具，记录实际命中的入口、通道、助手实例、应用事件和停止确认。两项分别填写[验收表](ACCEPTANCE.csv)，不重复 17–19 的联合任务。
 
 ### 20　Agent 直接调用 Host CLI
 

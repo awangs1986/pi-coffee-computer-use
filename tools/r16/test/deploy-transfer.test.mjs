@@ -14,14 +14,14 @@ const windows={skip:process.platform!=='win32'};
 
 // The actual deployment commands run under a disposable LOCALAPPDATA. Only
 // the SSH transport and the interactive application are external fixtures.
-async function windowsHost(t,{binaryFailure=false,interrupt=false,spoof=false}={}){
+async function windowsHost(t,{binaryFailure=false,interrupt=false,spoof=false,sampleBytes=0}={}){
  const assets=await mkdtemp(join(tmpdir(),'cu-transfer-'));
  t.after(()=>rm(assets,{recursive:true,force:true,maxRetries:3}));
  const local=join(assets,'测试 target');
  await cp(new URL('../provider',import.meta.url),join(assets,'provider'),{recursive:true});
  await cp(new URL('../package.json',import.meta.url),join(assets,'package.json'));
  await cp(new URL('../windows/framing.mjs',import.meta.url),join(assets,'windows','framing.mjs'));
- const payload=(binaryFailure||interrupt)?randomBytes(1200*1024):'versioned sample';
+ const payload=sampleBytes?randomBytes(sampleBytes):(binaryFailure||interrupt)?randomBytes(1200*1024):'versioned sample';
  const manifest=JSON.stringify({'sample.txt':digest(payload)});
  await writeFile(join(assets,'files.json'),manifest);
  await writeFile(join(assets,'sample.txt'),payload);
@@ -54,11 +54,15 @@ async function windowsHost(t,{binaryFailure=false,interrupt=false,spoof=false}={
    child.stdin.end(input);
   });
  }
- const open=async()=>{
+ const open=async(managed={})=>{
   const provider=createComputerUse({assets,execute,transfer,root:options.root,current:options.current,
-   signal:options.signal,launch:(_,request)=>options.channel(request)});
+   signal:options.signal,launch:(_,request)=>options.channel(request),...managed});
   const session=await provider.open(binding());
-  try{return await session.inspect({window:'sample'})}
+  try{
+   const reply=await session.inspect({window:'sample'});
+   if(managed.transfer)return {reply,status:(await session.status()).result};
+   return reply;
+  }
   finally{await session.close()}
  };
  const base=join(local,'ComputerUse','windows');
@@ -219,4 +223,125 @@ test('C1: expiry cancels a stalled uploader and scp uses a fresh target path',wi
   assert.equal(await readFile(installed,'utf8'),payload);
   assert.deepEqual(calls,['abort','scp']);
  }finally{clearTimeout(timer);stalled.resolve()}
+});
+
+test('V2 LocalSend stages a ZIP above 4 MiB once despite lost ack and failed telemetry, then reuses',windows,async t=>{
+ const {bindR16Transfer}=await import('../integration/localsend.mts');
+ const {open,calls,archive,pins,installed,payload}=await windowsHost(t,{sampleBytes:5*1024*1024});
+ const receipts=[],attempts=[],ids=[];
+ const target={revision:'local-v1'};
+ const server={bind(bound){
+  calls.push('bind');
+  assert.equal(bound,target);
+  let copy;
+  return {
+   async send(file){
+    calls.push('send');
+    ids.push(file.operationId);
+    copy=file;
+    await copyFile(file.local,file.remote);
+    throw Error('reply lost');
+   },
+   async status(id){
+    calls.push('status');
+    ids.push(id);
+    return {operationId:id,state:'staged',bytes:copy.bytes,sha256:copy.sha256};
+   }
+  };
+ }};
+ function prepare(){
+  return bindR16Transfer({
+   binding:binding(),target,server,current:()=>true,signal:new AbortController().signal,
+   remainingMs:()=>340000,reserveMs:100000,
+   scp:async()=>{calls.push('scp')},
+   async onReceipt(event){receipts.push(event);throw Error('observer unavailable')},
+   onAttempt:event=>attempts.push(event)
+  });
+ }
+ const cold=await open(prepare());
+ assert.equal(cold.reply.status,'ok');
+ assert.ok(archive.length>4*1024*1024);
+ assert.deepEqual(cold.status.deployment,{cached:false,deviceHash:pins.hash,bytes:archive.length});
+ assert.equal(digest(await readFile(installed)),digest(payload));
+ const warm=await open(prepare());
+ assert.equal(warm.reply.status,'ok');
+ assert.deepEqual(warm.status.deployment,{cached:true,deviceHash:pins.hash,bytes:0});
+ assert.deepEqual(calls,['bind','send','status']);
+ assert.equal(ids[0],ids[1]);
+ assert.deepEqual(receipts,[{operationId:ids[0],via:'status',state:'staged',bytes:archive.length,sha256:pins.hash}]);
+ assert.deepEqual(attempts,[{method:'localSend',state:'verified',size:archive.length,sha256:pins.hash}]);
+});
+
+test('V2 LocalSend not_sent lets R16 fall back once to a fresh SCP path',windows,async t=>{
+ const {bindR16Transfer}=await import('../integration/localsend.mts');
+ const {open,calls,events,installed,payload}=await windowsHost(t);
+ const receipts=[],paths=[];
+ const managed=bindR16Transfer({
+  binding:binding(),target:{revision:'local-v1'},current:()=>true,signal:new AbortController().signal,
+  remainingMs:()=>340000,reserveMs:100000,
+  server:{bind(){return {async send(file){
+   calls.push('send');
+   paths.push(file.remote);
+   return {operationId:file.operationId,state:'not_sent',bytes:0,reason:'private host information'};
+  }}}},
+  async scp(request){
+   calls.push('scp');
+   paths.push(request.destination.replaceAll('\\','/'));
+   await copyFile(request.source,request.destination);
+  },
+  onReceipt:event=>receipts.push(event),onAttempt:event=>events.push(event)
+ });
+ const {reply}=await open(managed);
+ assert.equal(reply.status,'ok');
+ assert.equal(await readFile(installed,'utf8'),payload);
+ assert.deepEqual(calls,['send','scp']);
+ assert.notEqual(paths[0],paths[1]);
+ assert.deepEqual(events.map(e=>[e.method,e.state]),[['localSend','failed'],['scp','verified']]);
+ assert.deepEqual(receipts.map(e=>[e.via,e.state]),[['send','not_sent']]);
+ assert.ok(!JSON.stringify(receipts).includes('private'));
+});
+
+test('V2 unresolved delivery with no verifiable ZIP stops before SCP, stream or chunks',windows,async t=>{
+ const {bindR16Transfer}=await import('../integration/localsend.mts');
+ const {open,calls,events,base}=await windowsHost(t);
+ const receipts=[];
+ const managed=bindR16Transfer({
+  binding:binding(),target:{revision:'local-v1'},current:()=>true,signal:new AbortController().signal,
+  remainingMs:()=>340000,reserveMs:100000,
+  server:{bind(){return {
+   async send({operationId}){calls.push('send');return {operationId,state:'unknown'}},
+   async status(operationId){calls.push('status');return {operationId,state:'unknown'}}
+  }}},
+  async scp(){calls.push('scp')},
+  onReceipt:event=>receipts.push(event),onAttempt:event=>events.push(event)
+ });
+ const {reply}=await open(managed);
+ assert.notEqual(reply.status,'ok');
+ assert.deepEqual(calls,['send','status']);
+ assert.deepEqual(events.map(e=>[e.method,e.state]),[['localSend','failed']]);
+ assert.deepEqual(receipts.map(e=>[e.via,e.state]),[['status','unknown']]);
+ assert.deepEqual(await readdir(base),[]);
+});
+
+test('V2 b04ce50 not_sent, broken SCP and a short binary stream reach PowerShell text in order',windows,async t=>{
+ const {bindR16Transfer}=await import('../integration/localsend.mts');
+ const {open,calls,events,base,payload,installed}=await windowsHost(t,{binaryFailure:true});
+ const managed=bindR16Transfer({
+  binding:binding(),target:{revision:'local-v1'},current:()=>true,signal:new AbortController().signal,
+  remainingMs:()=>340000,reserveMs:100000,
+  server:{bind(){return {async send({operationId}){
+   calls.push('localSend');
+   return {operationId,state:'not_sent',bytes:0};
+  }}}},
+  async scp(){calls.push('scp');throw Error('scp_failed')},
+  onAttempt:event=>events.push(event)
+ });
+ const {reply}=await open(managed);
+ assert.equal(reply.status,'ok');
+ assert.deepEqual(calls,['localSend','scp','stream','chunks','chunks']);
+ assert.deepEqual(events.map(e=>[e.method,e.state]),[
+  ['localSend','failed'],['scp','failed'],['stream','failed'],['chunks','verified']
+ ]);
+ assert.equal(digest(await readFile(installed)),digest(payload));
+ assert.equal((await readdir(base)).length,1);
 });

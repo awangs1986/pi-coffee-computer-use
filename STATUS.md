@@ -2,7 +2,9 @@
 
 **2026-12-29 · R16 P0–P3 独立代码已集成。** [288282a 完整包](tools/r16/RELEASE.md)包含[四级安装包传输](tools/r16/TRANSFER.md)、获准的 RDP 启用与回读、交付证据检查和 [Host / 设备端 CLI](tools/r16/CLI.md)。153 自动化 136/136。154 到 153 原生 scp 传输 62,929,579 字节，再次复用 0 字节。见[测试范围与首轮辅助进程收尾异常](progress/153/r16/p0-p3.md)。
 
-**仍待验收**　PI Coffee 通用 LocalSend 适配和真实网页工厂、新包真实 Windows GUI、授权启用已关闭的 RDP、实际旧版回退及联合工单 17–19。真实场景与受控样本分列于[验收表](tools/r16/ACCEPTANCE.csv)。未部署生产。
+**V2 通用 LocalSend**　已按 b04ce50 调用指南更新[包外参考适配器](tools/r16/integration/README.md)。[153 定向验证 16 项通过](progress/153/r16/localsend.md)，通用服务为替身，288282a 双包未变。
+
+**仍待验收**　V2 正式工厂接线、真实跨机直传及缓存复用、新包真实 Windows GUI、授权启用已关闭的 RDP、实际旧版回退及联合工单 17–19。真实场景与受控样本分列于[验收表](tools/r16/ACCEPTANCE.csv)。未部署生产。
 
 **[历史候选 f440cbd · 0.16.0-rc.1](tools/r16/RELEASE.md)**　[01–16 已集成](tools/r16/EXECUTION.md)。[153 已通过 97 项自动化](progress/153/r16/README.md)，[原 full 隔离实测](progress/153/r16/field.md)核实真实握手、同名选窗、后台中文保存、局部单击及原登录接回和锁回。发现断开时的停止误报，f440cbd 已修复，定向回归 6/6，真实断开分支通过，新 full 已在 153 构建并核对。首次显示归还异常的具体原因未确认。网页入口此前的 desktop_ssh_failed 仍待 V2 核对。旧 R14.2 设备来源、真实回退和 17–19 联合工单见[验收表](tools/r16/ACCEPTANCE.csv)。[V2 合并建议书](tools/r16/V2-MERGE.md)记录后续接入要求。
 

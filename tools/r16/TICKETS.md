@@ -68,7 +68,7 @@
 
 **交付**　依赖 02 可运行的候选和握手。已配置连接的用户第一次看窗就能用，后续自动复用。
 
-- [ ] **2026-12-29 补充 · C1**　V2 适配器接入 PI Coffee 通用 LocalSend 和原生 OpenSSH `scp`，独立 Provider 编排[四级传输](../../ARCHITECTURE.md#transfer)。通用接口由接入方提供，禁止在独立包内另建 PI Coffee 服务。通过[真实入口与降级用例](../../ARCHITECTURE.md#acceptance)核对每级顺序、停止条件、远端校验、首次握手和缓存复用。
+- [ ] **2026-12-29 补充 · C1**　V2 适配器接入 PI Coffee 通用 LocalSend 和原生 OpenSSH `scp`，独立 Provider 编排[四级传输](../../ARCHITECTURE.md#transfer)。已按 V2 b04ce50 调用指南在[包外适配器](integration/README.md)对接公开 Transfer 回调，使 V2 的目标和文件类型留在 Host。禁止在独立包内另建 PI Coffee 服务。[153 定向验证](../../progress/153/r16/localsend.md)使用替身，实际工厂尚待验收。通过[真实入口与降级用例](../../ARCHITECTURE.md#acceptance)核对每级顺序、停止条件、远端校验、首次握手和缓存复用。
 
 - [ ] R04、R05　C1 在干净目标首次合规观察自动准备，第二次匹配复用。常规 Windows PowerShell 与仅 pwsh 均能到达实际窗口，记录两次耗时和版本。无需配对、开发工具链、专用指令或持续开着 RDP。
 - [ ] R05、R15　缺包或不匹配时校验清单和摘要，分版本暂存并切换到最新兼容组合。复用仍核运行版本。失败指出安装或握手阶段，原包及普通 SSH 仍可用。

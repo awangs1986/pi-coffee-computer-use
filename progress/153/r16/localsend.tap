@@ -1,0 +1,106 @@
+TAP version 13
+# Subtest: V2 LocalSend stages a ZIP above 4 MiB once despite lost ack and failed telemetry, then reuses
+ok 1 - V2 LocalSend stages a ZIP above 4 MiB once despite lost ack and failed telemetry, then reuses
+  ---
+  duration_ms: 4630.0851
+  type: 'test'
+  ...
+# Subtest: V2 LocalSend not_sent lets R16 fall back once to a fresh SCP path
+ok 2 - V2 LocalSend not_sent lets R16 fall back once to a fresh SCP path
+  ---
+  duration_ms: 3715.5376
+  type: 'test'
+  ...
+# Subtest: V2 unresolved delivery with no verifiable ZIP stops before SCP, stream or chunks
+ok 3 - V2 unresolved delivery with no verifiable ZIP stops before SCP, stream or chunks
+  ---
+  duration_ms: 1844.2373
+  type: 'test'
+  ...
+# Subtest: V2 b04ce50 not_sent, broken SCP and a short binary stream reach PowerShell text in order
+ok 4 - V2 b04ce50 not_sent, broken SCP and a short binary stream reach PowerShell text in order
+  ---
+  duration_ms: 6603.515
+  type: 'test'
+  ...
+# Subtest: LocalSend evidence pairs one verified cold upload with its service receipt and silent reuse
+ok 5 - LocalSend evidence pairs one verified cold upload with its service receipt and silent reuse
+  ---
+  duration_ms: 3.6282
+  type: 'test'
+  ...
+# Subtest: V2 b04ce50 binds lazily and maps absolute paths and bytes with an independent ID
+ok 6 - V2 b04ce50 binds lazily and maps absolute paths and bytes with an independent ID
+  ---
+  duration_ms: 6.7734
+  type: 'test'
+  ...
+# Subtest: V2 LocalSend rejects incomplete or unrelated receipts and never exports the service reason
+ok 7 - V2 LocalSend rejects incomplete or unrelated receipts and never exports the service reason
+  ---
+  duration_ms: 5.8904
+  type: 'test'
+  ...
+# Subtest: V2 LocalSend queries an unknown delivery once under the original transfer ID, without resending
+ok 8 - V2 LocalSend queries an unknown delivery once under the original transfer ID, without resending
+  ---
+  duration_ms: 2.5954
+  type: 'test'
+  ...
+# Subtest: V2 binding changes invalidate the whole preparation before either upload can start
+ok 9 - V2 binding changes invalidate the whole preparation before either upload can start
+  ---
+  duration_ms: 3.2305
+  type: 'test'
+  ...
+# Subtest: V2 revocation during binding or dispatch prevents further calls even after a full staged reply
+ok 10 - V2 revocation during binding or dispatch prevents further calls even after a full staged reply
+  ---
+  duration_ms: 2.7762
+  type: 'test'
+  ...
+# Subtest: V2 abort ends a stalled status lookup and late success cannot reopen a pending transfer
+ok 11 - V2 abort ends a stalled status lookup and late success cannot reopen a pending transfer
+  ---
+  duration_ms: 3.0681
+  type: 'test'
+  ...
+# Subtest: V2 computes per-channel limits on a cache miss, with LocalSend omitted when disabled
+ok 12 - V2 computes per-channel limits on a cache miss, with LocalSend omitted when disabled
+  ---
+  duration_ms: 0.9786
+  type: 'test'
+  ...
+# Subtest: V2 Host checks the selected target before binding the service
+ok 13 - V2 Host checks the selected target before binding the service
+  ---
+  duration_ms: 0.7811
+  type: 'test'
+  ...
+# Subtest: V2 cancels SCP on host revocation even while the individual stage remains live
+ok 14 - V2 cancels SCP on host revocation even while the individual stage remains live
+  ---
+  duration_ms: 0.7254
+  type: 'test'
+  ...
+# Subtest: V2 keeps Host callbacks on the same bound target for audit and SCP
+ok 15 - V2 keeps Host callbacks on the same bound target for audit and SCP
+  ---
+  duration_ms: 1.3926
+  type: 'test'
+  ...
+# Subtest: V2 records the independent ID and source metadata before dispatch and blocks a second pending send
+ok 16 - V2 records the independent ID and source metadata before dispatch and blocks a second pending send
+  ---
+  duration_ms: 1.5253
+  type: 'test'
+  ...
+1..16
+# tests 16
+# suites 0
+# pass 16
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 17086.8973

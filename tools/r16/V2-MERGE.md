@@ -2,7 +2,7 @@
 
 # 给 PI Coffee V2 的 R16 合并建议书
 
-**2026-12-29 · 288282a 已交付[四级传输](TRANSFER.md)。** V2 适配器优先调用 PI Coffee 的通用 LocalSend，失败后使用同一目标的原生 OpenSSH `scp`。再失败依次使用 SSH 二进制流、PowerShell 分块。按[接入架构与 C1 验收](../../ARCHITECTURE.md)核对。具体 LocalSend 调用接口待提供。独立宿主到 153 的真实 scp 和缓存复用已通过。
+**2026-12-29 · 288282a 已交付[四级传输](TRANSFER.md)。** V2 适配器优先调用 PI Coffee 的通用 LocalSend，服务不可用或确认未发时使用同一目标的原生 OpenSSH `scp`。再失败依次使用 SSH 二进制流、PowerShell 分块。按[接入架构与 C1 验收](../../ARCHITECTURE.md)核对。已按 V2 b04ce50 的 `bind / send / status` 指南提供[接线说明](integration/README.md)和[包外适配器](integration/localsend.mts)。见 [153 定向验证](../../progress/153/r16/localsend.md)。V2 已提供服务和受控探针说明。仍待正式工厂与真实双包取证。原号查证后仍未决且原机无完整副本时，停止准备。独立宿主到 153 的真实 scp 和缓存复用已通过。
 
 **[P3 运行时 CLI](CLI.md)已实现。** Computer Use 团队交付 Host CLI 与设备端 CLI。V2 负责绑定已有目标和授权、传递取消信号、提供 SSH 单次命令通道并投递结果。外部 MCP 不可用时 Agent 可直接调用 Host CLI。双向 RPC 不可用时 Provider 可经 SSH 调用设备端 CLI。切换沿用同一操作账本，结果未明只查原号。接入时用新构建，核对[跨机记录及验收范围](../../progress/153/r16/p0-p3.md)。
 

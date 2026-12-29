@@ -1,6 +1,6 @@
 # Desktop Runner 交接
 
-**R16 P0–P3**　当前开发候选为 [288282a full](tools/r16/RELEASE.md)。先读 [Windows 接入架构](ARCHITECTURE.md)、[安装包传输](tools/r16/TRANSFER.md)和 [CLI](tools/r16/CLI.md)。传输顺序、RDP 启用回读和两层 CLI 已有代码。PI Coffee 通用 LocalSend 接口仍待接入。
+**R16 P0–P3**　当前开发候选为 [288282a full](tools/r16/RELEASE.md)。先读 [Windows 接入架构](ARCHITECTURE.md)、[安装包传输](tools/r16/TRANSFER.md)和 [CLI](tools/r16/CLI.md)。传输顺序、RDP 启用回读和两层 CLI 已有代码。PI Coffee 通用 LocalSend 已对齐 b04ce50 指南，[参考适配器和接线方法](tools/r16/integration/README.md)放在发行包外。153 [定向 16 项通过](progress/153/r16/localsend.md)，待 V2 正式工厂对同版制品做首次安装和缓存验证。
 
 **验证范围**　[153 套件 136/136 与跨机实证](progress/153/r16/p0-p3.md)。原生 scp、安装、复用和单次命令已跨机执行，窗口和登录启动使用受控样本。下一次验证由实际 V2 工厂进入首次 inspect，核对同版握手、真实窗口和归还。勿混用旧包或重复旧 A/B。
 

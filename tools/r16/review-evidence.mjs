@@ -17,6 +17,19 @@ function deliveryMatches({buildId,deviceBytes,hash},delivery){
     entry.state==='failed'||i<2&&entry.state==='unavailable'));
 }
 
+// The trusted Host pairs events per preparation and checks the operation ID
+// against the service. The offline index can only check shape and consistency.
+export function reviewLocalSend(release,delivery){
+ if(!/^[a-f0-9]{64}$/.test(release?.hash)||!deliveryMatches(release,delivery))return false;
+ const {attempts,receipts,reuseReceipts}=delivery;
+ if(attempts.length!==1||attempts[0]?.method!=='localSend'||!Array.isArray(receipts)||receipts.length!==1||
+    !Array.isArray(reuseReceipts)||reuseReceipts.length!==0)return false;
+ const [r]=receipts;
+ return r?.state==='staged'&&['send','status'].includes(r.via)&&typeof r.operationId==='string'&&
+  /^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i.test(r.operationId)&&
+  r.bytes===release.deviceBytes&&r.sha256===release.hash;
+}
+
 export function reviewEvidence(release,record){
  const gaps=[];
  const samples=Array.isArray(record?.samples)?record.samples:[];

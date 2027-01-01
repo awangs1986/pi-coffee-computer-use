@@ -1,0 +1,28 @@
+id,scenario,status,evidence,supplement
+R01,首次连接在线新设备,PARTIAL,153 当前配对从缺包冷启动，隔离 V2 Work 经真实 SCP 安装，读到原生测试窗并返回局部图，确认停止和归还。正式网页 Agent 入口待验。见 windows-bootstrap.md,
+R02,同版本重复连接,PASS,153 经隔离 V2 Work 复用同一助手，154 与 105 经独立 CLI 复用。三台均实际读窗、安装文件证据一致、暖连接新增 0 字节，停止与适用的桌面归还均确认。见 platform-setup.md 与 windows-bootstrap.md,
+R03,版本升级或不匹配,PASS,153 隔离 V2 实际观察旧 Rust 5ffc6b7，确认停止后切到 02d4977 并核对新握手和真实窗口。实际加载器拒绝新包目录配旧摘要。154 同样验证真实 Rust 配对切换。旧 R16 业务账本回退按 R26 单列。见 windows-bootstrap.md 与 platform-setup.md,
+R04,LocalSend 正常/不可用,PASS,windows-bootstrap.md：四级均有真实组件整包传输和摘要证据，核实丢回执后复用原包和无法确认时停止，真实 V2 应用链路另验,R2-A1：四级真实组件传输、完整包回执丢失、未决停止
+R05,原生 SSH 登录后退出、下一轮请求桌面,PASS,153 隔离 Work 第一轮真实 SSH 执行 hostname 并退出；下一轮沿用相同登录与设备修订号，正常读取实机窗口和局部图，期间未登记或重输。真实网页 Agent 路径按 R25 单列。见 windows-bootstrap.md,
+R06,原生 SSH 独立执行,PASS,windows-bootstrap.md：153 和 154 原生 SSH 直接执行命令并核对输出,
+R07,两个同名窗口,PASS,153 原生双窗样本返回两个不同 ID，按 ID 分别识别 A 与 B。按共同标题拒绝歧义。见 windows-bootstrap.md,
+R08,后台真实文字修改,PASS,153 写入后台 A 一次，独立应用日志和控件回读均验证。B 的前台焦点与文本保持。真实记事本的后台写入及回读亦通过。见 windows-bootstrap.md,
+R09,禁止前台授权,PASS,153 已获后台控制的真实应用会话尝试激活窗口，返回 background_only / not_sent。见 windows-bootstrap.md,
+R10,局部图像 / DPI,PARTIAL,三平台真实局部图已验。153 修复原尺寸帧缺失后，实机拒绝旧帧，应用独立记录恰好一次前台单击及 96 DPI。Rust 回执仍未知，已补 Cua 成功派发判定，修复后的实机回读和混合 DPI 待验。见 windows-bootstrap.md,
+R11,记事本 / 文本编辑器保存,PASS,153 实际记事本完成中文保存及原号恢复、关闭对账、按原保存号重开和应用文本与磁盘独立核验。停止与归还确认，测试文件已移除。真实网页路径由 R25 验收。见 windows-bootstrap.md,
+R12,动作已执行后回执丢失,PARTIAL,Windows 首写断线后原号查证通过。真实 R16 写入一次且 Host 丢回执后切到 Rust，读取同一原号并拒绝控制。Windows 反向回退与 154、105 回退 R13.2 均保留原号，POSIX 两个原动作仍缺实际效果证据。见 windows-bootstrap.md 与 platform-setup.md,R2-A1：首次真实写入前落盘，断线并重启 Provider 后原机原号查证
+R13,状态无法证明,PARTIAL,154 Xfce 和 105 TextEdit 的原未决均保留。Rust 现保留驱动已确认的派发状态，回读失败仍为效果未知。保存账本缺最终回执时拒绝改判未派发和重新写入，三平台原生回归通过。实机未决均未重放。见 platform-setup.md,R2-A1：无法证明则保留未决并拒绝重发
+R14,并发写入或撤权,PARTIAL,153 在首写仍未决和对账后均拒绝原操作号重发。154 实测另一桌面也在取权时被设备栅栏拒绝，零写入派发。153 两个实际 Provider 观察同一窗口，第二次取权因写锁被拒且确认未派发。105 原生写锁组件通过，实际撤权待验。,R2-A1：回执丢失后重复提交被拒绝，独立核查实际写入次数
+R15,在线锁定或断开,PARTIAL,153 受管 FreeRDP 实际接回原会话并归还。154 接回原 GNOME Wayland 登录并读到实际 Mousepad 控件，停止后确认锁回。原登录截图与输入待验。105 活动桌面图像及锁定时取消已有证据，解锁后的续作待验。,
+R16,活跃桌面,PASS,153 原交互登录已由测试宿主持有，第二个独立 Rust RPC 宿主读取真实窗口，新增 RDP 连接为零。见 windows-bootstrap.md,
+R17,原桌面状态恢复,PARTIAL,153 当前配对的隔离 V2 Work 两次确认停止与显示归还并独立复核原会话断开。154 最新配对的本地 Provider 异常退出如实报 stop_unknown，独立复核私有单元释放及原登录仍锁定。V2 网页异常归还待验。,
+R18,进程释放及 REPORT,PARTIAL,153 真实记事本提醒、关闭和退出核验通过。154 私有 Xfce 的真实 Mousepad 已采样、提醒并证实任务结束后退出，独立宿主亦能按原失败号补记并读回。网页 Agent 自主补报和 105 实际资源采样待验。见 work-diagnostics.md,
+R19,Linux 五类桌面,PARTIAL,154 五类虚拟桌面真实控件、160 × 100 PNG 与归还均通过。最新 GNOME Wayland 配对复核私有桌面截图与原登录文字读取。Xfce 写入回读未知，未重发，其余动作待验。见 platform-setup.md,
+R20,macOS 首次授权,PARTIAL,105 实际启动签名 AppKit 向导，沿用已有权限验证自身窗口图像后回报 ready。154 隔离 V2 已验证设置页触发、轮询、暂缓和换机失效。105 首次授权与系统设置中的实际拖放待验。见 platform-setup.md,
+R21,macOS Retina 与拖动,PARTIAL,105 的真实 TextEdit 局部图和 AppKit 控件寻址已验。精确激活回执有组件验证，105 的旧操作号保留未决。新配对的真实前台拖动待验。见 platform-setup.md,
+R22,普通 CLI 兼容,PASS,153、154、105 均已通过独立 CLI 观察真实应用、按原号查询和确认停止。Windows 与 Linux 确认适用的显示归还；Mac 样本复用活动桌面并确认助手停止。CLI 的绑定、拒绝返回、退出码和 JSON 契约另有组件回归。,R2-A1：独立宿主实际观察、原号查证与适用的停止归还
+R23,制品与实际运行版本,PASS,当前同源码的 02d4977、42f22a6、2156cca 三配对均通过隔离 V2 摘要校验及目标实机握手和观察。正式版本切换和回退仍分别由 R03 与 R26 验收。,
+R24,无旧 JS 运行时,PARTIAL,隔离 V2 无两个旧桌面 npm 包时完成类型检查及打包。当前三平台实机观察走 Rust 与固定 Cua。154 及 105 的设备 SSH PATH 无 Node；153 已有系统 Node 可用，未删除。Windows 无 Node 的业务全链待验。,
+R25,实际 V2 全流程,PARTIAL,隔离 V2 Work 三平台真实图像和停止已有证据，当前 Windows 补证冷暖连接及原显示归还。独立 CLI 另有三平台实测及 154 故障退出取证。网页端原生 Agent 未验，154 的隔离 Pi 无配置模型凭据，当前网页工具发现返回 expired_session。,R2-A1：独立宿主和真实隔离 V2 分别取证
+R26,回退,PASS,153 实际往返切换 Rust 和 R16 并保留未决号及写入限制，独立查证旧故障通道退出与原登录状态。154 与 105 实配回退 R13.2，按原号得到 verify_only，独立只读观察实际应用并在停止后核对两端写入标记，零应用输入。生产切换及网页 Agent 由 R25 和发布流程单独验收。见 windows-bootstrap.md 与 platform-setup.md,
+GAP-MAC-01,Mac 无人值守自动解锁、自动锁回和自动续作,NOT RUN,,独立后续验证

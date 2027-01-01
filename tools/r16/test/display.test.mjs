@@ -5,14 +5,17 @@ import {fixture,binding} from '../examples/standalone.mjs';
 async function start(state,policy={}){
  const f=fixture();
  const log=[];
- const display={...policy,
-  probe:async()=>({...state}),
+ const {returned={},probeReturn,...permissions}=policy;
+ let released=false;
+ const display={...permissions,
+  probe:async()=>released&&probeReturn?probeReturn(state):({...state}),
   async start({client}){
    log.push('rdp');
    Object.assign(state,{state:'active',client,locked:false});
    return {active:()=>true,close:async()=>{
     log.push('close');
-    Object.assign(state,{state:'disconnected',locked:true,client:undefined});
+    Object.assign(state,{state:'disconnected',locked:true,client:undefined},returned);
+    released=true;
    }};
   }};
  const p=createComputerUse({...f.options,extensions:{display}});
@@ -37,6 +40,31 @@ test('locked sessions require delegated recovery and return to the same protecte
  assert.equal((await inspect()).status,'ok');
  assert.equal((await s.close()).displayReturned,true);
  assert.deepEqual(log,['rdp','close']);
+});
+
+test('return accepts the same disconnected login that was explicitly unlocked before borrowing',async()=>{
+ const state={state:'disconnected',instance:'test-login',locked:false};
+ const {inspect,s,log}=await start(state,{allowReconnect:true,returned:{locked:false}});
+ assert.equal((await inspect()).status,'ok');
+ const receipt=await s.close();
+ assert.equal(receipt.confirmed,true);
+ assert.equal(receipt.displayReturned,true);
+ assert.deepEqual(state,{state:'disconnected',instance:'test-login',locked:false,client:undefined});
+ assert.deepEqual(log,['rdp','close']);
+});
+
+test('return still requires lock proof for a previously protected login and rejects a different login',async()=>{
+ const state={state:'disconnected',instance:'test-login',locked:true};
+ let reads=0;
+ const same=await start(state,{allowReconnect:true,probeReturn:r=>({...r,locked:++reads>1})});
+ assert.equal((await same.inspect()).status,'ok');
+ assert.equal((await same.s.close()).displayReturned,true);
+ assert.equal(reads,2);
+ const changed=await start({state:'disconnected',instance:'test-login',locked:false},{
+  allowReconnect:true,returned:{instance:'different-login',locked:false}
+ });
+ assert.equal((await changed.inspect()).status,'ok');
+ assert.equal((await changed.s.close()).displayReturned,false);
 });
 test('reconnection cannot imply authority to establish a new login',async()=>{
  const {inspect,log}=await start({state:'vacant'},{allowReconnect:true});

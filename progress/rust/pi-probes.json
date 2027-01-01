@@ -1,0 +1,528 @@
+{
+  "scope": "Pi RPC with task-bound Computer Use CLI. No production or Codex execution.",
+  "cases": [
+    {
+      "case": "linux-initial",
+      "model": "deepseek-v4.1-flash",
+      "provider": "opencode-go",
+      "prompts": 1,
+      "exit": 0,
+      "stop": "stop",
+      "result": "agent_end",
+      "tools": [
+        {
+          "name": "cu_inspect",
+          "status": "refused",
+          "reason": "window_not_found"
+        }
+      ],
+      "trace": {
+        "platform": "linux",
+        "build": "dd6eba770426",
+        "scp": 1,
+        "launch": 1,
+        "command": 0,
+        "display": [],
+        "rdp": 0,
+        "inputs": 0,
+        "matched": false,
+        "confirmed": true,
+        "returned": true,
+        "retired": true,
+        "cleaned": true
+      }
+    },
+    {
+      "case": "linux-delayed-lookup",
+      "model": "deepseek-v4.1-flash",
+      "provider": "opencode-go",
+      "prompts": 1,
+      "exit": 0,
+      "stop": "stop",
+      "result": "agent_end",
+      "tools": [
+        {
+          "name": "cu_inspect",
+          "status": "refused",
+          "reason": "window_not_found"
+        },
+        {
+          "name": "cu_inspect",
+          "status": "refused",
+          "reason": "window_not_found"
+        },
+        {
+          "name": "cu_inspect",
+          "status": "refused",
+          "reason": "window_not_found"
+        },
+        {
+          "name": "cu_inspect",
+          "status": "ok",
+          "access": "view",
+          "route": "control",
+          "controls": 26
+        },
+        {
+          "name": "cu_inspect",
+          "status": "ok",
+          "access": "view",
+          "route": "control",
+          "controls": 26,
+          "image": [
+            160,
+            100
+          ]
+        },
+        {
+          "name": "cu_inspect",
+          "status": "refused",
+          "reason": "pending_receipt"
+        }
+      ],
+      "trace": {
+        "platform": "linux",
+        "build": "dd6eba770426",
+        "scp": 0,
+        "launch": 1,
+        "command": 0,
+        "display": [],
+        "rdp": 0,
+        "inputs": 0,
+        "matched": true,
+        "confirmed": true,
+        "returned": true,
+        "retired": true,
+        "cleaned": true
+      }
+    },
+    {
+      "case": "windows-command-only",
+      "model": "deepseek-v4.1-flash",
+      "provider": "opencode-go",
+      "prompts": 1,
+      "exit": 0,
+      "stop": "stop",
+      "result": "agent_end",
+      "tools": [
+        {
+          "name": "cu_inspect",
+          "status": "ok",
+          "access": "view",
+          "route": "control",
+          "controls": 2
+        },
+        {
+          "name": "cu_inspect",
+          "status": "ok",
+          "access": "view",
+          "route": "control",
+          "controls": 8,
+          "image": [
+            160,
+            100
+          ]
+        },
+        {
+          "name": "cu_inspect",
+          "status": "refused",
+          "reason": "pending_receipt"
+        }
+      ],
+      "trace": {
+        "platform": "windows",
+        "build": "67ba1697c084",
+        "scp": 1,
+        "launch": 0,
+        "command": 5,
+        "display": [
+          "disconnected",
+          "unavailable",
+          "active",
+          "disconnected"
+        ],
+        "rdp": 1,
+        "inputs": 0,
+        "matched": true,
+        "confirmed": true,
+        "returned": true,
+        "retired": true
+      }
+    },
+    {
+      "case": "windows-protocol-simulation",
+      "model": "deepseek-v4.1-flash",
+      "provider": "opencode-go",
+      "prompts": 1,
+      "exit": 0,
+      "stop": true,
+      "result": "agent_end",
+      "tools": [
+        {
+          "name": "cu_inspect",
+          "status": "ok",
+          "access": "view",
+          "route": "control",
+          "controls": 1
+        },
+        {
+          "name": "cu_inspect",
+          "status": "ok",
+          "access": "control",
+          "route": "background",
+          "controls": 1
+        },
+        {
+          "name": "cu_run",
+          "status": "ok",
+          "dispatch": "sent",
+          "effect": "value_readback"
+        },
+        {
+          "name": "cu_receipt",
+          "status": "ok",
+          "dispatch": "sent",
+          "effect": "value_readback"
+        },
+        {
+          "name": "cu_inspect",
+          "status": "ok",
+          "access": "view",
+          "route": "control",
+          "controls": 1
+        }
+      ],
+      "simulation": {
+        "kind": "simulation",
+        "platform": "windows",
+        "exact": true,
+        "writes": 1,
+        "readback": true,
+        "closed": true
+      },
+      "retired": true
+    },
+    {
+      "case": "linux-rpc",
+      "model": "deepseek-v4.1-flash",
+      "provider": "opencode-go",
+      "prompts": 1,
+      "exit": 0,
+      "stop": "stop",
+      "result": "agent_end",
+      "tools": [
+        {
+          "name": "cu_inspect",
+          "status": "ok",
+          "dispatch": "not_sent",
+          "access": "view",
+          "route": "control",
+          "controls": 26
+        },
+        {
+          "name": "cu_inspect",
+          "status": "ok",
+          "dispatch": "not_sent",
+          "access": "view",
+          "route": "control",
+          "controls": 26,
+          "image": [
+            160,
+            100
+          ]
+        },
+        {
+          "name": "cu_inspect",
+          "status": "refused",
+          "reason": "pending_receipt",
+          "dispatch": "not_sent",
+          "route": "blocked"
+        }
+      ],
+      "trace": {
+        "platform": "linux",
+        "build": "950fd4ebae93",
+        "scp": 1,
+        "launch": 1,
+        "command": 0,
+        "display": [],
+        "rdp": 0,
+        "inputs": 0,
+        "matched": true,
+        "confirmed": true,
+        "returned": true,
+        "retired": true,
+        "cleaned": true
+      }
+    },
+    {
+      "case": "linux-protocol-simulation",
+      "model": "deepseek-v4.1-flash",
+      "provider": "opencode-go",
+      "prompts": 1,
+      "exit": 0,
+      "stop": true,
+      "result": "agent_end",
+      "tools": [
+        {
+          "name": "cu_inspect",
+          "status": "ok",
+          "access": "view",
+          "route": "control",
+          "controls": 1
+        },
+        {
+          "name": "cu_inspect",
+          "status": "ok",
+          "access": "control",
+          "route": "background",
+          "controls": 1
+        },
+        {
+          "name": "cu_run",
+          "status": "ok",
+          "dispatch": "sent",
+          "effect": "value_readback"
+        },
+        {
+          "name": "cu_receipt",
+          "status": "ok",
+          "dispatch": "sent",
+          "effect": "value_readback"
+        },
+        {
+          "name": "cu_inspect",
+          "status": "ok",
+          "access": "view",
+          "route": "control",
+          "controls": 1
+        }
+      ],
+      "simulation": {
+        "kind": "simulation",
+        "platform": "linux",
+        "exact": true,
+        "writes": 1,
+        "readback": true,
+        "closed": true
+      },
+      "retired": true
+    },
+    {
+      "case": "windows-dialog-fixture",
+      "model": "deepseek-v4.1-flash",
+      "provider": "opencode-go",
+      "prompts": 1,
+      "exit": 0,
+      "stop": "aborted",
+      "result": "limit",
+      "tools": [
+        {
+          "name": "cu_inspect",
+          "status": "refused",
+          "reason": "modal_owner_unverified",
+          "dispatch": "not_sent"
+        },
+        {
+          "name": "cu_inspect",
+          "status": "refused",
+          "reason": "modal_owner_unverified",
+          "dispatch": "not_sent"
+        },
+        {
+          "name": "cu_inspect",
+          "status": "refused",
+          "reason": "modal_owner_unverified",
+          "dispatch": "not_sent"
+        },
+        {
+          "name": "cu_inspect",
+          "status": "refused",
+          "reason": "modal_owner_unverified",
+          "dispatch": "not_sent"
+        },
+        {
+          "name": "cu_inspect",
+          "status": "refused",
+          "reason": "modal_owner_unverified",
+          "dispatch": "not_sent"
+        },
+        {
+          "name": "cu_inspect",
+          "status": "refused",
+          "reason": "modal_owner_unverified",
+          "dispatch": "not_sent"
+        },
+        {
+          "name": "cu_inspect",
+          "status": "refused",
+          "reason": "modal_owner_unverified",
+          "dispatch": "not_sent"
+        },
+        {
+          "name": "cu_inspect",
+          "status": "error",
+          "reason": "cli_unavailable"
+        }
+      ],
+      "trace": {
+        "platform": "windows",
+        "build": "b49d5f8e0d34",
+        "scp": 1,
+        "launch": 1,
+        "command": 0,
+        "display": [
+          "disconnected",
+          "unavailable",
+          "active",
+          "disconnected"
+        ],
+        "rdp": 1,
+        "inputs": 0,
+        "matched": false,
+        "confirmed": true,
+        "returned": true,
+        "retired": true
+      }
+    },
+    {
+      "case": "windows-concurrent-before",
+      "model": "deepseek-v4.1-flash",
+      "provider": "opencode-go",
+      "prompts": 1,
+      "exit": 0,
+      "stop": "stop",
+      "result": "agent_end",
+      "tools": [
+        {
+          "name": "cu_inspect",
+          "status": "refused",
+          "reason": "ambiguous_window",
+          "dispatch": "not_sent"
+        },
+        {
+          "name": "cu_inspect",
+          "status": "refused",
+          "reason": "cli_unavailable",
+          "dispatch": "not_sent"
+        },
+        {
+          "name": "cu_inspect",
+          "status": "ok",
+          "dispatch": "not_sent",
+          "access": "view",
+          "route": "control",
+          "controls": 8
+        },
+        {
+          "name": "cu_inspect",
+          "status": "refused",
+          "reason": "cli_unavailable",
+          "dispatch": "not_sent"
+        },
+        {
+          "name": "cu_inspect",
+          "status": "ok",
+          "dispatch": "not_sent",
+          "access": "view",
+          "route": "control",
+          "controls": 8,
+          "image": [
+            160,
+            100
+          ]
+        }
+      ],
+      "trace": {
+        "platform": "windows",
+        "build": "b49d5f8e0d34",
+        "scp": 0,
+        "launch": 1,
+        "command": 0,
+        "display": [
+          "disconnected",
+          "unavailable",
+          "active",
+          "disconnected"
+        ],
+        "rdp": 1,
+        "inputs": 0,
+        "matched": true,
+        "confirmed": true,
+        "returned": true,
+        "retired": true
+      }
+    },
+    {
+      "case": "windows-concurrent-final",
+      "model": "deepseek-v4.1-flash",
+      "provider": "opencode-go",
+      "prompts": 1,
+      "exit": 0,
+      "stop": "stop",
+      "result": "agent_end",
+      "tools": [
+        {
+          "name": "cu_inspect",
+          "status": "refused",
+          "reason": "ambiguous_window",
+          "dispatch": "not_sent"
+        },
+        {
+          "name": "cu_inspect",
+          "status": "ok",
+          "dispatch": "not_sent",
+          "access": "view",
+          "route": "control",
+          "controls": 8
+        },
+        {
+          "name": "cu_inspect",
+          "status": "ok",
+          "dispatch": "not_sent",
+          "access": "view",
+          "route": "control",
+          "controls": 8
+        },
+        {
+          "name": "cu_inspect",
+          "status": "ok",
+          "dispatch": "not_sent",
+          "access": "view",
+          "route": "control",
+          "controls": 8,
+          "image": [
+            160,
+            100
+          ]
+        },
+        {
+          "name": "cu_inspect",
+          "status": "refused",
+          "reason": "pending_receipt",
+          "dispatch": "not_sent",
+          "route": "blocked"
+        }
+      ],
+      "trace": {
+        "platform": "windows",
+        "build": "b49d5f8e0d34",
+        "scp": 0,
+        "launch": 1,
+        "command": 0,
+        "display": [
+          "disconnected",
+          "unavailable",
+          "active",
+          "disconnected"
+        ],
+        "rdp": 1,
+        "inputs": 0,
+        "matched": true,
+        "confirmed": true,
+        "returned": true,
+        "retired": true
+      }
+    }
+  ]
+}

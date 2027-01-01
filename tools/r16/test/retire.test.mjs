@@ -59,6 +59,48 @@ test('a healthy replacement drains the old stream then admits only a fresh obser
  assert.deepEqual(f.sent.map(m=>m.name),['open','inspect','close','open','inspect']);
  await p2.shutdown();
 });
+
+test('retirement does not claim a later provider’s reservation after clean sessions close',async()=>{
+ const f=fixture(m=>m.name==='run'?{status:'effect_unknown',dispatch:'unknown',operationId:m.args.operationId}:undefined);
+ const provider=createComputerUse(f.options);
+ for(let i=0;i<20;i++){
+  const session=await provider.open({...binding('control'),target:{revision:'revision-'+i}});
+  assert.equal((await session.close()).confirmed,true);
+ }
+ const later=createComputerUse(f.options);
+ const writer=await later.open({...binding('control'),task:'later-task',target:{revision:'revision-0'}});
+ assert.equal((await writer.inspect({window:'doc'})).status,'ok');
+ const view=await writer.inspect({window:'w1',requestControl:true});
+ assert.equal(view.status,'ok');
+ const reply=await writer.run({base:view.result.view,steps:[{op:'key',key:'Ctrl+S'}]},'new-save');
+ assert.equal(reply.status,'effect_unknown');
+ assert.equal((await writer.close()).confirmed,true);
+ assert.deepEqual(await provider.retire(),{ready:true,reason:undefined,receipts:[]});
+ assert.equal((await later.retire()).reason,'pending_receipt');
+});
+
+test('retirement retains the receipt when shutdown overlaps a dispatched write',async()=>{
+ const dispatched=Promise.withResolvers();
+ const f=fixture(({name,args})=>{
+  if(name==='run'){
+   dispatched.resolve(args.operationId);
+   return null;
+  }
+ });
+ const provider=createComputerUse(f.options);
+ const writer=await provider.open(binding('control'));
+ assert.equal((await writer.inspect({window:'doc'})).status,'ok');
+ const view=await writer.inspect({window:'w1',requestControl:true});
+ assert.equal(view.status,'ok');
+ const writing=writer.run({base:view.result.view,steps:[{op:'key',key:'Ctrl+S'}]},'pending-on-stop');
+ assert.equal(await dispatched.promise,'pending-on-stop');
+ const result=await provider.retire();
+ assert.equal(result.receipts[0].confirmed,true);
+ assert.equal(result.ready,false);
+ assert.equal(result.reason,'pending_receipt');
+ assert.equal((await writing).status,'effect_unknown');
+ assert.equal(f.sent.filter(m=>m.name==='run').length,1);
+});
 test('invalid protocol and premature EOF are isolated from the next healthy consumer',async()=>{
  for(const fault of ['garbage','eof']){
   const f=fixture((m,child)=>{

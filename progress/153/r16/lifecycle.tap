@@ -1,0 +1,300 @@
+TAP version 13
+# Subtest: P3-2: a command-only host edits and verifies one window across independent SSH requests
+ok 1 - P3-2: a command-only host edits and verifies one window across independent SSH requests
+  ---
+  duration_ms: 403.0973
+  type: 'test'
+  ...
+# Subtest: P3: unavailable stream establishment falls back before open, an authorization failure does not
+ok 2 - P3: unavailable stream establishment falls back before open, an authorization failure does not
+  ---
+  duration_ms: 401.2396
+  type: 'test'
+  ...
+# Subtest: P3: RPC loss after writing switches the next observation to CLI, verifying the original operation once
+ok 3 - P3: RPC loss after writing switches the next observation to CLI, verifying the original operation once
+  ---
+  duration_ms: 246.3036
+  type: 'test'
+  ...
+# (node:11132) ExperimentalWarning: The MockTimers API is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: P3: the CLI session retains a live worker between commands and ends its lease on cancellation
+ok 4 - P3: the CLI session retains a live worker between commands and ends its lease on cancellation
+  ---
+  duration_ms: 183.9544
+  type: 'test'
+  ...
+# Subtest: P2: the public status distinguishes a verified cache hit from a fresh upload and an unverified launch
+ok 5 - P2: the public status distinguishes a verified cache hit from a fresh upload and an unverified launch
+  ---
+  duration_ms: 167.1113
+  type: 'test'
+  ...
+# Subtest: P3: losing a heartbeat still allows one acknowledged stop on the same CLI session
+ok 6 - P3: losing a heartbeat still allows one acknowledged stop on the same CLI session
+  ---
+  duration_ms: 165.0772
+  type: 'test'
+  ...
+# Subtest: P3: stop cancels an in-flight command before waiting on the independent close receipt
+ok 7 - P3: stop cancels an in-flight command before waiting on the independent close receipt
+  ---
+  duration_ms: 208.5334
+  type: 'test'
+  ...
+# Subtest: Recovered device response survives loss of the acknowledgement, without repeating a save
+ok 8 - Recovered device response survives loss of the acknowledgement, without repeating a save
+  ---
+  duration_ms: 146.1021
+  type: 'test'
+  ...
+# Subtest: Different tasks cannot resolve pending work, missing evidence cannot release a writer
+ok 9 - Different tasks cannot resolve pending work, missing evidence cannot release a writer
+  ---
+  duration_ms: 41.0374
+  type: 'test'
+  ...
+# Subtest: A locked desktop retires the old view and resumes on a fresh inspect only
+ok 10 - A locked desktop retires the old view and resumes on a fresh inspect only
+  ---
+  duration_ms: 6.0433
+  type: 'test'
+  ...
+# Subtest: Driver failure can repeat a read only, never steal a new login
+ok 11 - Driver failure can repeat a read only, never steal a new login
+  ---
+  duration_ms: 11.997
+  type: 'test'
+  ...
+# Subtest: Host and device settle the original save across a dropped link before the next control
+ok 12 - Host and device settle the original save across a dropped link before the next control
+  ---
+  duration_ms: 242.7679
+  type: 'test'
+  ...
+# Subtest: unresolved input on the same device is fenced across unrelated provider roots and domains
+ok 13 - unresolved input on the same device is fenced across unrelated provider roots and domains
+  ---
+  duration_ms: 27.2481
+  type: 'test'
+  ...
+# Subtest: wrong operation identity and contradictory delivery cannot settle a run, reopen or receipt
+ok 14 - wrong operation identity and contradictory delivery cannot settle a run, reopen or receipt
+  ---
+  duration_ms: 390.4309
+  type: 'test'
+  ...
+# Subtest: active desktop remains borrowed, with zero display starts and no attempt to reclaim after takeover
+ok 15 - active desktop remains borrowed, with zero display starts and no attempt to reclaim after takeover
+  ---
+  duration_ms: 56.4361
+  type: 'test'
+  ...
+# Subtest: locked sessions require delegated recovery and return to the same protected login
+ok 16 - locked sessions require delegated recovery and return to the same protected login
+  ---
+  duration_ms: 53.7643
+  type: 'test'
+  ...
+# Subtest: return accepts the same disconnected login that was explicitly unlocked before borrowing
+ok 17 - return accepts the same disconnected login that was explicitly unlocked before borrowing
+  ---
+  duration_ms: 31.3584
+  type: 'test'
+  ...
+# Subtest: return still requires lock proof for a previously protected login and rejects a different login
+ok 18 - return still requires lock proof for a previously protected login and rejects a different login
+  ---
+  duration_ms: 409.0189
+  type: 'test'
+  ...
+# Subtest: reconnection cannot imply authority to establish a new login
+ok 19 - reconnection cannot imply authority to establish a new login
+  ---
+  duration_ms: 12.7967
+  type: 'test'
+  ...
+# Subtest: C8: enable a disabled RDP endpoint only on an authorized recovery, and verify before connecting
+ok 20 - C8: enable a disabled RDP endpoint only on an authorized recovery, and verify before connecting
+  ---
+  duration_ms: 15.3564
+  type: 'test'
+  ...
+# Subtest: C8: disabled, unknown, refused or unverified RDP never launches a client or worker
+ok 21 - C8: disabled, unknown, refused or unverified RDP never launches a client or worker
+  ---
+  duration_ms: 69.3214
+  type: 'test'
+  ...
+# Subtest: P3-1: an independent command can check a bound session without connecting to the device
+ok 22 - P3-1: an independent command can check a bound session without connecting to the device
+  ---
+  duration_ms: 208.0112
+  type: 'test'
+  ...
+# Subtest: separate CLI processes select, edit once, read back, query the trusted receipt and stop one session
+ok 23 - separate CLI processes select, edit once, read back, query the trusted receipt and stop one session
+  ---
+  duration_ms: 900.3618
+  type: 'test'
+  ...
+# Subtest: lost edit reply keeps its original operation across command exits and blocks replays
+ok 24 - lost edit reply keeps its original operation across command exits and blocks replays
+  ---
+  duration_ms: 909.9378
+  type: 'test'
+  ...
+# Subtest: a lost local CLI process cannot cause a second write with the same control view
+ok 25 - a lost local CLI process cannot cause a second write with the same control view
+  ---
+  duration_ms: 745.1132
+  type: 'test'
+  ...
+# Subtest: command arguments cannot change session identity, authority or the receipt to query
+ok 26 - command arguments cannot change session identity, authority or the receipt to query
+  ---
+  duration_ms: 1110.1858
+  type: 'test'
+  ...
+# Subtest: malformed stdin and missing bindings return one structured failure without remote work
+ok 27 - malformed stdin and missing bindings return one structured failure without remote work
+  ---
+  duration_ms: 476.0455
+  type: 'test'
+  ...
+# Subtest: idle expiry and task cancellation retire the endpoint and release the original session
+ok 28 - idle expiry and task cancellation retire the endpoint and release the original session
+  ---
+  duration_ms: 540.4293
+  type: 'test'
+  ...
+# Subtest: when a previous tool already dispatched, CLI can reconcile but cannot write until the outcome is known
+ok 29 - when a previous tool already dispatched, CLI can reconcile but cannot write until the outcome is known
+  ---
+  duration_ms: 285.7726
+  type: 'test'
+  ...
+# Subtest: stop must report an unconfirmed display return even after the worker stopped
+ok 30 - stop must report an unconfirmed display return even after the worker stopped
+  ---
+  duration_ms: 258.1692
+  type: 'test'
+  ...
+# Subtest: CLI handoff drops tool-window authority and starts with a fresh observation and delivered crop
+ok 31 - CLI handoff drops tool-window authority and starts with a fresh observation and delivered crop
+  ---
+  duration_ms: 375.9847
+  type: 'test'
+  ...
+# Subtest: the packaged example drives a task without MCP, host configuration or a remote device
+ok 32 - the packaged example drives a task without MCP, host configuration or a remote device
+  ---
+  duration_ms: 959.4507
+  type: 'test'
+  ...
+# Subtest: CLI receipt still names the original operation after a read cannot verify the outcome
+ok 33 - CLI receipt still names the original operation after a read cannot verify the outcome
+  ---
+  duration_ms: 1014.3062
+  type: 'test'
+  ...
+# Subtest: losing the borrowed display during document lookup refuses input before dispatch
+ok 34 - losing the borrowed display during document lookup refuses input before dispatch
+  ---
+  duration_ms: 191.2352
+  type: 'test'
+  ...
+# Subtest: a callback that closes the session cannot later yield a control observation
+ok 35 - a callback that closes the session cannot later yield a control observation
+  ---
+  duration_ms: 47.3621
+  type: 'test'
+  ...
+# Subtest: closing during the post-observation resource callback suppresses the now stale view
+ok 36 - closing during the post-observation resource callback suppresses the now stale view
+  ---
+  duration_ms: 51.3478
+  type: 'test'
+  ...
+# Subtest: reopen refuses the old seat when takeover is seen at the final dispatch boundary
+ok 37 - reopen refuses the old seat when takeover is seen at the final dispatch boundary
+  ---
+  duration_ms: 100.9093
+  type: 'test'
+  ...
+# Subtest: R13 reconnect rejects a changed login, an authorized new login starts without the prior view
+ok 38 - R13 reconnect rejects a changed login, an authorized new login starts without the prior view
+  ---
+  duration_ms: 185.5981
+  type: 'test'
+  ...
+# Subtest: R07 R11 R12 retirement and new grants cannot turn an unproved write into a second dispatch
+ok 39 - R07 R11 R12 retirement and new grants cannot turn an unproved write into a second dispatch
+  ---
+  duration_ms: 483.5339
+  type: 'test'
+  ...
+# Subtest: R07 R15 EOF, non-protocol output and mismatched line IDs isolate one write without breaking subsequent reads
+ok 40 - R07 R15 EOF, non-protocol output and mismatched line IDs isolate one write without breaking subsequent reads
+  ---
+  duration_ms: 267.1243
+  type: 'test'
+  ...
+# Subtest: a disconnected relay can prove it never started a replacement worker
+ok 41 - a disconnected relay can prove it never started a replacement worker
+  ---
+  duration_ms: 278.8916
+  type: 'test'
+  ...
+# Subtest: a prior unconfirmed release blocks version replacement even after explicit close
+ok 42 - a prior unconfirmed release blocks version replacement even after explicit close
+  ---
+  duration_ms: 33.5097
+  type: 'test'
+  ...
+# Subtest: a healthy replacement drains the old stream then admits only a fresh observation
+ok 43 - a healthy replacement drains the old stream then admits only a fresh observation
+  ---
+  duration_ms: 37.9289
+  type: 'test'
+  ...
+# Subtest: retirement does not claim a later provider’s reservation after clean sessions close
+ok 44 - retirement does not claim a later provider’s reservation after clean sessions close
+  ---
+  duration_ms: 104.9656
+  type: 'test'
+  ...
+# Subtest: retirement retains the receipt when shutdown overlaps a dispatched write
+ok 45 - retirement retains the receipt when shutdown overlaps a dispatched write
+  ---
+  duration_ms: 78.925
+  type: 'test'
+  ...
+# Subtest: invalid protocol and premature EOF are isolated from the next healthy consumer
+ok 46 - invalid protocol and premature EOF are isolated from the next healthy consumer
+  ---
+  duration_ms: 46.0002
+  type: 'test'
+  ...
+# Subtest: retirement waits for interrupted worker release and preserves a negative acknowledgement
+ok 47 - retirement waits for interrupted worker release and preserves a negative acknowledgement
+  ---
+  duration_ms: 88.2253
+  type: 'test'
+  ...
+# Subtest: retirement waits for interrupted display release and preserves a negative acknowledgement
+ok 48 - retirement waits for interrupted display release and preserves a negative acknowledgement
+  ---
+  duration_ms: 52.0202
+  type: 'test'
+  ...
+1..48
+# tests 48
+# suites 0
+# pass 48
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 8117.542

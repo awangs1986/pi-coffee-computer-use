@@ -1,5 +1,15 @@
 # Desktop Runner 交接
 
+**最新隔离候选**　先读 [P0–P5 修复与 Pi 验证](progress/rust/pi-parity.md)。164 的 Pi、DeepSeek 和 Rust CLI 已接通 153 和 154 的真实窗口及局部图。真实写入仍受原操作未决限制。两组背景写入为协议模拟。先核查原机原号与独立证据，禁止重发。用户另行安排真实 Codex 等补测。
+
+**当前 Rust 验收。** 153 已验原生 SSH 后的桌面接续、实际 Rust 升级以及 R16 单次写入断线后的原号保持。三平台同版复用和配套回退均已实测。154 和 105 回退 R13.2 后维持只读，并保留两个原操作号和写入栅栏。当前隔离 Pi 无配置模型凭据，原生网页 Agent 待验。 [验收报告](progress/rust/current-report.md) · [三平台派发回执制品](progress/rust/release-evidence.md#三平台派发回执候选)
+
+**Rust Mac 控件候选**　`22fbb16` 已在 105 用真实 AppKit 样本核实单控件寻址、隐藏窗口和原进程退出区别。原 TextEdit 激活未决保持。 [105 现场及制品](progress/rust/platform-setup.md#105-控件寻址与关闭核验)
+
+**Rust 实机最新进展**　Linux `848e104` 已修复 GNOME Wayland 窗口列表冲突，154 原登录实测读取真实窗口并锁回。私有 GNOME 同版局部图通过，原登录获准使用 WinRects 后的截图和输入仍待验。105 的 `1101e0e` 签名授权向导已启动并验证自身窗口图像，首次授权拖放另验。 [现场及制品](progress/rust/platform-setup.md#105-已授权向导启动)
+
+**全量 Rust 迁移**　最新保存恢复候选为 Windows `c75f52f`、Linux `1b3796b`、macOS `1101e0e`。105 同版已通过独立 CLI 的真实观察、原号查证和停止，三平台独立 CLI 均已取证。此前 153 的 `c587a33` 与 `6889279` 已核实记事本保存关闭重开、同名窗口、后台编辑及活动桌面复用。Linux Xfce 写入和 Mac 激活保留原操作号，真实网页 Agent 和剩余平台操作按 [R01–R26](progress/rust/acceptance.csv)跟进。[制品和恢复源码](progress/rust/release-evidence.md#posix-保存恢复候选)
+
 **R16 P0–P3**　当前开发候选为 [288282a full](tools/r16/RELEASE.md)。先读 [Windows 接入架构](ARCHITECTURE.md)、[安装包传输](tools/r16/TRANSFER.md)和 [CLI](tools/r16/CLI.md)。传输顺序、RDP 启用回读和两层 CLI 已有代码。PI Coffee 通用 LocalSend 已对齐 b04ce50 指南，[参考适配器和接线方法](tools/r16/integration/README.md)放在发行包外。153 [定向 16 项通过](progress/153/r16/localsend.md)，待 V2 正式工厂对同版制品做首次安装和缓存验证。
 
 **验证范围**　[153 套件 136/136 与跨机实证](progress/153/r16/p0-p3.md)。原生 scp、安装、复用和单次命令已跨机执行，窗口和登录启动使用受控样本。下一次验证由实际 V2 工厂进入首次 inspect，核对同版握手、真实窗口和归还。勿混用旧包或重复旧 A/B。

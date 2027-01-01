@@ -8,6 +8,8 @@ const validInstance=r=>typeof r?.instance==='string'&&r.instance.trim().length>0
 const same=(a,b)=>validInstance(a)&&a.instance===b?.instance;
 const active=r=>validInstance(r)&&r.state==='active'&&r.locked!==true&&!!r.client;
 const taken=r=>r?.state==='taken-over';
+const returned=(original,state)=>state.locked===true&&['disconnected','locked'].includes(state.state)||
+ original.state==='disconnected'&&original.locked===false&&state.state==='disconnected'&&state.locked===false;
 
 export function displayOperator(display,context){
  const {probe,start,allowReconnect,allowLogin,rdp}=display;
@@ -26,7 +28,7 @@ export function displayOperator(display,context){
     do{
      const state=await read(timeout);
      if(taken(state)||!same(first,state))return false;
-     if(['disconnected','locked'].includes(state.state)&&state.locked===true)return true;
+     if(returned(previous,state))return true;
      if(active(state)&&state.client!==first.client)return false;
      await sleep(350,undefined,{signal:timeout});
     }while(!timeout.aborted);

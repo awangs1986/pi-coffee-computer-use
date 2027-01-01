@@ -20,6 +20,8 @@
 
 若 Debian 当前镜像已轮换，可从 snapshot.debian.org 取得对应版本并按清单复核。构建不写系统目录，不安装软件，不连接桌面。包内 `SHA256SUMS` 覆盖装载物、说明、输入源文件和构建脚本。随附 Debian KWin 版权说明及 GPL 文本，不包含系统共享库或第三方驱动程序。
 
+Rust 候选使用同一组固定输入和 Qt/KWin ABI。使用 `build.sh INPUT NEW_OUTPUT --rust-policy ../../rust/kwin`，通过 `RUSTC` 传入已锁定工具链中 `rustc` 的绝对路径，再按相同步骤打包。成品的 `rust-policy/` 包含 Rust 策略与 C++ ABI 接线。Rust 助手在调用私有截图方法前核对 `CoffeeRustPolicyVersion`。版本及摘要见 [Linux 只读配对记录](../../../progress/rust/platform-setup.md#最新-linux-只读配对)。
+
 ## 使用
 
 把资产保存在设备受信的私有目录。将策略 `kwinHelper.path` 设为目标设备上的绝对文件名 `<asset>/kwin/effects/plugins/cua_kwin_target_helper.so`，并按实物指定 `kwinHelper.sha256`。本次在 154 的两次独立构建均为 `1764c4ca62f2eeb77babc3a6f5944ce42f9072c2c2f08066ac7948efc8571c92`。授权策略另设 `allowKwinCapture: true`、`display: "virtual"`、`allowVirtual: true` 和 `desktop: "kde-wayland"`。不将插件安装到用户平时的 KDE 或系统插件路径。

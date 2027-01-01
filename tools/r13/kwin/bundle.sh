@@ -16,6 +16,9 @@ cp -- "$build/cua_kwin_target_helper.so" kwin/effects/plugins/
 cp -- "$build/"kwin_target_helper.{cpp,json} source/
 cp -- "$input/pinned/"kwin_target_helper.{cpp,json} source/pinned/
 cp -- "$here/"{fetch.sh,build.sh,bundle.sh,source.lock,abi.lock,trixie.lock,private_includes.inc,private_frame.inc,README.md,LICENSE.cua} .
+if [[ -d $build/rust-policy ]]; then
+  cp -r -- "$build/rust-policy" .
+fi
 cp -- /usr/share/doc/libkwin6/copyright licenses/KWin.debian
 cp -- /usr/share/common-licenses/GPL-{2,3} licenses/
 find . -type f ! -name SHA256SUMS -print0 |sort -z |xargs -0 sha256sum > SHA256SUMS

@@ -10,6 +10,7 @@ const summary=({id,status,progress,dispatch,effect,executor,source,phase,fallbac
 const verified=r=>r?.status==='verified'&&r.dispatch==='sent'||r?.status==='refused'&&r.dispatch==='not_sent';
 const validId=id=>typeof id==='string'&&id.trim()!==''&&id.length<=256;
 const read=file=>readFile(file,'utf8').catch(e=>{if(e.code!=='ENOENT')throw e});
+export const hasPendingReceipt=async path=>await read(path)!==undefined;
 const append=(path,data)=>writeFile(path,data,{mode:0o600,flag:'wx',flush:true});
 async function ensure(file,value){
  try{await append(file,value)}
@@ -91,5 +92,5 @@ export function hostHistory(root,{scope,task,generation,target},{envelope,unknow
    return {...summary(final),id:op.id,settled:true};
   }finally{settling.delete(pending)}
  }
- return {lookup,write,current,pendingOperation,settle,reopened:id=>ensure(join(dir,key(id)+'.reopened'),'verified')};
+ return {pendingPath:pending,lookup,write,current,pendingOperation,settle,reopened:id=>ensure(join(dir,key(id)+'.reopened'),'verified')};
 }

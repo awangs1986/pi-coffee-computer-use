@@ -4,9 +4,14 @@ set -euo pipefail
 umask 077
 export PATH=/usr/bin:/bin LC_ALL=C
 here="$(cd -- "$(dirname -- "$0")" && pwd -P)"
-[[ $# == 2 ]] || { echo "usage: build.sh INPUT NEW_OUTPUT" >&2; exit 2; }
+[[ $# == 2 || $# == 4 && ${3-} == --rust-policy ]] || { echo "usage: build.sh INPUT NEW_OUTPUT [--rust-policy DIR]" >&2; exit 2; }
 [[ $(dpkg --print-architecture) == amd64 ]] || { echo "Unsupported CPU" >&2; exit 3; }
 [[ $EUID -ne 0 ]] || { echo "Run in an unprivileged, private build directory" >&2; exit 3; }
+rust_policy=
+if [[ $# == 4 ]]; then
+  rust_policy="$(cd -- "$4" && pwd -P)"
+  : "${RUSTC:=rustc}"
+fi
 input="$(cd -- "$1" && pwd -P)"
 while read -r package version;do
   installed="$(dpkg-query -W -f='${Version}' "$package")"
@@ -24,9 +29,21 @@ cp -- "$input/pinned/kwin_target_helper."{cpp,json} .
 sha256sum -c "$here/source.lock"
 # The source checksum covers the unmodified, pinned Cua input. Add the
 # local, read-only private session method before running Qt's moc.
+extension="$here/private_frame.inc"
+libraries=()
+if [[ -n $rust_policy ]]; then
+  extension="$rust_policy/private_frame.inc"
+  "$RUSTC" --edition 2021 --crate-type staticlib -C panic=abort -C opt-level=2 \
+    -C relocation-model=pic --remap-path-prefix "$rust_policy=/usr/src/pi-coffee/kwin" \
+    "$rust_policy/frame_policy.rs" -o libcoffee_kwin_policy.a
+  libraries+=(-Wl,--exclude-libs,ALL ./libcoffee_kwin_policy.a -ldl -lpthread -lm)
+fi
 {
   cat "$here/private_includes.inc"
-  awk -v extra="$here/private_frame.inc" '
+  if [[ -n $rust_policy ]]; then
+    cat "$rust_policy/private_includes.inc"
+  fi
+  awk -v extra="$extension" '
       /^    Q_SCRIPTABLE QString GetWindows\(\)/ {
         while ((getline line < extra) > 0) print line
         at++
@@ -46,8 +63,22 @@ headers/usr/lib/qt6/libexec/moc "${flags[@]}" kwin_target_helper.cpp -o kwin_tar
 out=cua_kwin_target_helper.so
 g++ -std=c++20 -O2 -fPIC -fvisibility=hidden -fvisibility-inlines-hidden "${flags[@]}" \
   -shared -Wl,-z,defs,-z,now,-z,relro -o "$out" kwin_target_helper.cpp \
-  /usr/lib/x86_64-linux-gnu/lib{kwin,KF6CoreAddons,KF6ConfigCore,Qt6DBus,Qt6Widgets,Qt6Gui,Qt6Core}.so.6
+  /usr/lib/x86_64-linux-gnu/lib{kwin,KF6CoreAddons,KF6ConfigCore,Qt6DBus,Qt6Widgets,Qt6Gui,Qt6Core}.so.6 \
+  "${libraries[@]}"
+if [[ -n $rust_policy ]]; then
+  strip --strip-unneeded "$out"
+  [[ $(stat -c %s "$out") -le $((4 * 1024 * 1024)) ]] || {
+    echo "KWin helper exceeds the Rust loader's size limit" >&2
+    exit 6
+  }
+fi
 chmod 500 "$out"
 cp -- "$here/"{LICENSE.cua,abi.lock} .
-sha256sum "$out" LICENSE.cua abi.lock > SHA256SUMS
+inputs=()
+if [[ -n $rust_policy ]]; then
+  mkdir rust-policy
+  cp -- "$rust_policy/"{frame_policy.rs,private_frame.inc,private_includes.inc} rust-policy/
+  inputs+=(rust-policy/{frame_policy.rs,private_frame.inc,private_includes.inc})
+fi
+sha256sum "$out" LICENSE.cua abi.lock "${inputs[@]}" > SHA256SUMS
 cat SHA256SUMS

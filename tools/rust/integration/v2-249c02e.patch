@@ -1,0 +1,2090 @@
+diff --git a/public/index.html b/public/index.html
+index 12f1c9430ec8fea29008d183c70bd76d1cacec78..b34cb28dbbab98ce3c6456f925aec6bc386d0336 100644
+--- a/public/index.html
++++ b/public/index.html
+@@ -670,22 +670,31 @@
+     </dialog>
+     <dialog id="runners-dialog" class="runners-dialog" aria-labelledby="runners-title">
+       <div class="runner-heading"><h2 id="runners-title">配置测试服务器</h2><button id="runners-close" type="button" class="icon-btn" aria-label="关闭测试服务器配置">✕</button></div>
+-      <p class="runner-help">这是本账号的专用 Windows 测试机，也可使用 WSL。在「Work 的 SSH 连接」中可单独指定 Windows、Linux 测试机，设置项目或账号默认。普通问答不会连接，Chat 不使用此配置。</p>
++      <p class="runner-help">这是本账号供 Work 使用的专用测试机。Windows 也可通过同一个 SSH 连接使用 WSL。项目或账号的测试目标可在「Work 的 SSH 连接」中设置。</p>
+       <div id="runners-list" class="runners-list"></div>
+       <form id="runner-form" autocomplete="off">
+         <h3 id="runner-form-title">Windows 电脑</h3>
+         <div class="runner-fields">
+-          <label class="runner-wide">名称<input id="runner-name" required maxlength="80" placeholder="例如 Windows 测试电脑" /></label>
++          <label class="runner-wide">名称<input id="runner-name" required maxlength="80" placeholder="例如项目测试机" /></label>
+           <label>SSH 地址<input id="runner-host" required maxlength="253" placeholder="IP 或主机名" /></label>
+           <label>端口<input id="runner-port" type="number" min="1" max="65535" value="22" required /></label>
+           <label>用户名<input id="runner-username" required maxlength="64" autocomplete="off" /></label>
+           <label>密码<input id="runner-password" type="password" maxlength="4096" autocomplete="new-password" placeholder="留空使用 VM 的 SSH 密钥" /></label>
+-          <label class="runner-wide">Windows 工作目录（可选）<input id="runner-workdir" maxlength="1024" placeholder="例如 C:/coffee；WSL 可通过 /mnt/c/coffee 访问" /></label>
++          <label class="runner-wide">工作目录（可选）<input id="runner-workdir" maxlength="1024" placeholder="例如 C:/coffee" /></label>
+         </div>
+         <p class="runner-help">请填写专用测试机。保存后，Work 可在该机运行测试、操作桌面及清理测试数据。清除配置即可停止使用。</p>
+         <div class="runner-form-foot"><label class="runner-check"><input id="runner-clear-password" type="checkbox" />清除已存密码，使用 SSH 密钥</label><div class="runner-actions"><button id="runner-save" class="btn small primary" type="submit">保存</button></div></div>
+       </form>
+       <p id="runners-status" class="runner-help" role="status" aria-live="polite"></p>
++      <section id="mac-setup" hidden aria-labelledby="mac-setup-title">
++        <h3 id="mac-setup-title">Mac 桌面权限</h3>
++        <p id="mac-setup-state" class="runner-help" role="status" aria-live="polite"></p>
++        <div class="runner-actions">
++          <button id="mac-setup-continue" class="btn small primary" type="button">继续设置</button>
++          <button id="mac-setup-refresh" class="btn small" type="button">刷新状态</button>
++          <button id="mac-setup-later" class="btn small" type="button">稍后设置</button>
++        </div>
++      </section>
+       <details id="runner-report">
+         <summary>桌面任务错误报告</summary>
+         <p class="runner-help" id="runner-report-help">输入当前账号已打开的 Work 任务返回的事件号，查看系统记录和 Agent 补报。</p>
+diff --git a/public/runners.js b/public/runners.js
+index db32e46d4bbc7f19b35318c2cc00a86a917517be..001ac99e54dd932dd2eba3fae3ff1be65f4433c9 100644
+--- a/public/runners.js
++++ b/public/runners.js
+@@ -2,8 +2,13 @@
+ export function initRunners({onOpen}) {
+  const $=id=>document.getElementById(id),dialog=$('runners-dialog'),form=$('runner-form');
+  const fields=['name','host','port','username','workdir'];
+- let rows=[],editing=null,busy=false,epoch=0,available=false,serviceReady=true;
+- const unavailable='当前服务未启用 Windows 桌面助手。SSH 仍可使用。';
++ let rows=[],editing=null,busy=false,epoch=0,available=false,serviceReady=true,desktopPlatforms;
++ let macSetupAvailable=false,macRun;
++ const platformNames={windows:'Windows',linux:'Linux',macos:'macOS'};
++ const homeExample={windows:'例如 C:/coffee',linux:'例如 /home/runner/work',macos:'例如 /Users/runner/work'};
++ const unavailable='当前平台的桌面助手不可用。SSH 仍可使用。';
++ const platformValue=()=>$('runner-platform')?.value||'windows';
++ const desktopReady=()=>serviceReady&&(!desktopPlatforms||desktopPlatforms.includes(platformValue()));
+  const status=(message,error=false)=>{$('runners-status').textContent=message;$('runners-status').classList.toggle('error',error);};
+  const controls=()=>{for(const node of dialog.querySelectorAll('input,select,button'))if(node.id!=='runners-close')node.disabled=busy||!available;};
+  const request=async (body,signal)=>{const response=await fetch('/api/runners',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body),signal});const data=await response.json();if(!response.ok)throw new Error(response.status===404?'此 VM 尚未启用测试服务器配置，请更新 Host。':data.error||'操作失败');return data;};
+@@ -33,24 +38,139 @@ export function initRunners({onOpen}) {
+    if(!signal.aborted&&dialog.open)reportOut.textContent='暂时无法查询报告。';
+   }
+  });
+- function reset(){editing=null;form.reset();$('runner-password').value='';$('runner-form-title').textContent='Windows 电脑';$('runner-save').textContent='保存';$('runner-password').placeholder='留空使用 VM 的 SSH 密钥';}
+- function edit(row){editing=row.id;for(const key of fields)$('runner-'+key).value=row[key];$('runner-password').value='';$('runner-clear-password').checked=false;$('runner-password').placeholder=row.hasPassword?'已保存，留空保持原密码':'留空使用 VM 的 SSH 密钥';$('runner-form-title').textContent='Windows 电脑';}
++ function showPlatform(platform){
++  $('runner-form-title').textContent=platformNames[platform]+' 电脑';
++  $('runner-workdir').placeholder=homeExample[platform];
++ }
++ function renderPlatform(row){
++  const options=new Set(['windows',...(desktopPlatforms??[])]);
++  if(row)options.add(row.platform);
++  let select=$('runner-platform');
++  if(options.size===1){select?.parentElement.remove();showPlatform('windows');return;}
++  if(!select){
++   select=document.createElement('select');select.id='runner-platform';
++   const label=document.createElement('label');label.append('平台',select);
++   form.querySelector('.runner-fields').prepend(label);
++   select.addEventListener('change',()=>{showPlatform(platformValue());updateMacForm();});
++  }
++  select.replaceChildren(...[...options].map(platform=>new Option(platformNames[platform],platform)));
++  select.value=row?.platform??'windows';
++  showPlatform(platformValue());
++ }
++ function readList(data){
++  rows=data.runners;serviceReady=data.deviceDesktopReady!==false;
++  macSetupAvailable=data.macSetupAvailable===true;
++  desktopPlatforms=Array.isArray(data.deviceDesktopPlatforms)?
++   data.deviceDesktopPlatforms.filter(platform=>Object.hasOwn(platformNames,platform)):undefined;
++ }
++ function reset(){editing=null;form.reset();$('runner-password').value='';showPlatform('windows');$('runner-save').textContent='保存';$('runner-password').placeholder='留空使用 VM 的 SSH 密钥';}
++ function edit(row){editing=row.id;for(const key of fields)$('runner-'+key).value=row[key];$('runner-password').value='';$('runner-clear-password').checked=false;$('runner-password').placeholder=row.hasPassword?'已保存，留空保持原密码':'留空使用 VM 的 SSH 密钥';}
++ function macRow(){
++  const row=rows.find(item=>item.id===editing);
++  if(!dialog.open||!macSetupAvailable||row?.platform!=='macos'||platformValue()!=='macos'||
++     !row.desktopAllowed||!row.desktopVersion||$('runner-password').value||$('runner-clear-password').checked||
++     fields.some(key=>$('runner-'+key).value.trim()!==String(row[key])))return;
++  return row;
++ }
++ function renderMac(working=false){
++  const row=macRow();
++  $('mac-setup').hidden=!row;
++  if(!row)return;
++  const {state,step,reason}=row.macSetup??{state:'not_started'};
++  const steps={
++   accessibility:'请在 Mac 的「辅助功能」中拖入向导提供的 Cua Driver 图标并开启权限。',
++   screen:'请在 Mac 上为 Cua Driver 开启屏幕录制权限，并按系统提示操作。',
++   verify:'正在核对 Cua Driver 的权限。'
++  };
++  const labels={
++   not_started:'打开本机向导，为 Cua Driver 设置辅助功能和屏幕录制权限。',
++   pending:steps[step]??'请在 Mac 上按向导完成 Cua Driver 授权。',
++   ready:'这台 Mac 的桌面权限设置已完成。',
++   deferred:'已留到稍后设置。需要时可在这里继续。',
++   unavailable:'暂时无法核对权限。请确认 Mac 已登录，完成测试连接后继续设置。'
++  };
++  $('mac-setup-state').textContent=working?'正在连接这台 Mac…':
++   reason==='desktop_locked'?'请先解锁 Mac，再按本机向导设置权限。':labels[state]??labels.unavailable;
++  $('mac-setup-continue').textContent=state==='ready'?'重新检查权限':'继续设置';
++  $('mac-setup-continue').hidden=working;
++  $('mac-setup-refresh').hidden=working;
++  $('mac-setup-later').hidden=!working&&(state==='ready'||state==='deferred');
++ }
++ function cancelMac(){
++  const run=macRun;
++  macRun=undefined;
++  clearTimeout(run?.timer);
++  run?.active?.controller.abort();
++ }
++ function updateMacForm(){
++  if(macRun&&macRow()!==macRun.row)cancelMac();
++  renderMac(!!macRun?.active&&!macRun.active.poll);
++ }
++ function scheduleMac(run){
++  clearTimeout(run.timer);
++  if(macRun!==run||macRow()!==run.row||run.active||!run.remaining||
++     run.row.macSetup?.state!=='pending'||document.visibilityState!=='visible')return;
++  run.timer=setTimeout(()=>void macStep(run,'status',true),5000);
++ }
++ async function macStep(run,operation,poll=false){
++  if(macRun!==run||macRow()!==run.row)return;
++  if(poll)run.remaining--;
++  const controller=new AbortController(),signal=controller.signal;
++  run.active={controller,poll};
++  if(!poll)renderMac(true);
++  let progress;
++  try{
++   const {id,desktopVersion}=run.row;
++   const result=await request({action:'macSetup',operation,id,desktopVersion},signal);
++   progress=result.macSetup;
++  }catch{/* A failed status check cannot start the guide. */}
++  if(signal.aborted||macRun!==run||macRow()!==run.row)return;
++  run.active=undefined;
++  run.row.macSetup=progress??{state:'unavailable'};
++  renderMac();
++  if(operation!=='defer'&&run.row.macSetup.state==='pending'&&run.remaining)scheduleMac(run);
++  else cancelMac();
++ }
++ function setupMac(operation){
++  const row=macRow();
++  if(!row||(operation==='auto'&&row.macSetup))return;
++  cancelMac();
++  const run=macRun={row,remaining:24};
++  void macStep(run,operation);
++ }
++ for(const [button,operation] of [['continue','start'],['refresh','status'],['later','defer']]){
++  $('mac-setup-'+button).addEventListener('click',()=>{if(!busy)setupMac(operation);});
++ }
++ form.addEventListener('input',updateMacForm);
++ document.addEventListener('visibilitychange',()=>{
++  const run=macRun;
++  if(!run)return;
++  if(document.visibilityState!=='visible'){
++   clearTimeout(run.timer);
++   if(run.active?.poll){run.active.controller.abort();run.active=undefined;}
++  }else scheduleMac(run);
++ });
+  function render(){
+   const list=$('runners-list');list.replaceChildren();
+-  const windows=rows.find(r=>r.platform==='windows');if(windows)edit(windows);
++  const editable=rows.find(row=>Object.hasOwn(platformNames,row.platform));
++  renderPlatform(editable);
++  if(editable)edit(editable);
++  updateMacForm();
+   if(!rows.length){const empty=document.createElement('p');empty.className='runner-help';empty.textContent='尚未配置专用测试机。';list.append(empty);}
+   for(const row of rows){
+    const item=document.createElement('div');item.className='runner-row';
+    const info=document.createElement('div'),title=document.createElement('strong'),detail=document.createElement('span');
+-   title.textContent=row.name;detail.textContent=`${row.username}@${row.host}:${row.port} · ${row.platform==='windows'?'Windows + WSL':'旧配置'} · ${row.hasPassword?'密码':'SSH 密钥'}`;
++   const platform=row.platform==='windows'?'Windows + WSL':platformNames[row.platform]??'旧配置';
++   title.textContent=row.name;detail.textContent=`${row.username}@${row.host}:${row.port} · ${platform} · ${row.hasPassword?'密码':'SSH 密钥'}`;
+    info.append(title,detail);item.append(info);
+    const actions=document.createElement('div');actions.className='runner-actions';
+    for(const [action,label] of [['test','测试连接'],['delete','清除配置']]){
+     const button=document.createElement('button');button.type='button';button.className='btn small';button.textContent=label;button.dataset.runnerAction=action;
+     button.addEventListener('click',()=>{if(busy)return;void perform(async()=>{
++     if(action==='delete'){cancelMac();renderMac();}
+      status(action==='test'?'正在连接…':'正在删除…');const data=await request({action,id:row.id});
+      if(action==='test')return ()=>status(data.message,!data.ok);
+-     const list=await request({action:'list'});return ()=>{rows=list.runners;if(editing===row.id)reset();render();status('已清除测试机，旧连接不能继续使用。');};
++     const list=await request({action:'list'});return ()=>{readList(list);if(editing===row.id)reset();render();status('已清除测试机，旧连接不能继续使用。');};
+     });});actions.append(button);
+    }
+    item.append(actions);list.append(item);
+@@ -63,29 +183,31 @@ export function initRunners({onOpen}) {
+   finally{busy=false;controls();}
+  }
+  async function open(){
+-  if(busy)return;onOpen();epoch++;reset();rows=[];render();available=false;
++  if(busy)return;onOpen();epoch++;cancelMac();reset();rows=[];desktopPlatforms=undefined;macSetupAvailable=false;render();available=false;
+   if(!dialog.open)dialog.showModal();
+-  await perform(async()=>{const data=await request({action:'list'});return ()=>{rows=data.runners;serviceReady=data.deviceDesktopReady!==false;available=true;render();status(!serviceReady?unavailable:editing?'已配置专用测试机。':'填写连接信息并保存。');};});
++  await perform(async()=>{const data=await request({action:'list'});return ()=>{readList(data);available=true;render();status(!desktopReady()?unavailable:editing?'已配置专用测试机。':'填写连接信息并保存。');};});
+  }
+  $('runners-btn').addEventListener('click',()=>void open());
+  $('runners-close').addEventListener('click',()=>dialog.close());
+  dialog.addEventListener('close',()=>{
+-  epoch++;reset();clearReport();
++  epoch++;cancelMac();reset();clearReport();renderMac();
+   if(reportForm){reportForm.reset();$('runner-report').open=false;}
+   $('brand-menu-btn').focus();
+  });
+  form.addEventListener('submit',event=>{
+   event.preventDefault();if(busy||!available)return;
+-  const runner={...(editing?{id:editing}:{}),name:$('runner-name').value.trim(),host:$('runner-host').value.trim(),port:Number($('runner-port').value),username:$('runner-username').value.trim(),platform:'windows',workdir:$('runner-workdir').value.trim(),password:$('runner-password').value,clearPassword:$('runner-clear-password').checked};
++  cancelMac();
++  const runner={...(editing?{id:editing}:{}),name:$('runner-name').value.trim(),host:$('runner-host').value.trim(),port:Number($('runner-port').value),username:$('runner-username').value.trim(),platform:platformValue(),workdir:$('runner-workdir').value.trim(),password:$('runner-password').value,clearPassword:$('runner-clear-password').checked};
+   $('runner-password').value='';
+   void perform(async()=>{
+    status('正在保存…');
+-   await request({action:'save',runner});
++   const saved=await request({action:'save',runner});
+    const list=await request({action:'list'});
+    return ()=>{
+-    rows=list.runners;reset();render();
+-    serviceReady=list.deviceDesktopReady!==false;
+-    status(serviceReady?'已保存专用测试机。':'已保存。'+unavailable);
++    readList(list);reset();render();
++    status(desktopReady()?'已保存专用测试机。':'已保存。'+unavailable);
++    const row=macRow();
++    if(row&&saved.runner?.id===row.id&&saved.runner.desktopVersion===row.desktopVersion)setupMac('auto');
+    };
+   });
+  });
+diff --git a/src/host/desktop-authority.ts b/src/host/desktop-authority.ts
+index 35ed3a5ac25613f05829f770df46c5619c14b74f..44a8ed0787b2e7d11859fc201bd7d40a93b7f5dc 100644
+--- a/src/host/desktop-authority.ts
++++ b/src/host/desktop-authority.ts
+@@ -3,9 +3,12 @@ import type {ReportStore,TurnDecision,WindowsProvider} from '@pi-coffee/desktop-
+ import type {DesktopBinding,DesktopProvider} from './desktop-provider.js';
+ 
+ export type Mode='view'|'background'|'control';
++export type MacSetup=(binding:DesktopBinding,action:'start'|'status')=>Promise<unknown>;
+ export interface DesktopAuthority {
+  /** Older grants are for testing only. SSHME must supply its own turn grant. */
+  purpose?:DesktopBinding['target']['purpose'];
++ platform?:TurnDecision['platform'];
++ macGuide?:true;
+  runnerRoot:string;
+  grantId:string;
+  mode:Mode;
+@@ -22,6 +25,12 @@ export type ManagedProvider=DesktopProvider & {
+  /** A configured candidate is selected once at channel registration, before discovery. */
+  forTask?:(scope:string,task:string)=>ManagedProvider|undefined;
+  viewOnly?:boolean;
++ targetPlatforms?:ReadonlySet<string>;
++ setupMac?:MacSetup;
++ /** For a trusted agent launcher only. Never expose the result as a tool. */
++ bindDesktopCli?:(b:DesktopBinding,receiptId?:string)=>Promise<{
++  env:{CU_CLI_PATH:string;CU_CLI_TOKEN:string};close():Promise<{confirmed:boolean;displayReturned?:boolean}>
++ }>;
+  /** An independent domain. Old Providers accept only testing and personal. */
+  savedWindows?:boolean;
+  retire?:()=>Promise<{ready:boolean;reason?:string}>;
+diff --git a/src/host/desktop-display.ts b/src/host/desktop-display.ts
+index d037330f179191e3b10b2d6569e4402b02c7f1a1..1253f446e7d55000b82e6520fa266df5875e232d 100644
+--- a/src/host/desktop-display.ts
++++ b/src/host/desktop-display.ts
+@@ -11,7 +11,7 @@ type API={createWindowsDisplay:typeof createWindowsDisplay;freeRdpConnector:type
+ type Prepare=NonNullable<TurnDecision['prepareDisplay']>;
+ type Registration={
+  scope:string;revision:string;domain:string;fingerprint:string;
+- allowReconnect:boolean;allowLogin:boolean;reuseRunnerCredential:boolean;
++ allowReconnect:boolean;allowLogin:boolean;reuseRunnerCredential:boolean;allowRdpEnable?:boolean;
+ };
+ const unavailable=()=>Error('desktop_unavailable');
+ const hash=(value:unknown)=>createHash('sha256').update(JSON.stringify(value)).digest('hex');
+@@ -36,8 +36,9 @@ export async function registeredDisplayTarget(file:string,b:DesktopBinding,grant
+   if(matches.length>1)throw unavailable();
+   const d=matches[0];
+   if(!d||d.reuseRunnerCredential!==true||!(d.allowReconnect===true||d.allowLogin===true))return;
+-  if(Object.keys(d).some(key=>!['scope','revision','domain','fingerprint','allowReconnect','allowLogin','reuseRunnerCredential'].includes(key))
++  if(Object.keys(d).some(key=>!['scope','revision','domain','fingerprint','allowReconnect','allowLogin','reuseRunnerCredential','allowRdpEnable'].includes(key))
+     ||typeof d.allowReconnect!=='boolean'||typeof d.allowLogin!=='boolean'||typeof d.domain!=='string'||
++    d.allowRdpEnable!==undefined&&typeof d.allowRdpEnable!=='boolean'||
+     typeof d.fingerprint!=='string'||!/^[a-f0-9]{64}$/i.test(d.fingerprint))throw unavailable();
+   return d;
+  }
+diff --git a/src/host/desktop-r10.ts b/src/host/desktop-r10.ts
+index feb26c104bc4f692ca1ea670862b89b322bd7311..e8cc9d97ec930503e992edb871504dc94d9356cc 100644
+--- a/src/host/desktop-r10.ts
++++ b/src/host/desktop-r10.ts
+@@ -6,6 +6,7 @@ import type {DesktopBinding} from './desktop-provider.js';
+ import {isTestingBinding,retireTurn,resolveAuthorizedWindowsTurn,type ManagedProvider,type WithdrawalListener,type DesktopWithdrawal,type DesktopAuthority} from './desktop-authority.js';
+ import type {TransferServer} from './transfer.js';
+ import type {DesktopOptions,TurnDecision,Withdrawal} from '@pi-coffee/desktop-provider';
++import {configuredRustPairPins} from './desktop-rust.js';
+ 
+ export type InitializeTurn=(binding:DesktopBinding,grant:DesktopAuthority)=>
+  Promise<Pick<TurnDecision,'prepareDisplay'|'saveTarget'|'documentExecutable'>>;
+@@ -141,16 +142,18 @@ export async function configuredDesktopProvider(root:string,transfer?:TransferSe
+  const assets=process.env.PI_COFFEE_R16_ASSETS;
+  let candidate:ManagedProvider|undefined;
+  try{
+-  if(!assets||!tasks.length||mode!=='view'&&mode!=='business')throw Error('desktop_not_configured');
++  const rust=configuredRustPairPins();
++  if(!(assets||rust)||!tasks.length||mode!=='view'&&mode!=='business')throw Error('desktop_not_configured');
+   const {createR16Provider}=await import('./desktop-r16.js');
+-  candidate=await createR16Provider({root,mode,tasks,assets,transfer,initializeTurn,onReminder});
++  candidate=await createR16Provider({root,mode,tasks,assets:assets??'',transfer,initializeTurn,onReminder,rust});
+  }catch(error){
+   console.warn('[pi-coffee] R16',error instanceof DesktopArtifactError?error.message:'candidate_unavailable');
+  }
+  if(!legacy)return candidate;
+  const forTask=(scope:string,task:string)=>!scope.includes('/')&&!task.includes('/')&&selected.includes(scope+'/'+task)?candidate:legacy;
+  return {
+-  ...legacy,forTask,retire:candidate?.retire,
++  ...legacy,forTask,retire:candidate?.retire,setupMac:candidate?.setupMac,
++  ...(candidate?.targetPlatforms?{targetPlatforms:new Set(['windows',...candidate.targetPlatforms])}:{}),
+   accepts(scope,task){
+    const provider=forTask(scope,task);
+    return !!provider&&provider.accepts?.(scope,task)!==false;
+diff --git a/src/host/desktop-r16-display.ts b/src/host/desktop-r16-display.ts
+index 814f3d35dd22af8627e13fe44bc85b4509f4a895..5dca6f22ac46f2e35bedad3317f35f53e571a7fb 100644
+--- a/src/host/desktop-r16-display.ts
++++ b/src/host/desktop-r16-display.ts
+@@ -50,6 +50,17 @@ $s | Add-Member -NotePropertyName Client -NotePropertyValue $client
+ [Console]::WriteLine(($s | ConvertTo-Json -Compress))`,true);
+ }
+ 
++const rdpSettings=`$ErrorActionPreference='Stop'
++$ProgressPreference='SilentlyContinue'
++$t=@(Get-CimInstance -Namespace 'root/CIMv2/TerminalServices' -ClassName Win32_TerminalServiceSetting)
++if($t.Count -ne 1 -or $null -eq $t[0].AllowTSConnections){exit 4}
++`;
++const rdpProbe=windowsLauncher(rdpSettings+`if($t[0].AllowTSConnections -eq 1){'enabled'}elseif($t[0].AllowTSConnections -eq 0){'disabled'}else{exit 4}`,true);
++const rdpEnable=windowsLauncher(rdpSettings+`if($t[0].AllowTSConnections -ne 0){exit 4}
++$reply=Invoke-CimMethod -InputObject $t[0] -MethodName SetAllowTSConnections -Arguments @{AllowTSConnections=[uint32]1;ModifyFirewallException=[uint32]0}
++if($null -eq $reply.ReturnValue -or $reply.ReturnValue -ne 0){exit 5}`,true);
++export function isR16RdpCommand(command:string){return command===rdpProbe||command===rdpEnable;}
++
+ type Sample=Awaited<ReturnType<DisplayPolicy['probe']>>;
+ const unavailable=()=>Error('display_unavailable');
+ const digest=(s:unknown)=>typeof s==='string'&&/^[a-f0-9]{64}$/.test(s);
+@@ -75,10 +86,22 @@ function sample({code,stdout}:{code:number;stdout:string}):Sample{
+ // Only a confirmed return frees a managed display for another task. An
+ // already active Windows desktop needs neither a reservation nor a client.
+ const reservations=new Set<string>();
++function nativeSample({code,stdout}:{code:number;stdout:string}):Sample{
++ if(code!==0||stdout.length>2048)throw unavailable();
++ const row=JSON.parse(stdout);
++ if(row?.state==='vacant')return {state:'vacant'};
++ if(row?.state==='unavailable'||!digest(row?.instance)||typeof row.locked!=='boolean')
++  return {state:'unavailable'};
++ if(row.state==='disconnected'&&row.client===null)
++  return {state:row.state,instance:row.instance,locked:row.locked};
++ if(typeof row.client!=='string'||!row.client.trim()||row.client.length>64||
++    row.state!==(row.locked?'locked':'active'))return {state:'unavailable'};
++ return {state:row.state,instance:row.instance,locked:row.locked,client:row.client};
++}
+ type Transport=ReturnType<typeof r16Transport>;
+ type Probe=Awaited<ReturnType<Transport['reserveDisplayProbe']>>;
+ export async function registeredR16Display(file:string,runtimeRoot:string|undefined,binding:DesktopBinding,
+- grant:DesktopAuthority,transport:Transport,api:Pick<typeof import('@pi-coffee/desktop-provider'),'freeRdpConnector'>
++ grant:DesktopAuthority,transport:Transport,api:Pick<typeof import('@pi-coffee/desktop-provider'),'freeRdpConnector'>,native=false
+ ):Promise<DisplayPolicy|undefined>{
+  if(!file||binding.target.purpose!=='testing'||(grant.purpose??'testing')!=='testing')return;
+  const target=await registeredDisplayTarget(file,binding,grant);
+@@ -88,6 +111,8 @@ export async function registeredR16Display(file:string,runtimeRoot:string|undefi
+  const {grantId,mode}=grant;
+  let owned:string|undefined,instance:string|undefined,last:Sample|undefined,leaseMode:ChannelRequest['context']['mode'];
+  let returning:{read:Probe['read'];deadline:AbortSignal;signal?:AbortSignal}|undefined;
++ let nativeCommand:string|undefined,original:Sample|undefined;
++ const decode=native?nativeSample:sample;
+  const live=async(signal:AbortSignal)=>{
+   if(signal.aborted||!await authorized()||await resolveAuthorizedWindowsTurn(binding)!==grant||
+      grant.grantId!==grantId||grant.mode!==mode||signal.aborted||reservations.has(key)&&!owned)throw unavailable();
+@@ -96,10 +121,32 @@ export async function registeredR16Display(file:string,runtimeRoot:string|undefi
+   if(signal.aborted||c.scope!==scope||c.task!==task||c.generation!==generation||
+      c.target.domain!=='testing'||c.target.revision!==revision)throw unavailable();
+  };
+- return {
+-  allowLogin:d.allowLogin,allowReconnect:d.allowReconnect,
++ const settings=async(request:ChannelRequest,command:string)=>{
++  check(request);
++  await live(request.signal);
++  if(!last||!['locked','disconnected','vacant'].includes(last.state)||owned)throw unavailable();
++  const result=await transport.execute(command,undefined,request);
++  await live(request.signal);
++  return result;
++ };
++ const rdp:DisplayPolicy['rdp']=native?{
+   async probe(request){
++   const result=await settings(request,rdpProbe);
++   const state=result.stdout.trim();
++   return result.code===0&&(state==='enabled'||state==='disabled')?state:'unknown';
++  },
++  ...(d.allowRdpEnable===true?{allowEnable:true,async enable(request:ChannelRequest){
++   if((await settings(request,rdpEnable)).code!==0)throw unavailable();
++  }}:{})
++ }:undefined;
++ return {
++  allowLogin:d.allowLogin,allowReconnect:d.allowReconnect,rdp,
++  async probe(request:ChannelRequest&{command?:string}){
+    check(request);
++   if(native){
++    if(!request.command||nativeCommand&&nativeCommand!==request.command)throw unavailable();
++    nativeCommand=request.command;
++   }
+    const {signal}=request;
+    if(returning){
+     // R16 calls close() first, then probes with a separate 12s deadline.
+@@ -107,17 +154,19 @@ export async function registeredR16Display(file:string,runtimeRoot:string|undefi
+     const saved=returning;
+     saved.signal??=signal;
+     if(saved.signal!==signal||saved.deadline.aborted||request.context.mode!==leaseMode)throw unavailable();
+-    const result=sample(await saved.read(AbortSignal.any([signal,saved.deadline])));
++    const result=decode(await saved.read(AbortSignal.any([signal,saved.deadline])));
+     if(result.client&&result.client!==owned&&result.client!=='console')return {state:'taken-over'};
+-    if(result.instance&&instance===result.instance&&result.locked===true&&
+-       ['disconnected','locked'].includes(result.state)){
++    if(result.instance&&instance===result.instance&&(
++       result.locked===true&&['disconnected','locked'].includes(result.state)||
++       native&&original?.state==='disconnected'&&original.locked===false&&
++       result.state==='disconnected'&&result.locked===false)){
+      returning=undefined;owned=undefined;reservations.delete(key);
+     }
+     return result;
+    }
+    last=undefined;
+    await live(signal);
+-   const result=sample(await transport.execute(r16DisplayCommand(),undefined,request));
++   const result=decode(await transport.execute(nativeCommand??r16DisplayCommand(),undefined,request));
+    await live(signal);
+    if(owned&&result.state==='active'){
+     if(result.client!==owned)return {state:'taken-over'};
+@@ -134,10 +183,11 @@ export async function registeredR16Display(file:string,runtimeRoot:string|undefi
+       (newLogin?!d.allowLogin||last.state!=='vacant':!d.allowReconnect||!['locked','disconnected'].includes(last.state)))
+     throw unavailable();
+    const previous=last;
+-   const fixed=await transport.reserveDisplayProbe(request);
++   const fixed=await transport.reserveDisplayProbe(request,nativeCommand);
+    await live(signal);
+    if(last!==previous||fixed.host!==target.host||fixed.port!==target.port||fixed.username!==target.user||reservations.has(key))
+     throw unavailable();
++   original=previous;
+    instance=previous.instance;
+    leaseMode=request.context.mode;
+    const start=api.freeRdpConnector({host:fixed.address,user:target.user,domain:d.domain,
+diff --git a/src/host/desktop-r16-transport.ts b/src/host/desktop-r16-transport.ts
+index 4202d15838a9a15360829cca79b9455d1f4e96c2..cfaf94cadeecf8ba6e861c3d8a2356f03cd73fba 100644
+--- a/src/host/desktop-r16-transport.ts
++++ b/src/host/desktop-r16-transport.ts
+@@ -4,24 +4,27 @@ import type {Writable} from 'node:stream';
+ import {resolveAuthorizedWindowsTurn,type DesktopAuthority,type Mode} from './desktop-authority.js';
+ import type {DesktopBinding} from './desktop-provider.js';
+ import type {ChannelRequest as Request} from './desktop-r16-contract.js';
+-import {r16DisplayCommand} from './desktop-r16-display.js';
++import {isR16RdpCommand,r16DisplayCommand} from './desktop-r16-display.js';
+ import {desktopSshArgs,killRunnerChild,runRunner} from './runner-ssh.js';
+ import {validSshHost} from './work-connections.js';
+ 
+-const budgets={probe:20000,verify:45000,upload:180000,launch:15000,display:8000};
++const budgets={probe:20000,verify:45000,upload:180000,launch:15000,display:8000,command:90000};
+ type Stage=keyof typeof budgets;
+ export type R16SshTrace={stage:Stage;inputBytes:number;durationMs:number;timeoutMs:number;
+  stdinFinished?:boolean;code?:number;stdoutType?:'string';reason?:string};
++type DesktopPlatform='windows'|'linux'|'macos';
+ type Route={host:string;port:number;username:string;knownHosts:string;mode:Mode};
+ const level={view:0,background:1,control:2};
+ class Failure extends Error {}
+ 
+ // Only called by the pinned Provider. No model arguments or default runner
+ // selection may enter this transport. One Provider instance owns one route.
+-export function r16Transport(binding:DesktopBinding,grant:DesktopAuthority,assets:string,trace?:(row:R16SshTrace)=>void){
++export function r16Transport(binding:DesktopBinding,grant:DesktopAuthority,assets:string,trace?:(row:R16SshTrace)=>void,targetPlatform:DesktopPlatform='windows'){
+  const {scope,task,generation,target:{purpose,revision}}=binding;
+  const {grantId,mode:ceiling}=grant;
+  let route:Route;
++ // Keep one fixed cleanup capability only for the worker started by this grant.
++ let shutdown:{command:string;session:string;fixed:Awaited<ReturnType<typeof prepare>>}|undefined;
+  async function prepare(command:string,{context}:Request,signal:AbortSignal){
+   const mode=context.mode??'view';
+   const check=async()=>{
+@@ -30,7 +33,7 @@ export function r16Transport(binding:DesktopBinding,grant:DesktopAuthority,asset
+       binding.generation!==generation||binding.target.purpose!==purpose||binding.target.revision!==revision)
+     throw new Failure('binding_changed');
+   };
+-  if(!command||command.length>8000||/[\0\r\n]/.test(command))throw new Failure('invalid_bootstrap');
++  if(!command||command.length>8000||/[\0\r]/.test(command)||targetPlatform==='windows'&&command.includes('\n'))throw new Failure('invalid_bootstrap');
+   if(!grant.withConnection||context.scope!==scope||context.task!==task||context.generation!==generation||
+      context.target.domain!==purpose||context.target.revision!==revision||!Object.hasOwn(level,mode)||level[mode]>level[ceiling])
+    throw new Failure('binding_changed');
+@@ -38,7 +41,7 @@ export function r16Transport(binding:DesktopBinding,grant:DesktopAuthority,asset
+   // The callback completes inside RunnerManager's serial queue. DNS and
+   // the second authority check must run after that queue has been released.
+   const {next,password}=await grant.withConnection(({host,port,username,platform},knownHosts,password)=>{
+-   if(platform!=='windows'||!validSshHost(host)||!Number.isInteger(port)||port<1||port>65535||
++   if(platform!==targetPlatform||!validSshHost(host)||!Number.isInteger(port)||port<1||port>65535||
+       !/^[a-zA-Z0-9_][a-zA-Z0-9_.-]{0,63}$/.test(username)||!isAbsolute(knownHosts)||/[\0\r\n%]/.test(knownHosts))
+     throw new Failure('target_changed');
+    return {next:{host,port,username,knownHosts,mode},password};
+@@ -97,6 +100,7 @@ export function r16Transport(binding:DesktopBinding,grant:DesktopAuthority,asset
+    return await new Promise<{code:number;stdout:string}>((resolve,reject)=>{
+     const chunks:Buffer[]=[];
+     let bytes=0;
++    const outputLimit=stage==='command'?48*1024*1024-1024:65536;
+     const fail=(error:Failure)=>{kill();reject(error);};
+     const cancel=()=>fail(cancelled());
+     signal.addEventListener('abort',cancel,{once:true});
+@@ -106,13 +110,17 @@ export function r16Transport(binding:DesktopBinding,grant:DesktopAuthority,asset
+      if(typeof code!=='number')return reject(new Failure('desktop_ssh_interrupted'));
+      summary.code=code;
+      if(code===0&&!summary.stdinFinished)return reject(new Failure('desktop_ssh_incomplete'));
+-     summary.stdoutType='string';
+-     resolve({code,stdout:Buffer.concat(chunks).toString('utf8')});
++     const output=Buffer.concat(chunks,bytes);
++     try{
++      const stdout=stage==='command'?new TextDecoder('utf-8',{fatal:true}).decode(output):output.toString('utf8');
++      summary.stdoutType='string';
++      resolve({code,stdout});
++     }catch{reject(new Failure('desktop_ssh_invalid_utf8'));}
+     });
+     stdout.on('error',()=>fail(new Failure('desktop_ssh_interrupted')));
+     stdout.on('data',(chunk:Buffer)=>{
+      bytes+=chunk.length;
+-     if(bytes>65536)return fail(new Failure('desktop_ssh_output_limit'));
++     if(bytes>outputLimit)return fail(new Failure('desktop_ssh_output_limit'));
+      chunks.push(chunk);
+     });
+     summary.stdinFinished=false;
+@@ -139,7 +147,7 @@ export function r16Transport(binding:DesktopBinding,grant:DesktopAuthority,asset
+    const signal=AbortSignal.any([binding.signal,attempt]);
+    const {password}=await prepare('file',{context,signal},signal);
+    const {username,host,port,knownHosts}=route;
+-   const row={username,host,port,platform:'windows' as const,id:grantId,name:'R16',workdir:''};
++   const row={username,host,port,platform:targetPlatform,id:grantId,name:'R16',workdir:''};
+    return runRunner(row,password,knownHosts,{...op,requireKnownHost:true,singleFile:true,signal},{
+     row,current:async()=>!signal.aborted&&await resolveAuthorizedWindowsTurn(binding)===grant&&
+      grant.grantId===grantId&&grant.mode===ceiling&&!signal.aborted
+@@ -147,9 +155,8 @@ export function r16Transport(binding:DesktopBinding,grant:DesktopAuthority,asset
+   },
+   // Issued before starting our own RDP client. No command, destination,
+   // credential lookup or new grant can be supplied on display return.
+-  async reserveDisplayProbe(request:Request){
+-   if(purpose!=='testing')throw Error('binding_changed');
+-   const command=r16DisplayCommand();
++  async reserveDisplayProbe(request:Request,command=r16DisplayCommand()){
++   if(purpose!=='testing'||targetPlatform!=='windows')throw Error('binding_changed');
+    const fixed=await prepare(command,request,AbortSignal.any([binding.signal,request.signal]));
+    if(!fixed.password)throw Error('display_unavailable');
+    const {host,username,port}=route;
+@@ -160,11 +167,26 @@ export function r16Transport(binding:DesktopBinding,grant:DesktopAuthority,asset
+    }};
+   },
+   async execute(command:string,input:Uint8Array|undefined,request:Request){
+-   const result=await start(input?'upload':command.startsWith('where.exe ')?'probe':command===r16DisplayCommand()?'display':'verify',
++   const result=await start(input?'upload':command.startsWith('where.exe ')?'probe':
++    command===r16DisplayCommand()||isR16RdpCommand(command)?'display':'verify',
+     command,request,input);
+    if(!('code' in result))throw Error('invalid_transport');
+    return result;
+   },
++  async executeCommand(command:string,input:Uint8Array,request:Request){
++   const msg=JSON.parse(Buffer.from(input).toString('utf8'));
++   if(msg.name==='open'&&typeof msg.session==='string'&&/^[a-f0-9]{64}$/.test(msg.session)){
++    shutdown={command,session:msg.session,fixed:await prepare(command,request,AbortSignal.any([binding.signal,request.signal]))};
++   }
++   const closing=msg.name==='close'&&Object.keys(msg.args??{}).length===0&&shutdown!==undefined&&
++    shutdown.command===command&&shutdown.session===msg.session&&Number.isSafeInteger(msg.id);
++   const reserved=closing?shutdown?.fixed:undefined;
++   if(closing)shutdown=undefined;
++   const result=await start('command',command,request,reserved?
++    Buffer.from(JSON.stringify({session:msg.session,id:msg.id,name:'close',args:{}})+'\n'):input,reserved);
++   if(!('code' in result))throw Error('invalid_transport');
++   return result;
++  },
+   async launch(command:string,request:Request){
+    const result=await start('launch',command,request);
+    if(!('stdin' in result))throw Error('invalid_transport');
+diff --git a/src/host/desktop-r16.ts b/src/host/desktop-r16.ts
+index 441e02dc536364bcc277c424d176a4bb5e5d073a..9ef649df9b2b9baf8f10f579abb289aa1e0db10e 100644
+--- a/src/host/desktop-r16.ts
++++ b/src/host/desktop-r16.ts
+@@ -12,21 +12,23 @@ import {adaptR16Session} from './desktop-r16-session.js';
+ import {bindR16Transfer} from './desktop-r16-transfer.js';
+ import type {LocalSendTarget,TransferServer} from './transfer.js';
+ import {r16Transport} from './desktop-r16-transport.js';
++import {loadRustPair,rustTransfer,type RustPairPin,type RustPlatform} from './desktop-rust.js';
+ 
+ type Candidate={
+  root:string;assets:string;transfer?:TransferServer;tasks:readonly string[];mode:'view'|'business';
+  initializeTurn?:InitializeTurn;onReminder?:DesktopOptions['onReminder'];
+  channel?:(request:ChannelRequest)=>Promise<Connection>;
++ rust?:ReadonlyMap<RustPlatform,RustPairPin>;
+ };
+-type Lease={session:Session;close():Promise<void>};
++type Lease={session:Session;close():Promise<void>;bindCli?:ManagedProvider['bindDesktopCli']};
+ const listed=(tasks:readonly string[],scope:string,task:string)=>
+  !!scope&&!!task&&!scope.includes('/')&&!task.includes('/')&&tasks.includes(scope+'/'+task);
+ const object=(properties:Record<string,unknown>,required:string[]=[])=>({type:'object',properties,required,additionalProperties:false});
+ const natural={type:'integer',minimum:0},positive={type:'integer',minimum:1};
+ const text={type:'string',minLength:1};
+-function catalog({release,tools}:ReturnType<ComputerUse['describe']>):DesktopCapability[]{
+- if(release.assistant!==R16.version||release.profile!==R16.profile||release.driver!==R16.driver||
+-    release.protocol!==R16.protocol||release.buildId!==R16.buildId||tools.length!==3)throw Error('desktop_release_mismatch');
++function catalog({release,tools}:ReturnType<ComputerUse['describe']>,expected:ReturnType<ComputerUse['describe']>['release']):DesktopCapability[]{
++ if(release.assistant!==expected.assistant||release.profile!==expected.profile||release.driver!==expected.driver||
++    release.protocol!==expected.protocol||release.buildId!==expected.buildId||tools.length!==3)throw Error('desktop_release_mismatch');
+  function schema(name:string,effect:string,properties:Record<string,unknown>,required:string[]=[]){
+   const entry=tools.find(tool=>tool.name===name);
+   if(!entry||entry.effect!==effect||JSON.stringify(entry.required)!==JSON.stringify(required)||
+@@ -41,9 +43,9 @@ function catalog({release,tools}:ReturnType<ComputerUse['describe']>):DesktopCap
+    inputSchema:schema('inspect','observe',{window:{...text,maxLength:512},query:{type:'string'},offset:natural,image:{type:'boolean'},
+     region:object({x:natural,y:natural,width:positive,height:positive},['x','y','width','height']),requestControl:{type:'boolean'}},['window'])},
+   {name:'desktop.run',effect:'write',
+-   description:'Use the latest control view as base. Prefer observed background controls. Use only offered commands and check their results.',
++   description:'Use the latest control view as base. Start with set(ref,value), invoke(ref) or select(ref). Only after definite non-delivery follow guidance for activate and re-inspect the same ID. For keyboard use key with key or keys with one chord string in an array. For click or doubleClick use frame,x,y from a fresh controlled region then waitChange. Never repeat uncertain input.',
+    inputSchema:schema('run','write',{base:text,steps:{type:'array',minItems:1,items:{type:'object',
+-    required:['op'],properties:{op:text},additionalProperties:true}}},['base','steps'])}
++    required:['op'],properties:{op:text,ref:text,frame:text,x:natural,y:natural,toX:natural,toY:natural,key:text,keys:{type:'array',items:text,minItems:1,maxItems:1},timeoutMs:natural},additionalProperties:true}}},['base','steps'])}
+  ];
+ }
+ 
+@@ -77,17 +79,42 @@ export async function createR16Provider(config:Candidate){
+  if(!['view','business'].includes(mode)||!tasks.length)throw Error('desktop_not_authorized');
+  const base=resolve(dirname(fileURLToPath(import.meta.url)),'../..');
+  const project=basename(base)==='dist'?dirname(base):base;
+- await verifyR16Install(project,assets);
+- if(fileURLToPath(import.meta.resolve(R16.name))!==resolve(project,'node_modules',R16.name,R16.entry))
+-  throw Error('desktop_install_mismatch');
+- const {createComputerUse}=await import('@computer-use/provider');
+- const probe=createComputerUse({signal:new AbortController().signal,current:()=>false,async channel(){throw Error('unavailable');}});
+- const capabilities=catalog(probe.describe());
+- if(!(await probe.retire()).ready)throw Error('desktop_manifest_mismatch');
+- const legacy=await verifyDesktopInstall().then(()=>import('@pi-coffee/desktop-provider')).catch(()=>undefined);
++ if(config.rust&&channel)throw Error('desktop_not_authorized');
++ if(!config.rust){
++  await verifyR16Install(project,assets);
++  if(fileURLToPath(import.meta.resolve(R16.name))!==resolve(project,'node_modules',R16.name,R16.entry))
++   throw Error('desktop_install_mismatch');
++ }
++ const r16=config.rust?undefined:await import('@computer-use/provider');
++ const baseOptions={signal:new AbortController().signal,current:async()=>false};
++ async function verifyCatalog(probe:ComputerUse,release:ReturnType<ComputerUse['describe']>['release']){
++  try{return catalog(probe.describe(),release);}
++  finally{if(!(await probe.retire()).ready)throw Error('desktop_manifest_mismatch');}
++ }
++ const rustPairs=new Map<RustPlatform,Awaited<ReturnType<typeof loadRustPair>>>();
++ let capabilities:DesktopCapability[]=[];
++ if(config.rust){
++  for(const [platform,pin] of config.rust){
++   try{
++    const pair=await loadRustPair(pin,mode,platform);
++    const probe=pair.connect({root,...baseOptions,async execute(){throw Error('unavailable');},
++     async launch(){throw Error('unavailable');}});
++    capabilities=await verifyCatalog(probe,pair.release);
++    rustPairs.set(platform,pair);
++   }catch{console.warn('[pi-coffee] desktop_rust_pair_unavailable',{platform});}
++  }
++  if(!rustPairs.size)throw Error('desktop_rust_release_mismatch');
++ }else{
++  const probe=r16!.createComputerUse({...baseOptions,async channel(){throw Error('unavailable');}});
++  capabilities=await verifyCatalog(probe,{assistant:R16.version,driver:R16.driver,profile:R16.profile,
++   protocol:R16.protocol,buildId:R16.buildId});
++ }
++ const version=rustPairs.values().next().value?.release.assistant??R16.version;
++ const legacy=config.rust?undefined:
++  await verifyDesktopInstall().then(()=>import('@pi-coffee/desktop-provider')).catch(()=>undefined);
+  const journal=await DesktopJournal.open(root),listeners=new Set<WithdrawalListener>();
+  const live=new Map<DesktopBinding,Lease>(),opening=new Set<Promise<unknown>>();
+- const reports=scopedReports(live,legacy?.createReports(root));
++ const reports=scopedReports(live,rustPairs.values().next().value?.createReports(root)??legacy?.createReports(root));
+  const accepts=(scope:string,task:string)=>!draining&&listed(tasks,scope,task);
+  const lifetime=new AbortController();
+  let draining=false,closing:Promise<{ready:boolean;reason?:string}>|undefined;
+@@ -102,16 +129,21 @@ export async function createR16Provider(config:Candidate){
+  async function open(b:DesktopBinding){
+   const {scope,task,generation,target:{purpose,revision}}=b;
+   const grant=await resolveAuthorizedWindowsTurn(b);
+-  if(!grant||!accepts(scope,task)||!['view','background','control'].includes(grant.mode))throw Error('desktop_not_authorized');
++  if(!grant||grant.macGuide||!accepts(scope,task)||!['view','background','control'].includes(grant.mode))
++   throw Error('desktop_not_authorized');
++  const authorizedPlatform=grant.platform;
++  const rust=authorizedPlatform?rustPairs.get(authorizedPlatform):undefined;
++  if(config.rust&&(!rust||!isTestingBinding(b)&&authorizedPlatform!=='windows'))throw Error('desktop_not_authorized');
+   const level=mode==='view'?'view':grant.mode;
+   const binding:Binding={scope,task,generation,target:{domain:purpose,revision},mode:level};
+   const signal=AbortSignal.any([lifetime.signal,b.signal]);
+   const current=async (ctx:Binding)=>!signal.aborted&&ctx.scope===scope&&ctx.task===task&&ctx.generation===generation&&
+    ctx.target.domain===purpose&&ctx.target.revision===revision&&ctx.mode===level&&
+    b.scope===scope&&b.task===task&&b.generation===generation&&b.target.purpose===purpose&&b.target.revision===revision&&
+-   await resolveAuthorizedWindowsTurn(b)===grant&&!signal.aborted;
+-  const transport=r16Transport(b,grant,assets);
+-  const extensions:Extensions={images:b.images===true};
++   await resolveAuthorizedWindowsTurn(b)===grant&&grant.platform===authorizedPlatform&&!signal.aborted;
++  const platform=rust?.platform??'windows';
++  const transport=r16Transport(b,grant,assets,undefined,platform);
++  const extensions:Extensions&{linuxReconnect?:boolean;macReconnect?:boolean;posixFile?:string}={images:b.images===true};
+   if(isTestingBinding(b)){
+    if(level!=='view'){
+     const init=await initializeTurn?.(b,grant);
+@@ -128,9 +160,12 @@ export async function createR16Provider(config:Candidate){
+     console.info('[pi-coffee] desktop_r16_event',{eventId:event.eventId,status:event.system.status});
+    };
+    const file=process.env.PI_COFFEE_DESKTOP_DISPLAY_FILE;
+-   if(!channel&&file){
+-    if(!legacy)throw Error('desktop_display_unavailable');
+-    const display=await registeredR16Display(file,process.env.PI_COFFEE_DESKTOP_RDP_RUNTIME,b,grant,transport,legacy);
++   // Only the matching device policy can authorize unattended recovery.
++   if(rust&&platform!=='windows')extensions.posixFile=process.env.PI_COFFEE_DESKTOP_POSIX_FILE;
++   if(!channel&&file&&platform==='windows'){
++    const connector=rust??legacy;
++    if(!connector)throw Error('desktop_display_unavailable');
++    const display=await registeredR16Display(file,process.env.PI_COFFEE_DESKTOP_RDP_RUNTIME,b,grant,transport,connector,!!rust);
+     if(display?.start){
+      const start=display.start;
+      display.start=request=>{journal.display(b,'unconfirmed');return start(request);};
+@@ -139,13 +174,13 @@ export async function createR16Provider(config:Candidate){
+    }
+   }
+   if(!await current(binding))throw Error('binding_changed');
+-  const target:LocalSendTarget={scope,task,target:b.target.alias,revision,windows:true,
++  const target:LocalSendTarget={scope,task,target:b.target.alias,revision,windows:platform==='windows',
+    current:()=>current(binding),
+    execute:({command,input,signal})=>transport.file({kind:'exec',command,localSendInput:input},binding,signal)
+   };
+   // One lifetime per binding. The package checks the remote cache before asking for a byte channel.
+   const deadline=performance.now()+340000;
+-  const managed=channel?undefined:bindR16Transfer({
++  const managed=channel||rust?undefined:bindR16Transfer({
+    binding,signal,target,current,server:config.transfer?.directAvailable?config.transfer:undefined,
+    remainingMs:()=>deadline-performance.now(),reserveMs:60000,
+    scp:async({source,destination,signal})=>{
+@@ -156,8 +191,12 @@ export async function createR16Provider(config:Candidate){
+    onReceipt:entry=>console.info('[pi-coffee] desktop_r16_transfer_receipt',entry),
+    onAttempt:entry=>console.info('[pi-coffee] desktop_r16_transfer_attempt',entry)
+   });
+-  const provider=channel?createComputerUse({root,signal,current,extensions,channel}):
+-   createComputerUse({root,extensions,...transport,...managed!});
++  const commandOnly=platform==='windows'&&process.env.PI_COFFEE_RUST_COMMAND_ONLY==='1';
++  const provider=rust?rust.connect({root,signal,current,extensions,execute:transport.execute,launch:commandOnly?undefined:transport.launch,
++    executeCommand:transport.executeCommand,
++    ...rustTransfer(config.transfer,target,binding,transport)}):
++   channel?r16!.createComputerUse({root,signal,current,extensions,channel}):
++    r16!.createComputerUse({root,extensions,...transport,...managed!});
+   let raw:Session;
+   try{
+    raw=await provider.open(binding);
+@@ -177,11 +216,49 @@ export async function createR16Provider(config:Candidate){
+    }
+   });
+   const abort=()=>{void adapted.close().catch(()=>{});};
+-  live.set(b,{session:raw,close:adapted.close});
++  const bind=rust?.bindCli;
++  live.set(b,{session:raw,close:adapted.close,bindCli:bind?async(owner,receiptId)=>{
++   if(owner!==b||!await current(binding))throw Error('binding_changed');
++   const cli=await bind(raw,{signal,receiptId});
++   if(!await current(binding)){
++    try{await cli.close();}finally{await adapted.close();}
++    throw Error('binding_changed');
++   }
++   return {env:cli.env,async close(){
++    try{return await cli.close();}finally{await adapted.close();}
++   }};
++  }:undefined});
+   signal.addEventListener('abort',abort,{once:true});
+   if(signal.aborted){await adapted.close();throw Error('binding_changed');}
+   return adapted;
+  }
++ async function guide(b:DesktopBinding,action:'start'|'status'){
++  const mac=rustPairs.get('macos'),grant=await resolveAuthorizedWindowsTurn(b);
++  if(!mac||!isTestingBinding(b)||grant?.macGuide!==true||grant.platform!=='macos'||grant.mode!=='view')
++   throw Error('guide_not_authorized');
++  const {scope,task,generation,target:{revision}}=b;
++  const domain=b.target.purpose;
++  const context:Binding={scope,task,generation,target:{domain,revision},mode:'view'};
++  const signal=AbortSignal.any([lifetime.signal,b.signal]);
++  const current=async(candidate:Binding)=>!signal.aborted&&candidate.scope===scope&&candidate.task===task&&
++   candidate.generation===generation&&candidate.target.domain===domain&&candidate.target.revision===revision&&
++   candidate.mode==='view'&&b.scope===scope&&b.task===task&&b.generation===generation&&
++   b.target.purpose===domain&&b.target.revision===revision&&
++   await resolveAuthorizedWindowsTurn(b)===grant&&!signal.aborted;
++  const transport=r16Transport(b,grant,assets,undefined,'macos');
++  const target:LocalSendTarget={scope,task,target:b.target.alias,revision,windows:false,
++   current:()=>current(context),
++   execute:({command,input,signal})=>transport.file({kind:'exec',command,localSendInput:input},context,signal)};
++  const provider=mac.connect({root,signal,current,extensions:{allowMacSetup:true},
++   execute:transport.execute,async launch(){throw Error('guide_not_authorized');},
++   ...rustTransfer(config.transfer,target,context,transport)});
++  try{
++   const session=await provider.open(context);
++   return await session.setupMac(action);
++  }finally{
++   if(!(await provider.retire()).ready)throw Error('guide_connection_unconfirmed');
++  }
++ }
+  function retire(){
+   return closing??=(async()=>{
+    draining=true;
+@@ -192,8 +269,20 @@ export async function createR16Provider(config:Candidate){
+   })();
+  }
+  const result:ManagedProvider & {retire:typeof retire}={
+-  id:'desktop-runner',version:R16.version,delivery:{release:'R16',windowsPackageVersion:R16.version},
+-  capabilities,savedWindows:true,viewOnly:mode==='view',journal,reports,accepts,retire,deliversReminders:!!onReminder,
++  id:'desktop-runner',version,delivery:{release:config.rust?'Rust':'R16',windowsPackageVersion:version},
++  capabilities,savedWindows:!config.rust||rustPairs.has('windows'),viewOnly:mode==='view',
++  targetPlatforms:config.rust?new Set(rustPairs.keys()):undefined,journal,reports,accepts,retire,deliversReminders:!!onReminder,
++  bindDesktopCli:config.rust?async(b,receiptId)=>{
++   const lease=live.get(b);
++   if(draining||b.signal.aborted||!lease?.bindCli)throw Error('binding_changed');
++   return lease.bindCli(b,receiptId);
++  }:undefined,
++  setupMac:rustPairs.has('macos')?async(b,action)=>{
++   if(draining)throw Error('provider_retired');
++   const request=guide(b,action);
++   opening.add(request);
++   try{return await request;}finally{opening.delete(request);}
++  }:undefined,
+   async open(b){
+    if(draining)throw Error('provider_retired');
+    const request=open(b);
+diff --git a/src/host/desktop-rust.ts b/src/host/desktop-rust.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..7bba443ff09123cfb9643e68174a70292d4f5541
+--- /dev/null
++++ b/src/host/desktop-rust.ts
+@@ -0,0 +1,130 @@
++import {createHash} from 'node:crypto';
++import {createReadStream} from 'node:fs';
++import {lstat,readFile} from 'node:fs/promises';
++import {isAbsolute,join} from 'node:path';
++import {pathToFileURL} from 'node:url';
++import type {Binding,ComputerUse,Extensions,Session} from './desktop-r16-contract.js';
++import type {r16Transport} from './desktop-r16-transport.js';
++import type {LocalSendTarget,TransferServer} from './transfer.js';
++
++const rustTargets={
++ windows:'x86_64-pc-windows-gnu',
++ linux:'x86_64-unknown-linux-gnu',
++ macos:'aarch64-apple-darwin',
++} as const;
++export type RustPlatform=keyof typeof rustTargets;
++export type RustPairPin={directory:string;sha256:string};
++type Release=ReturnType<ComputerUse['describe']>['release'];
++type FreeRdpConnector=typeof import('@pi-coffee/desktop-provider')['freeRdpConnector'];
++type ReportStore=import('@pi-coffee/desktop-provider').ReportStore;
++type Package={source:string;size:number;sha256:string;manifestSha256:string};
++type RustComputerUse=Omit<ComputerUse,'open'>&{
++ open(binding:Binding):Promise<Session&{setupMac(action:'start'|'status'):Promise<unknown>}>;
++};
++type Context={
++ root:string;signal:AbortSignal;current:(binding:Binding)=>Promise<boolean>;
++ extensions?:Extensions&{linuxReconnect?:boolean;macReconnect?:boolean;posixFile?:string;allowMacSetup?:boolean};
++ execute?:ReturnType<typeof r16Transport>['execute'];
++ launch?:ReturnType<typeof r16Transport>['launch'];
++ executeCommand?:ReturnType<typeof r16Transport>['executeCommand'];
++ boundLocalSend?:ReturnType<TransferServer['bind']>;
++ transfer?:{scp(args:{source:string;destination:string;operationId:string;signal:AbortSignal}):Promise<{operationId:string;state:'not_sent'}|void>};
++};
++
++const digest=(s:unknown):s is string=>typeof s==='string'&&/^[0-9a-f]{64}$/.test(s);
++const mismatch=()=>Error('desktop_rust_release_mismatch');
++
++export function isRustPlatform(value:string|undefined):value is RustPlatform{
++ return typeof value==='string'&&Object.hasOwn(rustTargets,value);
++}
++
++export function configuredRustPairPins(env:NodeJS.ProcessEnv=process.env):ReadonlyMap<RustPlatform,RustPairPin>|undefined{
++ const {PI_COFFEE_RUST_PAIRS:multiple,PI_COFFEE_RUST_PAIR:directory,
++  PI_COFFEE_RUST_PAIR_SHA256:sha256,PI_COFFEE_RUST_PLATFORM:singlePlatform}=env;
++ const pin=(value:unknown):RustPairPin=>{
++  if(!value||typeof value!=='object'||!('directory' in value)||!('sha256' in value)||
++     Object.keys(value).length!==2||typeof value.directory!=='string'||
++     !isAbsolute(value.directory)||!digest(value.sha256))throw mismatch();
++  return {directory:value.directory,sha256:value.sha256};
++ };
++ if(multiple!==undefined){
++  if(directory||sha256||singlePlatform||multiple.length>8192)throw mismatch();
++  const entries:unknown=JSON.parse(multiple);
++  if(!entries||typeof entries!=='object'||Array.isArray(entries))throw mismatch();
++  const pins=new Map<RustPlatform,RustPairPin>();
++  for(const [platform,value] of Object.entries(entries)){
++   if(!isRustPlatform(platform))throw mismatch();
++   pins.set(platform,pin(value));
++  }
++  if(!pins.size)throw mismatch();
++  return pins;
++ }
++ if(!directory)return;
++ const platform=singlePlatform??'windows';
++ if(!isRustPlatform(platform))throw mismatch();
++ return new Map([[platform,pin({directory,sha256})]]);
++}
++
++async function check(file:string,expected:string,size?:number){
++ const info=await lstat(file);
++ if(!info.isFile()||size!==undefined&&info.size!==size)throw mismatch();
++ const hash=createHash('sha256');
++ for await(const chunk of createReadStream(file))hash.update(chunk);
++ if(hash.digest('hex')!==expected)throw mismatch();
++}
++
++export async function loadRustPair({directory,sha256:expected}:RustPairPin,mode:'view'|'business',platform:RustPlatform){
++ const manifest=join(directory,'pair.json');
++ const info=await lstat(manifest);
++ if(!info.isFile()||info.size>8192)throw mismatch();
++ const bytes=await readFile(manifest);
++ if(createHash('sha256').update(bytes).digest('hex')!==expected)throw mismatch();
++ const {release,package:pkg,providerSha256,adapterSha256}=JSON.parse(bytes.toString('utf8'));
++ if(release?.assistant!=='0.17.0'||release.driver!=='0.84.1'||
++    !['read','business'].includes(release.profile)||mode==='business'&&release.profile!=='business'||
++    release.protocol!==1||!digest(release.buildId)||(release.platform??'windows')!==platform||
++    release.target!==rustTargets[platform]||
++    pkg?.file!==(platform==='windows'?'computer-use-windows.zip':`computer-use-${platform}.tar.gz`)||
++    !digest(pkg.sha256)||!digest(pkg.manifestSha256)||!digest(providerSha256)||!digest(adapterSha256)||
++    !Number.isSafeInteger(pkg.size)||pkg.size<=0||pkg.size>256*1024*1024)throw mismatch();
++ const binary=join(directory,'cu-provider'),entry=join(directory,'index.mjs');
++ const source=join(directory,pkg.file);
++ await Promise.all([check(binary,providerSha256),check(entry,adapterSha256),check(source,pkg.sha256,pkg.size)]);
++ const {createComputerUse,createReports,freeRdpConnector,bindCli}=await import(pathToFileURL(entry).href) as {
++  createComputerUse(options:Context&{binary:string;release:Release;package:Package;platform:RustPlatform}):RustComputerUse;
++  bindCli?:(session:Session,options:{signal:AbortSignal;receiptId?:string})=>Promise<{
++   env:{CU_CLI_PATH:string;CU_CLI_TOKEN:string};close():Promise<{confirmed:boolean;displayReturned?:boolean}>
++  }>;
++  createReports(binary:string,root:string):ReportStore;
++  freeRdpConnector(binary:string,options:Parameters<FreeRdpConnector>[0]):ReturnType<FreeRdpConnector>;
++ };
++ if(typeof createComputerUse!=='function'||typeof createReports!=='function'||
++    platform==='windows'&&typeof freeRdpConnector!=='function')throw mismatch();
++ return {
++  release:release as Release,platform,bindCli,
++  createReports:(root:string)=>createReports(binary,root),
++  freeRdpConnector:(options:Parameters<FreeRdpConnector>[0])=>freeRdpConnector(binary,options),
++  connect:(options:Context)=>createComputerUse({...options,binary,release,platform,package:{...pkg,source}})
++ };
++}
++
++export function rustTransfer(server:TransferServer|undefined,target:LocalSendTarget,context:Binding,
++ transport:ReturnType<typeof r16Transport>){
++ return {
++  boundLocalSend:server?.directAvailable?server.bind(target):undefined,
++  transfer:{
++   async scp({source,destination,operationId,signal}:{source:string;destination:string;operationId:string;signal:AbortSignal}){
++    try{
++     const result=await transport.file({kind:'upload',local:source,remote:destination.replaceAll('\\','/')},context,signal);
++     if(result.code!==0)throw Error('desktop_scp_failed');
++    }catch(error){
++     const cause=error instanceof Error ? error.cause as NodeJS.ErrnoException|undefined : undefined;
++     if(cause?.code==='ENOENT'&&cause.syscall?.startsWith('spawn ')){
++      return {operationId,state:'not_sent' as const};
++     }
++     throw error;
++    }
++   }
++  }
++ };
++}
+diff --git a/src/host/runner-ssh.ts b/src/host/runner-ssh.ts
+index a2276c5d62932c3ca6e58737d639de1448b23199..ba57b65f9b98eac4abe8926f3f68f039193b2514 100644
+--- a/src/host/runner-ssh.ts
++++ b/src/host/runner-ssh.ts
+@@ -149,7 +149,7 @@ export async function runRunner(runner:Runner,password:string|undefined,knownHos
+   child.once('close',()=>operation.signal?.removeEventListener('abort',cancel));
+   const collect=(chunk:Buffer,out:boolean)=>{size+=chunk.length;if(size>1024*1024){fail('Remote output exceeded 1 MiB');return;}if(out)stdout+=chunk.toString();else stderr+=chunk.toString();};
+   child.stdout!.on('data',c=>collect(c,true));child.stderr!.on('data',c=>collect(c,false));
+-  child.on('error',()=>{clearTimeout(timer);reject(new Error('SSH could not start; install openssh-client and sshpass on the Host for password authentication'));});
++  child.on('error',cause=>{clearTimeout(timer);reject(new Error('SSH could not start; install openssh-client and sshpass on the Host for password authentication',{cause}));});
+   child.on('close',code=>{clearTimeout(timer);if(failure)reject(new Error(failure));else resolve({code:code??1,stdout,stderr});});
+   if(input){
+    // Private grant or package bytes on stdin. sshpass uses only its dedicated fd 3.
+diff --git a/src/host/runners.ts b/src/host/runners.ts
+index 232e5358f8fdb0c332bf04f753566f0c535f137b..e9c98ecb8465514e9de4ba0c54f1edfbb8e09e29 100644
+--- a/src/host/runners.ts
++++ b/src/host/runners.ts
+@@ -8,10 +8,27 @@ import {equivalentEvidence,readAvailability,type EquivalentRequest} from './test
+ import {runRunner, type RunnerOperation,type TestDestination} from './runner-ssh.js';
+ import {AssistancePages,SavedAssistance,savedTasks,deletePrivateConnections,mergeUploadChecks,type AssistanceMode,ExpiredAssistancePage,UnconfirmedAssistanceRevocation,projectPath,readProject,sameWorkspace,type AssistanceWorkspace,type PersonalProject} from './sshme-continuity.js';
+ import {consumeProjectRead,type RunnerEndpoint} from './tool-registry/project-inputs.js';
++import {configuredRustPairPins,isRustPlatform} from './desktop-rust.js';
++import {authorize,retireTurn,type MacSetup} from './desktop-authority.js';
++import type {DesktopBinding} from './desktop-provider.js';
+ 
+ export interface Runner {generation?:string;id:string;name:string;host:string;port:number;username:string;platform:'linux'|'macos'|'wsl'|'windows';workdir:string;credentialFile?:string;}
+ type RunnerView=Omit<Runner,'credentialFile'>&{hasPassword:boolean};
+ type DesktopDecision={id:string;revision:string;allowed:boolean;credential:string};
++type MacProgress={state:'ready'|'pending'|'deferred'|'not_started'|'unavailable';
++ step?:'accessibility'|'screen'|'verify';reason?:'desktop_locked'};
++type MacSettings={scope:string;setup:MacSetup;signal:AbortSignal};
++function publicMacProgress(value:unknown):MacProgress{
++ const progress=value as Partial<MacProgress>|undefined;
++ if(progress?.state==='ready'||progress?.state==='deferred'||progress?.state==='not_started')
++  return {state:progress.state};
++ const reason=progress?.reason==='desktop_locked'?{reason:progress.reason}:{};
++ if(progress?.state==='pending'){
++  const step=progress.step;
++  return {state:'pending',...(step==='accessibility'||step==='screen'||step==='verify'?{step}:{}),...reason};
++ }
++ return {state:'unavailable',...reason};
++}
+ type AssistanceConfirmation={id:string;revision:string;credential:string;desktopAuthorized?:boolean};
+ type PersonalSession={token:string;device:string;confirmation:AssistanceConfirmation;mode:AssistanceMode;pages?:AssistancePages};
+ function ownsPage(session:PersonalSession,token:unknown){return session.pages?.accepts(token)??(session.token===token);}
+@@ -58,6 +75,7 @@ export class RunnerManager {
+  readonly configPath:string;
+  private writes:Promise<unknown>=Promise.resolve();
+  private testing=false;
++ private macRequest?:AbortController;
+  private lastOffline?:{revision:string;until:number};
+  private changes=0;
+  private permissionEpoch=0;
+@@ -501,8 +519,14 @@ export class RunnerManager {
+   }
+   return result.password;
+  }
++ private supportsTestingDesktop(platform:Runner['platform']){
++  if(platform==='windows')return true;
++  if(!isRustPlatform(platform))return false;
++  try{return configuredRustPairPins()?.has(platform)===true;}
++  catch{return false;}
++ }
+  private async decision(row:Runner):Promise<DesktopDecision|undefined>{
+-  if(this.purpose!=='testing'||row.platform!=='windows')return;
++  if(this.purpose!=='testing'||!this.supportsTestingDesktop(row.platform))return;
+   // A dedicated runner is configured once. Ignore legacy checkbox files,
+   // including an old 'off', without rewriting the inventory during upgrade.
+   if(this.decisionRoot===this.root){
+@@ -525,11 +549,30 @@ export class RunnerManager {
+   }catch{return;}
+  }
+  private async webView(row:Runner,unique=true){
+-  if(!unique||this.purpose!=='testing'||row.platform!=='windows')return view(row);
++  if(!unique||this.purpose!=='testing'||!this.supportsTestingDesktop(row.platform))return view(row);
+   const decision=await this.decision(row);
+   // Older clients use this opaque edit tag. It cannot enable or disable a dedicated target.
+   const desktopVersion=createHash('sha256').update(this.revision(row)+(decision?.id??'')).digest('hex');
+-  return {...view(row),desktopAllowed:decision?.allowed===true,desktopVersion};
++  const key=row.platform==='macos'&&decision?.allowed?this.macSetupKey(desktopVersion):undefined;
++  const macSetup=key?await this.macProgress(row,key):undefined;
++  return {...view(row),desktopAllowed:decision?.allowed===true,desktopVersion,...(macSetup?{macSetup}:{})};
++ }
++ private macSetupKey(desktopVersion:string){
++  try{
++   const pin=configuredRustPairPins()?.get('macos');
++   return pin?desktopVersion+':'+pin.sha256:undefined;
++  }catch{return;}
++ }
++ private macPath(row:Runner){return join(this.decisionRoot,'mac-setup-'+this.revision(row)+'.json');}
++ private async macProgress(row:Runner,key:string):Promise<MacProgress|undefined>{
++  try{
++   const value=JSON.parse(await readFile(this.macPath(row),'utf8'));
++   return value.key===key?publicMacProgress(value.progress):undefined;
++  }catch(error){return (error as NodeJS.ErrnoException).code==='ENOENT'?undefined:{state:'unavailable'};}
++ }
++ private cancelMac(){
++  this.macRequest?.abort();
++  this.macRequest=undefined;
+  }
+  private async decide(row:Runner,allowed:boolean){
+   try{
+@@ -537,6 +580,7 @@ export class RunnerManager {
+     credential:allowed?await this.credentialStamp(row):''};
+    await this.atomic(this.permissionPath(row),JSON.stringify(decision));
+    this.permissionEpoch++;
++   this.cancelMac();
+   }catch{throw Error('未能保存桌面授权，请重新核对设置');}
+  }
+  // A new Host must never turn "continue" into consent for foreground input.
+@@ -774,10 +818,15 @@ export class RunnerManager {
+  }
+  private async persist(runners:Runner[],useTesting=false){
+   const cli=fileURLToPath(new URL('./runner-cli.js',import.meta.url));
++  const platform=runners[0]?.platform;
++  const posixTesting=this.purpose==='testing'&&(platform==='linux'||platform==='macos');
++  const exec=posixTesting?'exec <id> -- <shell command>':'exec <id> [--env windows|wsl] -- <shell command>';
+   await this.atomic(this.configPath,JSON.stringify({version:1,
+    ...(this.purpose==='sshme'?{routeRevision:randomUUID(),useTesting}:{}),
+-   usage:{command:[process.execPath,cli,'--config',this.configPath],operations:['list','exec <id> [--env windows|wsl] -- <shell command>','upload <id> <local path> <absolute remote path>','download <id> <absolute remote path> <local path>'],notes:this.purpose==='sshme'
++   usage:{command:[process.execPath,cli,'--config',this.configPath],operations:['list',exec,'upload <id> <local path> <absolute remote path>','download <id> <absolute remote path> <local path>'],notes:this.purpose==='sshme'
+     ? 'This connection is exclusively for explicit assistance on the Web user computer; it is independent of test servers. Use the command array without concatenating unquoted shell arguments. Use the CLI to keep credentials out of command arguments. Match the confirmed endpoint and platform before each operation. Linux and macOS exec use the native POSIX shell; omit --env. Windows exec uses PowerShell; optionally use --env wsl for its default WSL distribution. WSL has no separate SSH endpoint. Upload/download use absolute native SFTP paths. Remote changes persist. Existing SSH agent/default keys are used when no password is stored.'
++    : posixTesting
++    ? 'Use this connection for remote testing. Invoke the CLI with the command array and pass each shell command as one argument. Exec uses the native POSIX shell. Upload and download use absolute native SFTP paths. Remote changes persist. The CLI uses the saved credential or existing SSH keys.'
+     : 'Read this file when remote testing is needed. Execute the command array without concatenating unquoted shell arguments. Use the CLI so credentials stay out of command arguments. One Windows computer provides both environments through the same Windows SSH connection. exec defaults to PowerShell; for Linux use exec <id> --env wsl -- <command>, which invokes wsl.exe and sh in the Windows SSH user’s default distribution. WSL needs no separate IP, credentials or SSH daemon. Test WSL readiness before Linux work. Upload/download use Windows SFTP paths; WSL accesses them through /mnt/c. Remote changes persist. Existing SSH agent/default keys are used when no password is stored.'},
+    runners},null,2)+'\n');
+   if(this.relationStore){
+@@ -800,10 +849,80 @@ export class RunnerManager {
+  }
+  // Only the authenticated /api/runners route calls this entrypoint. CLI,
+  // SSHME and registry requests cannot opt into it via their request body.
+- async handleWeb(input:Record<string,unknown>):Promise<unknown>{
+-  if(this.purpose!=='testing')throw Error('仅支持 Windows 测试机');
++ async handleWeb(input:Record<string,unknown>,mac?:MacSettings):Promise<unknown>{
++  if(this.purpose!=='testing')throw Error('此入口用于专用测试机设置');
++  if(input.action==='macSetup'){
++   if(!mac)throw Error('mac_setup_unavailable');
++   return this.manageMacSetup(input,mac);
++  }
+   return this.manage(input,true);
+  }
++ private async manageMacSetup(input:Record<string,unknown>,settings:MacSettings){
++  const {id,desktopVersion,operation}=input;
++  if(Object.keys(input).some(key=>!['action','id','desktopVersion','operation'].includes(key))||
++     typeof id!=='string'||typeof desktopVersion!=='string'||
++     (operation!=='auto'&&operation!=='start'&&operation!=='status'&&operation!=='defer'))
++   throw Error('invalid_request');
++  const key=this.macSetupKey(desktopVersion);
++  if(!key)throw Error('guide_unavailable');
++  const check=async()=>{
++   if(settings.signal.aborted||this.macSetupKey(desktopVersion)!==key)throw Error('binding_changed');
++   const rows=await this.rows(),row=rows[0];
++   if(rows.length!==1||row.id!==id||row.platform!=='macos')throw Error('binding_changed');
++   const grant=await this.decision(row);
++   const version=grant&&createHash('sha256').update(this.revision(row)+grant.id).digest('hex');
++   if(!grant?.allowed||version!==desktopVersion)throw Error('binding_changed');
++   return {row,grant};
++  };
++  const save=async(row:Runner,progress:MacProgress)=>{
++   await this.atomic(this.macPath(row),JSON.stringify({key,progress}));
++   return {macSetup:progress};
++  };
++  const attempt=await this.serial(async()=>{
++   const {row,grant}=await check();
++   const last=await this.macProgress(row,key);
++   if(operation==='auto'&&last)return {macSetup:last};
++   if(operation==='defer'){
++    this.cancelMac();
++    return save(row,{state:'deferred'});
++   }
++   if(this.macRequest)return {macSetup:last??{state:'pending'}};
++   if(operation!=='status')await save(row,{state:'pending'});
++   const controller=this.macRequest=new AbortController();
++   return {controller,target:this.target(row),grant};
++  });
++  if(!attempt.controller)return {macSetup:attempt.macSetup};
++  const {controller,target,grant}=attempt;
++  const signal=AbortSignal.any([controller.signal,settings.signal,AbortSignal.timeout(110000)]);
++  const current=async()=>!signal.aborted&&this.macRequest===controller&&await target.valid()&&
++   await this.serial(check).then(()=>true,()=>false)&&!signal.aborted&&this.macRequest===controller;
++  const turn=randomUUID();
++  const binding:DesktopBinding={scope:settings.scope,task:'mac-settings',generation:grant.id,engine:'pi',
++   runtimeId:turn,turn,target:{purpose:'testing',alias:target.alias,revision:target.revision},signal,current};
++  authorize(binding,{purpose:'testing',platform:'macos',macGuide:true,runnerRoot:this.root,grantId:grant.id,
++   mode:'view',current,stopped(){},async withConnection(open){
++    if(!await current())throw Error('binding_changed');
++    const route=await target.withConnection(({host,username,port,platform},knownHosts,password)=>
++     ({endpoint:{host,username,port,platform},knownHosts,password}));
++    if(!await current())throw Error('binding_changed');
++    return open(route.endpoint,route.knownHosts,route.password);
++   }});
++  try{
++   let progress:MacProgress;
++   try{
++    if(!await current())throw Error('binding_changed');
++    progress=publicMacProgress(await settings.setup(binding,operation==='status'?'status':'start'));
++   }catch{progress={state:'unavailable'};}
++   return await this.serial(async()=>{
++    const {row}=await check();
++    if(signal.aborted||this.macRequest!==controller)throw Error('binding_changed');
++    return save(row,progress);
++   });
++  }finally{
++   retireTurn(binding);
++   if(this.macRequest===controller)this.macRequest=undefined;
++  }
++ }
+  private async manage(input:Record<string,unknown>,web:boolean,bindUploads?:BindUploads):Promise<unknown>{
+   if(this.decisionRoot!==this.root&&!['list','desktop'].includes(String(input.action)))
+    throw Error('共享的连接清单只允许读取设备及管理本实例的桌面授权');
+@@ -1020,11 +1139,11 @@ export class RunnerManager {
+     if(this.purpose==='sshme')await this.invalidateSession();
+     await deletePrivateConnections(this.root,{id:row.id}).catch(()=>{throw Error('未能清理登录凭据，请重试删除');});
+     await this.persist(rows.filter(r=>r.id!==row.id));
+-    if(this.purpose==='testing'){this.changes++;await rm(this.permissionPath(row),{force:true});}
++    if(this.purpose==='testing'){this.changes++;this.cancelMac();await rm(this.permissionPath(row),{force:true});}
+     return {ok:true};
+    }
+    const value=validate(input.runner),r=input.runner as Record<string,unknown>;
+-   if(this.purpose==='testing'&&value.platform!=='windows')throw new Error('请配置 Windows 电脑；Linux 通过这台电脑的 WSL 运行');
++   if(this.purpose==='testing'&&!this.supportsTestingDesktop(value.platform))throw new Error('请配置 Windows 电脑；Linux 通过这台电脑的 WSL 运行');
+    if(this.purpose==='sshme'&&!['windows','linux','macos'].includes(value.platform))throw new Error('Choose Windows, Linux or macOS');
+    if(r.password!==undefined&&(!text(r.password,4096)))throw new Error('Invalid SSH password');
+    if(r.clearPassword!==undefined&&typeof r.clearPassword!=='boolean')throw new Error('Invalid password option');
+@@ -1050,7 +1169,7 @@ export class RunnerManager {
+      confirmation={id:randomUUID(),revision:this.revision(row),credential};
+     }
+     await this.persist([...rows.filter(item=>item.id!==id),row]);
+-    if(changed||this.purpose==='sshme')this.changes++;
++    if(changed||this.purpose==='sshme'){this.changes++;if(changed)this.cancelMac();}
+     if(this.purpose==='sshme'){
+      this.clearPrepared();this.clearSession();this.activeAssistance=undefined;
+      this.pendingSession=continuous?randomUUID():undefined;
+diff --git a/src/host/server.ts b/src/host/server.ts
+index f6b3e7529785ae678637a98bca6978da1f5b2504..f401ea455cc6221d8346b619be2e44c911fba1d1 100644
+--- a/src/host/server.ts
++++ b/src/host/server.ts
+@@ -1200,6 +1200,19 @@ export class HostServer {
+           }
+           return;
+         }
++        if(input.action==='macSetup'){
++          const setup=this.options.desktopProvider?.setupMac;
++          if(personal||!setup){json(res,409,{error:'mac_setup_unavailable'});return;}
++          const controller=new AbortController(),cancel=()=>controller.abort();
++          res.once('close',cancel);
++          try{
++            const result=await manager.handleWeb(input,{scope:desktopScope(user??''),setup,signal:controller.signal});
++            if(!controller.signal.aborted)json(res,200,result);
++          }catch{
++            if(!controller.signal.aborted)json(res,409,{error:'mac_setup_target_changed'});
++          }finally{res.removeListener('close',cancel);}
++          return;
++        }
+         const taskId=input.conversationId,workspace=slot.workspaces,transfer=this.transfer;
+         if(personal&&slot.lifecycleLocks.has(taskId)&&input.action!=='list')
+           throw Error('任务正在切换，请稍后重试');
+@@ -1225,7 +1238,11 @@ export class HostServer {
+           const tasks=new Set([...this.sockets].filter(s=>s.user===user).map(s=>s.sessionId));
+           for(const id of tasks)if(id)slot.registry.get(id)?.announce({type:'desktop_receipt_changed'});
+         }
+-        json(res,200,!personal&&input.action==='list'?{...result as object,deviceDesktopReady:!!this.options.desktopProvider}:result);
++        const provider=this.options.desktopProvider;
++        const desktopPlatforms=provider?.targetPlatforms;
++        json(res,200,!personal&&input.action==='list'?{...result as object,deviceDesktopReady:!!provider,
++          ...(provider?.setupMac?{macSetupAvailable:true}:{}),
++          ...(desktopPlatforms?{deviceDesktopPlatforms:[...desktopPlatforms]}:{})}:result);
+       }
+       catch(error){json(res,409,{error:error instanceof Error ? error.message : "Runner operation failed",
+         ...(error instanceof ExpiredAssistancePage?{code:'sshme_page_expired'}:
+diff --git a/src/host/tool-registry/desktop.ts b/src/host/tool-registry/desktop.ts
+index d64de2d9936e12eb40d5668f4c858b5565f59253..e4fd520d9165e7271b61780cad59c583f3ff28d1 100644
+--- a/src/host/tool-registry/desktop.ts
++++ b/src/host/tool-registry/desktop.ts
+@@ -123,7 +123,7 @@ export class DesktopTurn {
+   if(signal.aborted||!await b.current())return refused('desktop_permission_changed');
+   if(this.busy)return refused('desktop_busy');
+   if(this.mode==='view'&&(name==='desktop.run'||args.requestControl===true))return refused('view_only');
+-  if(name==='desktop.status'&&!this.session&&this.provider.delivery?.release!=='R16'){
++  if(name==='desktop.status'&&!this.session&&!['R16','Rust'].includes(this.provider.delivery?.release??'')){
+    const previousStop=await this.provider.lastStop?.(b);
+    if(!journal||previousStop?.operation?.status!=='effect_unknown')
+     return {previousStop,status:'observed',state:'unverified',access:this.mode,purpose:b.target.purpose,alias:b.target.alias};
+diff --git a/src/host/tool-registry/service.ts b/src/host/tool-registry/service.ts
+index 954dc3d24889cd9c572e929d831ee6b6049e2de7..6db82a70bf6a3ed73d681ad9d2a46527c2b60ea5 100644
+--- a/src/host/tool-registry/service.ts
++++ b/src/host/tool-registry/service.ts
+@@ -158,6 +158,18 @@ function documentPath(text:string){
+  if(/\.(?:exe|dll|msi|cmd|bat|ps1|vbs|vbe|com|cpl|js|jse|hta|scr|wsf|wsh|lnk|url|reg|pif)$/i.test(path))return;
+  return path;
+ }
++function posixDocumentPath(text:string){
++ if(text.length>8192||/[\r\n]/.test(text))return;
++ const matches=[...text.matchAll(/(?:打开|修改|编辑|保存到|另存为|写入|保存|\bopen|\bedit|\bsave(?: as| to)?|\bwrite to)\s*(["“‘'\x60]?)(\/[^\r\n]+)/gi)];
++ if(matches.length!==1)return;
++ const [,quote,tail]=matches[0];
++ const end=quote==='“'?'”':quote==='‘'?'’':quote;
++ if(end&&!tail.includes(end))return;
++ const path=end?tail.split(end,1)[0]:tail.split(/[，。！？,;；\s]/,1)[0];
++ if(!/\.[a-z0-9_+-]{1,32}$/i.test(path)||path.length>4096||
++    /[\x00-\x1f]/.test(path)||path.slice(1).split('/').some(part=>!part||part==='.'||part==='..'))return;
++ return path;
++}
+ const reportMetadata=new Set(['tool','version','status','phase','code','executor','source','fallbackReason','route','dispatch','effect']);
+ const reportAnnotations=new Set(['expected','actual','cause','confidence','evidence','outcome']);
+ // The registry validates the string-field schema. Report IDs must be exclusive.
+@@ -968,7 +980,10 @@ export class CoffeeTools {
+     const active=()=>ch.turn===round&&!round.preparationFailure&&!round.settling&&round.resources.get(origin)===turn&&
+      (personal?!round.personalStopped:!round.desktopStopped&&!round.desktopRestricted&&(!dedicated||round.permissionVersion===b.manager?.permissionVersion));
+     const policy=this.permissions(round);
+-    if(!active()||!policy.desktop||!ch.provider||!selected?.windows||!purpose||
++    const platforms=ch.provider?.targetPlatforms;
++    const desktopTarget=platforms&&dedicated?!!selected&&platforms.has(selected.platform):
++     selected?.windows&&(!platforms||platforms.has('windows'));
++    if(!active()||!policy.desktop||!ch.provider||!desktopTarget||!selected||!purpose||
+        !dedicated&&!personal&&(!saved||!ch.provider.savedWindows||!selected.validLogin))return;
+     const mode=ch.provider.viewOnly?'view':personal?(selected.assistanceMode??(text?desktopLimit(text):'view')):
+      b.manager?await b.manager.desktopLimit(key(scope,task),'control',false).catch(unavailableDesktopLimit):'view';
+@@ -983,10 +998,10 @@ export class CoffeeTools {
+     if(text&&/^(停止|停下|别动了|暂停|stop|pause)[。！! ]*$/i.test(text.trim()))return;
+     turn.desktopMode=mode;
+     turn.documentOwner=documentOwner;
+-    if(documentOwner&&selected.windows&&text&&!automatedConversationRequest(requestId)){
+-     const path=documentPath(text);
++    if(documentOwner&&desktopTarget&&text&&!automatedConversationRequest(requestId)){
++     const path=selected.windows?documentPath(text):posixDocumentPath(text);
+      if(path&&ch.document?.spec.path!==path)ch.document={owner:documentOwner,spec:{path}};
+-     else if(!path&&/(?:[a-z]:[\\/]|\\\\)/i.test(text))delete ch.document;
++     else if(!path&&(selected.windows?/(?:[a-z]:[\\/]|\\\\)/i.test(text):/\/[^/\s]+\//.test(text)))delete ch.document;
+     }
+     turn.desktopCancel=new AbortController();
+     const signal=AbortSignal.any([turn.cancel.signal,turn.desktopCancel.signal]);
+@@ -1002,7 +1017,8 @@ export class CoffeeTools {
+       runtimeId:ch.runtimeId,turn:leaseId,images:ch.client?.images===true,
+       target:{purpose,alias:selected.alias,revision:selected.revision},
+       signal,current};
+-     authorize(binding,{purpose,runnerRoot,grantId:grant.id,mode,current,stopped:()=>{stopped=true;},
++     authorize(binding,{purpose,platform:selected.platform==='wsl'?undefined:selected.platform,
++      runnerRoot,grantId:grant.id,mode,current,stopped:()=>{stopped=true;},
+       withConnection:async open=>{
+        if(!await current())throw Error('binding_changed');
+        // Do not hold the runner's serialization queue across network I/O.
+diff --git a/test/desktop-r16-display.test.ts b/test/desktop-r16-display.test.ts
+index 37f6b99cc90fd687582b338e54006bacf05e02e4..b943c46b02fd0ef37668f2c7912dba87424e1722 100644
+--- a/test/desktop-r16-display.test.ts
++++ b/test/desktop-r16-display.test.ts
+@@ -3,6 +3,7 @@ import {createHash,randomUUID} from 'node:crypto';
+ import {mkdtemp,rm,writeFile} from 'node:fs/promises';
+ import {tmpdir} from 'node:os';
+ import {join} from 'node:path';
++import {R16} from '../src/host/desktop-artifacts.js';
+ import {authorize,retireTurn,type DesktopAuthority} from '../src/host/desktop-authority.js';
+ import type {DesktopBinding} from '../src/host/desktop-provider.js';
+ import type {r16Transport} from '../src/host/desktop-r16-transport.js';
+@@ -22,13 +23,14 @@ function result(row:unknown){return {code:0,stdout:JSON.stringify(row)};}
+ 
+ // No desktop or network. The public WTS reply, Host registration and
+ // FreeRDP client are separate fixtures so each trust boundary can fail.
+-async function fixture(options:{personal?:boolean;allowLogin?:boolean;allowReconnect?:boolean}={}){
++async function fixture(options:{personal?:boolean;allowLogin?:boolean;allowReconnect?:boolean;allowRdpEnable?:boolean;native?:boolean}={}){
+  const root=await mkdtemp(join(tmpdir(),'r16-display-'));roots.push(root);
+  const file=join(root,'display.json'),id=randomUUID(),credentialFile=join(root,id+'.'+randomUUID()+'.password');
+  const row={id,platform:'windows',host:'desk.invalid',port:22,username:'fixture',credentialFile};
+  const scope='owner',revision=hash(JSON.stringify(row)),purpose=options.personal?'sshme':'testing';
+  const device={scope,revision,domain:'machine',fingerprint:'c'.repeat(64),
+-  allowReconnect:options.allowReconnect??true,allowLogin:options.allowLogin??false,reuseRunnerCredential:true};
++  allowReconnect:options.allowReconnect??true,allowLogin:options.allowLogin??false,reuseRunnerCredential:true,
++  allowRdpEnable:options.allowRdpEnable};
+  const save=async()=>writeFile(file,JSON.stringify({version:1,devices:[device]}),{mode:0o600});
+  await save();
+  await writeFile(join(root,'runners.json'),JSON.stringify({version:1,runners:[row]}),{mode:0o600});
+@@ -43,15 +45,41 @@ async function fixture(options:{personal?:boolean;allowLogin?:boolean;allowRecon
+  const child={active:()=>true,close:vi.fn(async()=>{})};
+  const begin=vi.fn(async()=>child);
+  const freeRdpConnector=vi.fn(()=>begin);
+- const execute=vi.fn(async()=>result(locked));
++ const execute=vi.fn(async(_command:string)=>result(locked));
+  const read=vi.fn(async()=>result(disconnected));
+  const reserveDisplayProbe=vi.fn(async()=>({host:row.host,username:row.username,port:row.port,address:'192.0.2.48',read}));
+  const transport={execute,reserveDisplayProbe} as unknown as ReturnType<typeof r16Transport>;
+- const create=(path=file)=>registeredR16Display(path,root,binding,grant,transport,{freeRdpConnector});
++ const create=(path=file)=>registeredR16Display(path,root,binding,grant,transport,{freeRdpConnector},options.native);
+  return {root,file,create,execute,read,request,start,child,begin,freeRdpConnector,device,save,context,reserveDisplayProbe,
+   revoke(){retireTurn(binding);parent.abort();}};
+ }
+ 
++it('lets Rust check RDP and only sends the enable command with the original explicit grant',async()=>{
++ const f=await fixture({native:true,allowRdpEnable:true}),display=(await f.create())!;
++ const request={...f.request,command:'pinned-native-probe'};
++ const nativeLocked={state:'locked',instance:'a'.repeat(64),client:'console',locked:true};
++ f.execute.mockResolvedValueOnce(result(nativeLocked));
++ await display.probe(request);
++ f.execute.mockResolvedValueOnce({code:0,stdout:'disabled\r\n'});
++ expect(await display.rdp!.probe(request)).toBe('disabled');
++ expect(display.rdp!.allowEnable).toBe(true);
++ f.execute.mockResolvedValueOnce({code:0,stdout:''});
++ await display.rdp!.enable!(request);
++ f.execute.mockResolvedValueOnce({code:0,stdout:'enabled\r\n'});
++ expect(await display.rdp!.probe(request)).toBe('enabled');
++ const windowsScript=(command:string)=>Buffer.from(command.match(/-EncodedCommand ([a-zA-Z0-9+/=]+)/)![1],'base64').toString('utf16le');
++ expect(windowsScript(f.execute.mock.calls[1][0])).toContain('Get-CimInstance');
++ expect(windowsScript(f.execute.mock.calls[1][0])).not.toContain('SetAllowTSConnections');
++ expect(windowsScript(f.execute.mock.calls[2][0])).toContain('ModifyFirewallException=[uint32]0');
++ expect(f.begin).not.toHaveBeenCalled();
++ f.device.allowRdpEnable=false;
++ await f.save();
++ await expect(display.rdp!.enable!(request)).rejects.toThrow();
++ expect(f.execute).toHaveBeenCalledTimes(4);
++ const withoutEnable=(await f.create())!;
++ expect(withoutEnable.rdp!.enable).toBeUndefined();
++});
++
+ it('does not consult testing display files for personal assistance or an unregistered target',async()=>{
+  const f=await fixture({personal:true});
+  expect(await f.create('/missing-registration')).toBeUndefined();
+@@ -80,7 +108,7 @@ it('uses the pinned R16 read-only WTS contract and never prepares another releas
+  expect(input).toBeUndefined();
+  expect(command.length).toBeLessThanOrEqual(8000);
+  const script=Buffer.from(command.match(/-EncodedCommand ([a-zA-Z0-9+/=]+)/)![1],'base64').toString('utf16le');
+- expect(script).toContain('0.16.0-rc.1-46775e43229a529a');
++ expect(script).toContain(`${R16.version}-${R16.zipSha256.slice(0,16)}`);
+  expect(script).toContain('43c34f3c2206d4804bf20a964b5613074da31b16fb8de6346d6b625b161ab30c');
+  expect(script).toContain('Get-CoffeeSession');
+  expect(script).not.toMatch(/coffee-094|Install|ExtractToDirectory|Start-Process|SendKeys|Set-Content/);
+diff --git a/test/desktop-rust-pair.test.ts b/test/desktop-rust-pair.test.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..8b0d36729d1b64384ad787805a33243610df929d
+--- /dev/null
++++ b/test/desktop-rust-pair.test.ts
+@@ -0,0 +1,441 @@
++import {once} from 'node:events';
++import {mkdtemp,readFile,rm,writeFile} from 'node:fs/promises';
++import {createServer} from 'node:http';
++import type {AddressInfo} from 'node:net';
++import {tmpdir} from 'node:os';
++import {join} from 'node:path';
++import {expect,it,onTestFinished,vi} from 'vitest';
++import {configuredDesktopProvider} from '../src/host/desktop-r10.js';
++import * as desktopArtifacts from '../src/host/desktop-artifacts.js';
++import {authorize} from '../src/host/desktop-authority.js';
++import type {DesktopBinding} from '../src/host/desktop-provider.js';
++import {RunnerManager} from '../src/host/runners.js';
++import * as runnerSsh from '../src/host/runner-ssh.js';
++import {CoffeeTools} from '../src/host/tool-registry/service.js';
++import {throughWorkTools} from './fixtures/work-tool-bridge.js';
++
++const platformPins=process.env.CU_TEST_V2_PLATFORM_PINS;
++const testPlatforms=['windows','linux','macos'] as const;
++
++it.skipIf(!platformPins)('opens registered Windows display policy and Host reports from the Rust pair alone',async()=>{
++ const root=await mkdtemp(join(tmpdir(),'rust-v2-display-policy-'));
++ onTestFinished(()=>rm(root,{recursive:true,force:true}));
++ const {windows}=JSON.parse(platformPins!);
++ vi.stubEnv('PI_COFFEE_RUST_PAIRS',JSON.stringify({windows}));
++ for(const key of ['PI_COFFEE_RUST_PAIR','PI_COFFEE_RUST_PAIR_SHA256','PI_COFFEE_RUST_PLATFORM',
++  'PI_COFFEE_R16_ASSETS','COFFEE_DESKTOP_ASSETS'])vi.stubEnv(key,undefined);
++ vi.stubEnv('PI_COFFEE_R16_MODE','view');
++ vi.stubEnv('PI_COFFEE_R16_TASKS','scope/work');
++ vi.stubEnv('PI_COFFEE_DESKTOP_TASKS','scope/work');
++ vi.stubEnv('PI_COFFEE_DESKTOP_DISPLAY_FILE',join(root,'display.json'));
++ onTestFinished(()=>vi.unstubAllEnvs());
++ const legacy=vi.spyOn(desktopArtifacts,'verifyDesktopInstall').mockRejectedValue(Error('legacy_intentionally_absent'));
++ const ssh=vi.spyOn(runnerSsh,'desktopSshArgs').mockRejectedValue(Error('inspection_not_requested'));
++ onTestFinished(()=>{legacy.mockRestore();ssh.mockRestore();});
++ const manager=new RunnerManager(join(root,'testing'));
++ await manager.handleWeb({action:'save',runner:{name:'fixture',host:'display.invalid',username:'fixture',
++  port:22,platform:'windows',workdir:'',password:'fixture-only'}});
++ const target=(await manager.boundTarget('work'))!;
++ await writeFile(join(root,'display.json'),JSON.stringify({version:1,devices:[{
++  scope:'scope',revision:target.revision,domain:'fixture',fingerprint:'a'.repeat(64),
++  allowReconnect:true,allowLogin:false,reuseRunnerCredential:true
++ }]}),{mode:0o600});
++ const provider=await configuredDesktopProvider(join(root,'provider'));
++ onTestFinished(()=>provider?.shutdown?.());
++ const binding:DesktopBinding={scope:'scope',task:'work',generation:'1',engine:'pi',runtimeId:'fixture',turn:'1',
++  target:{purpose:'testing',alias:target.alias,revision:target.revision},signal:new AbortController().signal,current:target.valid};
++ authorize(binding,{purpose:'testing',platform:'windows',runnerRoot:manager.root,grantId:'fixture',mode:'view',
++  current:target.valid,stopped(){},withConnection:target.withConnection});
++ const session=await provider!.open(binding);
++ try {
++  const status=await session.invoke({name:'desktop.status',arguments:{},operationId:'status-check',signal:binding.signal});
++  expect(status).toMatchObject({status:'ok',result:{state:'unverified',access:'view'}});
++  const owner={scope:'scope',task:'work'};
++  const event=await provider!.reports!.record(owner,{name:'runner.exec',operationId:'host-operation'},
++   {status:'error',reason:'host_probe_failed',result:{dispatch:'not_sent'}});
++  expect((await provider!.reports!.list(owner,{eventId:event!.eventId}))[0]?.system.code).toBe('host_probe_failed');
++  const selected=provider!.forTask?.(binding.scope,binding.task)??provider!;
++  await expect(selected.bindDesktopCli!({...binding})).rejects.toThrow('binding_changed');
++  const bound=await selected.bindDesktopCli!(binding);
++  expect(bound.env.CU_CLI_PATH).toContain('cu-');
++  expect(bound.env.CU_CLI_TOKEN).toMatch(/^[a-f0-9]{64}$/);
++  expect((await bound.close())?.confirmed).toBe(true);
++  expect(legacy).not.toHaveBeenCalled();
++  expect(ssh).not.toHaveBeenCalled();
++ }finally{await session.close();}
++},30000);
++
++it.skipIf(!platformPins)('reuses the authorized saved and personal Windows routes without borrowing the test connection',async()=>{
++ const root=await mkdtemp(join(tmpdir(),'rust-v2-reusable-login-'));
++ onTestFinished(()=>rm(root,{recursive:true,force:true}));
++ const {windows}=JSON.parse(platformPins!);
++ const {release}=JSON.parse(await readFile(join(windows.directory,'pair.json'),'utf8'));
++ vi.stubEnv('PI_COFFEE_RUST_PAIRS',JSON.stringify({windows}));
++ for(const key of ['PI_COFFEE_RUST_PAIR','PI_COFFEE_RUST_PAIR_SHA256','PI_COFFEE_RUST_PLATFORM',
++  'PI_COFFEE_R16_ASSETS','COFFEE_DESKTOP_ASSETS','PI_COFFEE_DESKTOP_DISPLAY_FILE'])vi.stubEnv(key,undefined);
++ vi.stubEnv('PI_COFFEE_R16_MODE','view');
++ vi.stubEnv('PI_COFFEE_R16_TASKS','scope/work');
++ vi.stubEnv('PI_COFFEE_DESKTOP_TASKS','scope/work');
++ onTestFinished(()=>vi.unstubAllEnvs());
++
++ const log=join(root,'requests');
++ await writeFile(join(root,'ssh'),`#!${process.execPath}
++const fs=require('node:fs'), readline=require('node:readline');
++const [user,command]=process.argv.slice(2);
++const script=Buffer.from(command.split(' ').at(-1),'base64').toString('utf16le');
++if(script.includes('--relay')){
++ const hello=${JSON.stringify({platform:'windows',buildId:release.buildId,profile:release.profile,
++   assistantVersion:release.assistant,driverVersion:release.driver,instance:'a'.repeat(64),
++   workerId:'fixture',executor:'cua',scheduler:{engine:'rust',version:release.assistant,protocol:1},
++   capabilities:{input:{background:false}}})};
++ const read=readline.createInterface({input:process.stdin});
++ read.on('line',line=>{
++  const {id,name,args}=JSON.parse(line);
++  let result;
++  if(name==='open'){
++   fs.appendFileSync(${JSON.stringify(log)},JSON.stringify({user,domain:args.binding.target.purpose,mode:args.mode})+'\\n');
++   result=hello;
++  }else if(name==='inspect')result={status:'observed',access:'view',windowId:'w-fixture'};
++  else if(name==='close')result={confirmed:true};
++  else if(name==='ping'||name==='cancel')return;
++  else{process.exit(2);}
++  process.stdout.write(JSON.stringify({id,result})+'\\n',()=>{if(name==='close')process.exit(0);});
++ });
++}else process.stdin.on('end',()=>{
++ if(command==='where.exe /q powershell.exe')return;
++ if(script.includes('Valid $dest'))process.stdout.write('ready');
++ else process.exitCode=1;
++}).resume();
++`,{mode:0o700});
++ const path=process.env.PATH;
++ const ssh=vi.spyOn(runnerSsh,'desktopSshArgs').mockImplementation(async(route,_knownHosts,_password,command)=>
++  [route.username,command]);
++ onTestFinished(()=>ssh.mockRestore());
++
++ const provider=await configuredDesktopProvider(join(root,'provider'));
++ const stopped:string[]=[];
++ const unsubscribe=provider?.subscribe?.((binding,receipt)=>{
++  if(receipt.confirmed)stopped.push(binding.target.purpose);
++ });
++ onTestFinished(()=>unsubscribe?.());
++ const tools=new CoffeeTools(provider);
++ const server=createServer((req,res)=>{void tools.handle(req,res);});
++ onTestFinished(async()=>{try{await tools.close();}finally{server.closeAllConnections();server.close();}});
++ server.listen(0,'127.0.0.1');
++ await once(server,'listening');
++ const manager=new RunnerManager(join(root,'testing'));
++ const sshme=new RunnerManager(join(root,'personal'),'sshme');
++ const home=sshme.forConversation('work');
++ const project='a'.repeat(64);
++ await manager.handleWeb({action:'save',runner:{name:'dedicated',host:'testing.invalid',username:'dedicated',port:22,platform:'windows',workdir:''}});
++ await home.connections.add(project,{name:'saved',host:'saved.invalid',username:'builder',port:2201,platform:'windows',keyOnly:true},()=>true);
++ const [{target}]=(await home.connections.snapshot(project)).rows;
++ home.run=vi.fn(async()=>({code:0,stdout:'coffee-runner-ready',stderr:''}));
++ const {runner,desktopRevision}=await home.handle({action:'save',runner:{name:'personal',host:'personal.invalid',username:'personal',port:22,platform:'windows',workdir:''}}) as
++  {runner:{id:string};desktopRevision:string};
++ const endpoint=tools.open('http://127.0.0.1:'+(server.address() as AddressInfo).port+'/coffee-tools',{
++  scope:'scope',task:'work',engine:'pi',generation:'1',projectIdentity:project,workspace:root,current:async()=>true,manager,sshme
++ });
++ endpoint.updateClient({ready:true,images:false});
++ await tools.begin('scope','work','用已保存连接查看窗口','saved-window');
++ await throughWorkTools('pi',endpoint,async({invoke})=>{
++  vi.stubEnv('PATH',root+':'+path);
++  const lookup=await invoke('search',{query:'desktop.inspect',target});
++  const [tool]=lookup.report.matches;
++  expect(tool).toMatchObject({name:'desktop.inspect',origin:'saved',target});
++  expect(ssh).not.toHaveBeenCalled();
++  const inspect=()=>invoke('inspect',{handle:tool.handle,arguments:{window:'Fixture',image:false}});
++  const observed=(await inspect()).report;
++  expect(observed,observed.reason).toMatchObject({purpose:'saved',target,status:'observed',windowId:'w-fixture'});
++  await home.connections.forget(project,target);
++  const before=ssh.mock.calls.length;
++  expect((await inspect()).report).toMatchObject({dispatch:'not_sent'});
++  expect(ssh).toHaveBeenCalledTimes(before);
++ });
++ const personal=await home.handle({action:'sshme',id:runner.id,request:'只读查看个人窗口',
++  multiResource:true,desktopForTurn:true,desktopRevision}) as {prompt:string;requestId:string};
++ expect(await tools.begin('scope','work',personal.prompt,personal.requestId)).toBe(true);
++ expect(stopped).toContain('saved');
++ await throughWorkTools('pi',endpoint,async({invoke})=>{
++  vi.stubEnv('PATH',root+':'+path);
++  const lookup=await invoke('search',{query:'desktop.inspect',origin:'sshme',intent:'assist'});
++  const [tool]=lookup.report.matches;
++  expect(tool,JSON.stringify(lookup.report)).toMatchObject({name:'desktop.inspect',origin:'sshme'});
++  const result=await invoke('inspect',{handle:tool.handle,arguments:{window:'Fixture',image:false}});
++  expect(result.report).toMatchObject({purpose:'sshme',origin:'sshme',status:'observed',windowId:'w-fixture'});
++  expect((await invoke('search',{query:'desktop.run',origin:'sshme',intent:'assist'})).report.matches).toEqual([]);
++ });
++ const oneUse='查看临时目标的窗口';
++ const temporary=tools.temporary.prepare('scope','work','1',oneUse,[
++  {host:'temporary.invalid',port:22,platform:'windows',username:'temporary',keyOnly:true}
++ ]);
++ await tools.begin('scope','work',oneUse,temporary.requestId);
++ expect(stopped).toContain('sshme');
++ await throughWorkTools('pi',endpoint,async({invoke})=>{
++  expect((await invoke('search',{query:'desktop.inspect',target:'T1'})).report).toMatchObject({
++   reason:'reusable_login_required',dispatch:'not_sent',matches:[]
++  });
++ });
++ const requests=(await readFile(log,'utf8')).trim().split('\n').map(line=>JSON.parse(line));
++ expect(requests).toEqual([{user:'builder',domain:'saved',mode:'view'},{user:'personal',domain:'sshme',mode:'view'}]);
++ const byUser=(username:string)=>ssh.mock.calls.filter(([route])=>route.username===username);
++ expect([...new Set(ssh.mock.calls.map(([route])=>route.username))]).toEqual(['builder','personal']);
++ for(const [route,keys,password] of byUser('builder')){
++  expect(route).toMatchObject({host:'saved.invalid',port:2201});
++  expect(keys).toBe(join(root,'testing','temporary','known_hosts'));
++  expect(password).toBe(false);
++ }
++ for(const [route,keys,password] of byUser('personal')){
++  expect(route).toMatchObject({host:'personal.invalid',port:22});
++  expect(keys).toBe(join(home.root,'known_hosts'));
++  expect(password).toBe(false);
++ }
++},30000);
++
++it.skipIf(!platformPins)('uses the pinned Rust Mac guide over the existing SSH transport only from settings',async()=>{
++ const root=await mkdtemp(join(tmpdir(),'rust-mac-guide-v2-'));
++ onTestFinished(()=>rm(root,{recursive:true,force:true}));
++ const pins=JSON.parse(platformPins!);
++ vi.stubEnv('PI_COFFEE_RUST_PAIRS',JSON.stringify({macos:pins.macos}));
++ vi.stubEnv('PI_COFFEE_RUST_PAIR',undefined);
++ vi.stubEnv('PI_COFFEE_RUST_PAIR_SHA256',undefined);
++ vi.stubEnv('PI_COFFEE_RUST_PLATFORM',undefined);
++ vi.stubEnv('PI_COFFEE_R16_MODE','view');
++ vi.stubEnv('PI_COFFEE_R16_TASKS','scope/work');
++ vi.stubEnv('PI_COFFEE_DESKTOP_TASKS','scope/work');
++ vi.stubEnv('PI_COFFEE_R16_ASSETS',undefined);
++ vi.stubEnv('COFFEE_DESKTOP_ASSETS',undefined);
++ vi.stubEnv('PI_COFFEE_DESKTOP_DISPLAY_FILE',undefined);
++ onTestFinished(()=>vi.unstubAllEnvs());
++ const log=join(root,'commands');
++ await writeFile(join(root,'ssh'),`#!${process.execPath}
++const fs=require('node:fs'), command=process.argv.at(-1);
++process.stdin.on('end',()=>{
++ fs.appendFileSync(${JSON.stringify(log)},JSON.stringify(command)+'\\n');
++ if(command.includes('--mac-setup-status'))process.stdout.write('{"state":"not_started"}');
++ else if(command.includes('--mac-setup-start'))process.stdout.write('{"state":"pending","step":"accessibility","privatePath":"hidden"}');
++ else if(command.includes('then echo ready; else echo need; fi'))process.stdout.write('ready');
++ else process.exitCode=1;
++});
++process.stdin.resume();
++`,{mode:0o700});
++ vi.stubEnv('PATH',root);
++ const ssh=vi.spyOn(runnerSsh,'desktopSshArgs').mockImplementation(async(route,knownHosts,password,command)=>{
++  expect(route).toMatchObject({host:'guide.invalid',username:'fixture'});
++  expect(knownHosts).toBe(join(root,'known_hosts'));
++  expect(password).toBe(false);
++  return [command];
++ });
++ onTestFinished(()=>ssh.mockRestore());
++ const provider=await configuredDesktopProvider(join(root,'provider'));
++ expect(provider?.setupMac).toBeTypeOf('function');
++ onTestFinished(()=>provider?.shutdown?.());
++ function binding(macGuide?:true){
++  const b:DesktopBinding={scope:'scope',task:macGuide?'mac-settings':'work',generation:'one',
++   turn:'fixture',engine:'pi',runtimeId:'fixture',target:{purpose:'testing',alias:'mac',revision:'same-mac'},
++   signal:new AbortController().signal,current:async()=>true};
++  authorize(b,{purpose:'testing',platform:'macos',macGuide,runnerRoot:root,grantId:'mac-grant',mode:'view',
++   current:async()=>true,stopped(){},async withConnection(open){
++    return open({platform:'macos',host:'guide.invalid',port:22,username:'fixture'},join(root,'known_hosts'));
++   }});
++  return b;
++ }
++ await expect(provider!.setupMac!(binding(),'start')).rejects.toThrow('guide_not_authorized');
++ await expect(provider!.open(binding(true))).rejects.toThrow('desktop_not_authorized');
++ expect(ssh).not.toHaveBeenCalled();
++ expect(await provider!.setupMac!(binding(true),'status')).toEqual({state:'not_started'});
++ expect(await provider!.setupMac!(binding(true),'start')).toEqual({state:'pending',step:'accessibility'});
++ const commands=(await readFile(log,'utf8')).trim().split('\n').map(line=>JSON.parse(line));
++ expect(commands).toHaveLength(3);
++ expect(commands[0]).toContain('--mac-setup-status');
++ expect(commands[0]).not.toContain('mkdir -p');
++ expect(commands[1]).toContain('then echo ready; else echo need; fi');
++ expect(commands[2]).toContain('--mac-setup-start');
++ for(const command of commands)expect(command).not.toContain('--stdio');
++},30000);
++
++it.skipIf(!process.env.PI_COFFEE_RUST_PAIR)('loads the Rust pair and reports a preparation failure through the V2 Work tools',async()=>{
++ const root=await mkdtemp(join(tmpdir(),'rust-pair-v2-'));
++ onTestFinished(()=>rm(root,{recursive:true,force:true}));
++ vi.stubEnv('PI_COFFEE_R16_MODE','view');
++ vi.stubEnv('PI_COFFEE_R16_TASKS','scope/task');
++ vi.stubEnv('PI_COFFEE_DESKTOP_TASKS','scope/task');
++ vi.stubEnv('PI_COFFEE_R16_ASSETS','');
++ vi.stubEnv('COFFEE_DESKTOP_ASSETS','');
++ vi.stubEnv('PI_COFFEE_DESKTOP_DISPLAY_FILE','');
++ onTestFinished(()=>vi.unstubAllEnvs());
++ const provider=await configuredDesktopProvider(join(root,'provider'));
++ expect(provider?.delivery).toEqual({release:'Rust',windowsPackageVersion:'0.17.0'});
++ expect(provider?.accepts?.('scope','outside')).toBe(false);
++ const openProvider=vi.spyOn(provider!,'open');
++ const manager=new RunnerManager(join(root,'testing'));
++ const sshme=new RunnerManager(join(root,'personal'),'sshme');
++ const unexpected=vi.fn(async()=>{throw Error('unexpected SSH operation');});
++ manager.run=unexpected;
++ const trace=vi.spyOn(console,'warn');
++ onTestFinished(()=>trace.mockRestore());
++ await manager.handleWeb({action:'save',runner:{
++  name:'isolated',username:'fixture',platform:process.env.PI_COFFEE_RUST_PLATFORM??'windows',host:'isolated.invalid',port:22,workdir:''
++ }});
++ const tools=new CoffeeTools(provider);
++ const server=createServer((req,res)=>{void tools.handle(req,res);});
++ onTestFinished(async()=>{
++  await tools.close();
++  server.closeAllConnections();
++  server.close();
++ });
++ server.listen(0,'127.0.0.1');
++ await once(server,'listening');
++ const endpoint=tools.open('http://127.0.0.1:'+(server.address() as AddressInfo).port+'/coffee-tools',{
++  scope:'scope',task:'task',engine:'pi',projectIdentity:'a'.repeat(64),generation:'1',workspace:root,
++  current:async()=>true,manager,sshme
++ });
++ endpoint.updateClient({ready:true,images:true});
++ await tools.begin('scope','task','查看指定电脑的桌面状态','rust-pair-read');
++ await throughWorkTools('pi',endpoint,async({invoke})=>{
++  const lookup=await invoke('search',{query:'desktop.status',origin:'testing',intent:'test'});
++  const {handle}=lookup.report.matches[0];
++  expect(await invoke('status',{handle,arguments:{}})).toMatchObject({
++   isError:false,report:{status:'observed',state:'unverified',access:'view',purpose:'testing'}
++  });
++  expect((await invoke('search',{query:'desktop.run',origin:'testing'})).report.matches).toEqual([]);
++  expect(unexpected).not.toHaveBeenCalled();
++  const inspect = (await invoke('search',{query:'desktop.inspect',origin:'testing',intent:'test'})).report.matches[0].handle;
++  const failure = await invoke('inspect',{handle:inspect,arguments:{window:'Fixture'}});
++  expect(failure.report).toMatchObject({dispatch:'not_sent',eventId:expect.any(String)});
++  const {eventId} = failure.report;
++  const attempts = () => trace.mock.calls.filter(([tag])=>tag==='[pi-coffee] desktop_r16_ssh');
++  const report = (await invoke('search',{query:'work.report',origin:'testing',intent:'test'})).report.matches[0].handle;
++  const annotated = await invoke('report',{handle:report,arguments:{eventId,cause:'测试连接准备失败'}});
++  expect(annotated.report).toMatchObject({status:'verified',eventId});
++  expect(await tools.desktopReport('scope',eventId)).toMatchObject({
++   eventId,system:{tool:'desktop.inspect',dispatch:'not_sent'},notes:[{cause:'测试连接准备失败'}]
++  });
++  expect(await tools.desktopReport('outside',eventId)).toBeUndefined();
++  const stage=['linux','macos'].includes(process.env.PI_COFFEE_RUST_PLATFORM??'')?'verify':'probe';
++  expect(attempts()).toMatchObject([['[pi-coffee] desktop_r16_ssh',{stage}]]);
++  expect(unexpected).not.toHaveBeenCalled();
++ });
++ expect(openProvider).toHaveBeenCalledOnce();
++},30000);
++
++it.skipIf(!platformPins)('a mismatched pair denies only its platform and cannot borrow another platform pair',async()=>{
++ const root=await mkdtemp(join(tmpdir(),'rust-pairs-mismatch-'));
++ onTestFinished(()=>rm(root,{recursive:true,force:true}));
++ const pins=JSON.parse(platformPins!);
++ vi.stubEnv('PI_COFFEE_RUST_PAIRS',JSON.stringify({windows:pins.windows,linux:pins.macos}));
++ vi.stubEnv('PI_COFFEE_RUST_PAIR',undefined);
++ vi.stubEnv('PI_COFFEE_RUST_PAIR_SHA256',undefined);
++ vi.stubEnv('PI_COFFEE_RUST_PLATFORM',undefined);
++ vi.stubEnv('PI_COFFEE_R16_MODE','view');
++ vi.stubEnv('PI_COFFEE_R16_TASKS','scope/task');
++ vi.stubEnv('PI_COFFEE_DESKTOP_TASKS','scope/task');
++ vi.stubEnv('PI_COFFEE_R16_ASSETS',undefined);
++ vi.stubEnv('COFFEE_DESKTOP_ASSETS',undefined);
++ vi.stubEnv('PI_COFFEE_DESKTOP_DISPLAY_FILE',undefined);
++ onTestFinished(()=>vi.unstubAllEnvs());
++ const provider=await configuredDesktopProvider(root);
++ expect(provider?.delivery?.release).toBe('Rust');
++ onTestFinished(()=>provider?.shutdown?.());
++ function binding(platform:typeof testPlatforms[number]){
++  const b:DesktopBinding={
++   scope:'scope',task:'task',generation:'1',turn:'test-'+platform,engine:'pi',runtimeId:'test',
++   target:{purpose:'testing',alias:platform,revision:'revision-'+platform},
++   signal:new AbortController().signal,current:async()=>true
++  };
++  authorize(b,{purpose:'testing',platform,runnerRoot:root,grantId:'grant-'+platform,mode:'view',
++   current:async()=>true,stopped(){},async withConnection(){throw Error('unexpected SSH');}});
++  return b;
++ }
++ await expect(provider!.open(binding('linux'))).rejects.toThrow('desktop_not_authorized');
++ await expect(provider!.open(binding('macos'))).rejects.toThrow('desktop_not_authorized');
++ const windows=await provider!.open(binding('windows'));
++ await windows.close();
++});
++
++it.skipIf(!process.env.PI_COFFEE_RUST_BUSINESS_PAIR)('admits only an integrity-checked business pair for the isolated business profile',async()=>{
++ const root=await mkdtemp(join(tmpdir(),'rust-business-v2-'));
++ onTestFinished(()=>rm(root,{recursive:true,force:true}));
++ vi.stubEnv('PI_COFFEE_RUST_PAIR',process.env.PI_COFFEE_RUST_BUSINESS_PAIR);
++ vi.stubEnv('PI_COFFEE_RUST_PAIR_SHA256',process.env.PI_COFFEE_RUST_BUSINESS_PAIR_SHA256);
++ vi.stubEnv('PI_COFFEE_R16_MODE','business');
++ vi.stubEnv('PI_COFFEE_R16_TASKS','scope/task');
++ vi.stubEnv('PI_COFFEE_DESKTOP_TASKS','scope/task');
++ vi.stubEnv('PI_COFFEE_DESKTOP_DISPLAY_FILE','');
++ onTestFinished(()=>vi.unstubAllEnvs());
++ const provider=await configuredDesktopProvider(root);
++ expect(provider?.delivery?.release).toBe('Rust');
++ expect(provider?.viewOnly).toBe(false);
++ expect(provider?.accepts?.('scope','outside')).toBe(false);
++});
++
++it.skipIf(!platformPins)('one Work Host selects the Rust pair for each previously authorized target',async()=>{
++ const root=await mkdtemp(join(tmpdir(),'rust-pairs-v2-'));
++ onTestFinished(()=>rm(root,{recursive:true,force:true}));
++ const tasks=testPlatforms.map(platform=>'scope/'+platform).join(',');
++ function configure(){
++  vi.stubEnv('PI_COFFEE_RUST_PAIRS',platformPins);
++  vi.stubEnv('PI_COFFEE_RUST_PAIR',undefined);
++  vi.stubEnv('PI_COFFEE_RUST_PAIR_SHA256',undefined);
++  vi.stubEnv('PI_COFFEE_RUST_PLATFORM',undefined);
++  vi.stubEnv('PI_COFFEE_R16_MODE','view');
++  vi.stubEnv('PI_COFFEE_R16_TASKS',tasks);
++  vi.stubEnv('PI_COFFEE_DESKTOP_TASKS',tasks);
++  vi.stubEnv('PI_COFFEE_R16_ASSETS',undefined);
++  vi.stubEnv('COFFEE_DESKTOP_ASSETS',undefined);
++  vi.stubEnv('PI_COFFEE_DESKTOP_DISPLAY_FILE',undefined);
++ }
++ onTestFinished(()=>vi.unstubAllEnvs());
++ configure();
++ const provider=await configuredDesktopProvider(join(root,'provider'));
++ expect(provider?.delivery?.release).toBe('Rust');
++ expect(provider?.accepts?.('scope','outside')).toBe(false);
++ const tools=new CoffeeTools(provider);
++ const server=createServer((req,res)=>{void tools.handle(req,res);});
++ onTestFinished(async()=>{
++  try{await tools.close();}
++  finally{server.closeAllConnections();server.close();}
++ });
++ server.listen(0,'127.0.0.1');
++ await once(server,'listening');
++ const url='http://127.0.0.1:'+(server.address() as AddressInfo).port+'/coffee-tools';
++ const boundary=vi.spyOn(runnerSsh,'desktopSshArgs').mockRejectedValue(Error('fixture_offline'));
++ onTestFinished(()=>boundary.mockRestore());
++ const pins=JSON.parse(platformPins!) as Record<typeof testPlatforms[number],{directory:string;sha256:string}>;
++ for(const platform of testPlatforms){
++  // The Pi bridge restores stubbed environment variables when each Work ends.
++  configure();
++  boundary.mockClear();
++  const manager=new RunnerManager(join(root,platform));
++  const host=platform+'.isolated.invalid';
++  await manager.handleWeb({action:'save',runner:{
++   name:platform,username:'fixture',platform,host,port:22,workdir:''
++  }});
++  const endpoint=tools.open(url,{
++   scope:'scope',task:platform,engine:'pi',projectIdentity:'a'.repeat(64),generation:'1',workspace:root,
++   current:async()=>true,manager
++  });
++  endpoint.updateClient({ready:true,images:true});
++  await tools.begin('scope',platform,'查看指定电脑的桌面状态','read-'+platform);
++  await throughWorkTools('pi',endpoint,async({invoke})=>{
++   const status=await invoke('search',{query:'desktop.status',origin:'testing',intent:'test'});
++   expect(await invoke('status',{handle:status.report.matches[0].handle,arguments:{}})).toMatchObject({
++    isError:false,report:{status:'observed',state:'unverified',access:'view',purpose:'testing'}
++   });
++   expect(boundary).not.toHaveBeenCalled();
++   expect((await invoke('search',{query:'desktop.run',origin:'testing',intent:'test'})).report.matches).toEqual([]);
++   const inspect=await invoke('search',{query:'desktop.inspect',origin:'testing',intent:'test'});
++   const result=await invoke('inspect',{handle:inspect.report.matches[0].handle,arguments:{window:'Fixture'}});
++   expect(result.report).toMatchObject({dispatch:'not_sent'});
++   expect(boundary).toHaveBeenCalledOnce();
++   const [route,,,command]=boundary.mock.calls[0];
++   expect(route).toMatchObject({host,username:'fixture'});
++   if(platform==='windows')expect(command).toBe('where.exe /q powershell.exe');
++   else{
++    const pair=JSON.parse(await readFile(join(pins[platform].directory,'pair.json'),'utf8'));
++    expect(command).toContain('rust-'+pair.package.sha256.slice(0,16));
++    expect(command).toContain(platform==='linux'?'Linux':'Darwin');
++   }
++  });
++ }
++},30000);
+diff --git a/test/runners-http.test.ts b/test/runners-http.test.ts
+index c15b9a333044cb354504d83544e3207079fa7410..0ecc85eeb2e1dfb761b778f680f30302efa9fcfe 100644
+--- a/test/runners-http.test.ts
++++ b/test/runners-http.test.ts
+@@ -7,6 +7,7 @@ import {WebServer} from '../src/web/server.js';
+ import {RunnerManager} from '../src/host/runners.js';
+ import {Workspaces} from '../src/host/workspaces.js';
+ import {CoffeeTools} from '../src/host/tool-registry/service.js';
++import {resolveAuthorizedWindowsTurn,type ManagedProvider} from '../src/host/desktop-authority.js';
+ const factory={list:async()=>[],delete:async()=>false,create:async()=>{throw new Error('No Agent should start');}};
+ let root='',host:HostServer,web:WebServer;
+ afterEach(async()=>{await web?.close();await host?.close();if(root)await rm(root,{recursive:true,force:true});});
+@@ -18,12 +19,12 @@ it('rejects a legacy project auto-forward before resolving its private attachmen
+  expect(reply.body.error).toContain('更新页面');
+  expect(handle).not.toHaveBeenCalled();
+ });
+-async function setup(kind?:'project'){
++async function setup(kind?:'project',desktopProvider?:ManagedProvider){
+  root=await mkdtemp(join(tmpdir(),'coffee-runners-'));const managers=new Map<string,RunnerManager>();
+  const manager=(user:string)=>{let m=managers.get(user);if(!m){m=new RunnerManager(join(root,user));managers.set(user,m);}return m;};
+  const assistants=new Map<string,RunnerManager>();
+  const assistance=(user:string)=>{let m=assistants.get(user);if(!m){m=new RunnerManager(join(root,user,'sshme'),'sshme');assistants.set(user,m);}return m;};
+- host=new HostServer({port:0,token:'runner-test',factory,requireUser:true,scopeForUser:user=>{
++ host=new HostServer({port:0,token:'runner-test',factory,desktopProvider,requireUser:true,scopeForUser:user=>{
+   const workspaces=kind?new Workspaces(join(root,user,'projects')):undefined;
+   if(workspaces&&kind)vi.spyOn(workspaces,'lookup').mockResolvedValue({
+    id:'task-a',workspaceKind:kind,cwd:workspaces.root,branch:'main',archived:false,createdAt:'2026-12-27T00:00:00Z',
+@@ -35,6 +36,113 @@ async function setup(kind?:'project'){
+  return {manager,personal:assistance,assistance:(user:string)=>assistance(user).forConversation('task-a'),base,call,assist:(body:object,user='alice',conversationId='task-a')=>call({...body,conversationId},user,'runner-test','/api/sshme')};
+ }
+ const input={name:'Windows test',host:'192.0.2.10',port:22,username:'tester',platform:'windows',workdir:'C:/work',password:'fixture-private-password'};
++it('lists only the desktop platforms admitted by this Host through the authenticated runner API',async()=>{
++ const theProvider:ManagedProvider={
++  id:'desktop-runner',version:'0.17.0',capabilities:[],targetPlatforms:new Set(['windows','macos']),
++  async open(){throw Error('Listing must not open a session');}
++ };
++ const {call,assist}=await setup(undefined,theProvider);
++ expect((await call({action:'list'})).body).toMatchObject({
++  deviceDesktopReady:true,deviceDesktopPlatforms:['windows','macos'],runners:[]
++ });
++ expect((await call({action:'list'},'alice','invalid')).status).toBe(401);
++ expect((await assist({action:'list'})).body).not.toHaveProperty('deviceDesktopPlatforms');
++});
++it('publishes native POSIX CLI guidance for the configured Mac test machine',async()=>{
++ vi.stubEnv('PI_COFFEE_RUST_PAIRS',JSON.stringify({macos:{directory:'/fixture-pair',sha256:'a'.repeat(64)}}));
++ try{
++  const {call,manager}=await setup();
++  const saved=await call({action:'save',runner:{...input,platform:'macos',workdir:'/Users/tester/work'}});
++  expect(saved.status).toBe(200);
++  await manager('alice').instruction();
++  const config=JSON.parse(await readFile(join(root,'alice/runners.json'),'utf8'));
++  expect(config.usage.operations).toContain('exec <id> -- <shell command>');
++  expect(config.usage.notes).toContain('native POSIX shell');
++  expect(config.usage.notes).not.toContain('wsl.exe');
++ }finally{vi.unstubAllEnvs();}
++});
++it('starts the native Mac guide once from authenticated test-machine settings and checks its progress',async()=>{
++ vi.stubEnv('PI_COFFEE_RUST_PAIRS',JSON.stringify({macos:{directory:'/fixture-pair',sha256:'a'.repeat(64)}}));
++ const guide=vi.fn<NonNullable<ManagedProvider['setupMac']>>(async(binding,action)=>{
++  expect(binding.scope).toBe('alice');
++  expect(binding.target.purpose).toBe('testing');
++  const grant=await resolveAuthorizedWindowsTurn(binding);
++  expect(grant).toMatchObject({platform:'macos',mode:'view'});
++  return action==='start'?{state:'pending',step:'accessibility',privatePath:'/private/fixture'}:{state:'ready'};
++ });
++ try{
++  const provider:ManagedProvider={
++   id:'desktop-runner',version:'0.17.0',capabilities:[],targetPlatforms:new Set(['macos']),setupMac:guide,
++   async open(){throw Error('guide must use its settings path');}
++  };
++  const {call,assist,manager}=await setup(undefined,provider);
++  const probe=vi.spyOn(manager('alice'),'run').mockResolvedValue({code:0,stdout:'coffee-runner-ready\n',stderr:''});
++  const {body:{runner}}=await call({action:'save',runner:{...input,platform:'macos',workdir:'/Users/tester/work'}});
++  const {id,desktopVersion}=runner,request={action:'macSetup',operation:'auto',id,desktopVersion};
++  expect((await call({action:'list'})).body.macSetupAvailable).toBe(true);
++  expect(guide).not.toHaveBeenCalled();
++  expect((await call(request,'alice','invalid')).status).toBe(401);
++  expect((await call(request,'bob')).status).toBe(409);
++  expect((await assist(request)).status).toBe(409);
++  expect((await call({...request,desktopVersion:'stale'})).status).toBe(409);
++  expect((await call({...request,host:'another.invalid'})).status).toBe(409);
++  expect(guide).not.toHaveBeenCalled();
++  expect(await call(request)).toEqual({status:200,body:{macSetup:{state:'pending',step:'accessibility'}}});
++  expect((await call(request)).body.macSetup).toEqual({state:'pending',step:'accessibility'});
++  expect(guide.mock.calls.map(([,action])=>action)).toEqual(['start']);
++  expect(probe).not.toHaveBeenCalled();
++  expect((await call({...request,operation:'status'})).body.macSetup).toEqual({state:'ready'});
++  expect(guide.mock.calls.map(([,action])=>action)).toEqual(['start','status']);
++  expect(probe).not.toHaveBeenCalled();
++  expect((await call({action:'list'})).body.runners[0].macSetup).toEqual({state:'ready'});
++ }finally{vi.unstubAllEnvs();}
++});
++it('deferring or replacing a Mac target cancels the in-flight guide request and rejects its late result',async()=>{
++ vi.stubEnv('PI_COFFEE_RUST_PAIRS',JSON.stringify({macos:{directory:'/fixture-pair',sha256:'a'.repeat(64)}}));
++ const entered:DesktopBinding[]=[];
++ let complete:((value:unknown)=>void)|undefined;
++ let started:()=>void;
++ const setupMac:NonNullable<ManagedProvider['setupMac']>=binding=>new Promise(resolve=>{
++  entered.push(binding);complete=resolve;started();
++ });
++ try{
++  const provider:ManagedProvider={
++   id:'desktop-runner',version:'0.17.0',capabilities:[],targetPlatforms:new Set(['macos']),setupMac,
++   async open(){throw Error('guide must use its settings path');}
++  };
++  const {call,manager}=await setup(undefined,provider);
++  const probe=vi.spyOn(manager('alice'),'run').mockResolvedValue({code:0,stdout:'coffee-runner-ready\n',stderr:''});
++  const first={...input,platform:'macos',workdir:'/Users/tester/work',password:''};
++  const {body:{runner}}=await call({action:'save',runner:first});
++  const request={action:'macSetup',operation:'start',id:runner.id,desktopVersion:runner.desktopVersion};
++  let pending:ReturnType<typeof call>;
++  async function begin(){
++   const ready=new Promise<void>(resolve=>{started=resolve;});
++   pending=call(request);
++   await ready;
++  }
++  await begin();
++  expect((await call({...request,operation:'defer'})).body).toEqual({macSetup:{state:'deferred'}});
++  expect(entered[0].signal.aborted).toBe(true);
++  expect(await entered[0].current()).toBe(false);
++  complete!({state:'ready'});
++  expect((await pending!).status).toBe(409);
++  expect((await call({...request,operation:'auto'})).body).toEqual({macSetup:{state:'deferred'}});
++  expect(entered).toHaveLength(1);
++  await begin();
++  const replacement=await call({action:'save',runner:{...first,id:runner.id,host:'192.0.2.11'}});
++  expect(replacement.status).toBe(200);
++  expect(entered[1].signal.aborted).toBe(true);
++  expect(await entered[1].current()).toBe(false);
++  complete!({state:'ready'});
++  expect((await pending!).status).toBe(409);
++  const list=await call({action:'list'});
++  expect(list.body.runners[0].macSetup).toBeUndefined();
++  expect((await call(request)).status).toBe(409);
++  expect(entered).toHaveLength(2);
++  expect(probe).not.toHaveBeenCalled();
++ }finally{vi.unstubAllEnvs();}
++});
+ it('queries desktop reports through the authenticated runner route without accepting caller-selected owners or tasks',async()=>{
+  const {call,assist,base}=await setup();
+  const eventId='3666d724-aa8b-4dce-9043-98fd780969b2';
+diff --git a/test/runners-ui.test.ts b/test/runners-ui.test.ts
+index 6d4a3c3f38f6ebc229ade336bb28211bf7ce4b20..7e7842390d3fb017efc5c4f51c9760d171f1d291 100644
+--- a/test/runners-ui.test.ts
++++ b/test/runners-ui.test.ts
+@@ -88,6 +88,91 @@ it('shows provider unavailability without a dedicated desktop permission or pair
+  expect(document.getElementById('sshme-dialog')!.textContent).not.toContain('自动配对桌面');
+ });
+ 
++it('configures and reopens a macOS test machine when the Host offers its verified Rust pair',async()=>{
++ document.documentElement.innerHTML=readFileSync('public/index.html','utf8');
++ HTMLDialogElement.prototype.showModal=function(){this.setAttribute('open','');};
++ HTMLDialogElement.prototype.close=function(){this.removeAttribute('open');this.dispatchEvent(new Event('close'));};
++ const calls:any[]=[],runners:any[]=[];
++ vi.stubGlobal('fetch',vi.fn(async(_url,init)=>{
++  const body=JSON.parse(init.body);calls.push(body);
++  if(body.action==='save'){
++   const {password,...row}=body.runner;
++   runners.splice(0,1,{...row,id:'mac-one',hasPassword:!!password});
++  }
++  return {ok:true,json:async()=>structuredClone({runners,deviceDesktopReady:true,
++   deviceDesktopPlatforms:['windows','macos']})};
++ }));
++ initRunners({onOpen:vi.fn()});
++ const get=(id:string)=>document.getElementById(id)!;
++ const open=async()=>{get('runners-btn').click();await tick();};
++ await open();
++ const platform=get('runner-platform') as HTMLSelectElement;
++ expect([...platform.options].map(option=>option.value)).toEqual(['windows','macos']);
++ platform.value='macos';
++ platform.dispatchEvent(new Event('change'));
++ for(const [field,value] of Object.entries({name:'Mac runner',host:'mac.example',username:'ops',workdir:'/Users/ops/work'}))
++  (get('runner-'+field) as HTMLInputElement).value=value;
++ get('runner-form').dispatchEvent(new Event('submit',{cancelable:true}));await tick();
++ expect(calls.find(call=>call.action==='save').runner).toMatchObject({platform:'macos',workdir:'/Users/ops/work'});
++ expect(get('runners-list').textContent).toContain('macOS');
++ get('runners-close').click();await open();
++ expect((get('runner-platform') as HTMLSelectElement).value).toBe('macos');
++ expect((get('runner-host') as HTMLInputElement).value).toBe('mac.example');
++ expect((get('runner-password') as HTMLInputElement).value).toBe('');
++});
++
++it('automatically opens the guide once after saving a Mac and cancels polling when settings close',async()=>{
++ vi.useFakeTimers();
++ const visibility=vi.spyOn(document,'visibilityState','get').mockReturnValue('visible');
++ try{
++  document.documentElement.innerHTML=readFileSync('public/index.html','utf8');
++  HTMLDialogElement.prototype.showModal=function(){this.setAttribute('open','');};
++  HTMLDialogElement.prototype.close=function(){this.removeAttribute('open');this.dispatchEvent(new Event('close'));};
++  const setupCalls:{body:any;signal:AbortSignal}[]=[];
++  const runners:any[]=[];
++  let late:((reply:unknown)=>void)|undefined;
++  const reply=(body:unknown)=>({ok:true,json:async()=>structuredClone(body)});
++  vi.stubGlobal('fetch',vi.fn(async(_url,init)=>{
++   const body=JSON.parse(init.body);
++   if(body.action==='save'){
++    const {password,...row}=body.runner;
++    runners.splice(0,1,{...row,id:'mac-one',desktopAllowed:true,desktopVersion:'one',
++     hasPassword:!!password,macSetup:runners[0]?.macSetup});
++   }
++   if(body.action==='macSetup'){
++    setupCalls.push({body,signal:init.signal});
++    if(setupCalls.length===3)return new Promise(resolve=>{late=resolve;});
++    const macSetup={state:'pending',step:body.operation==='auto'?'accessibility':'screen'};
++    runners[0].macSetup=macSetup;
++    return reply({macSetup});
++   }
++   return reply({runner:runners[0],runners,deviceDesktopReady:true,deviceDesktopPlatforms:['macos'],macSetupAvailable:true});
++  }));
++  initRunners({onOpen:vi.fn()});
++  const get=(id:string)=>document.getElementById(id)!;
++  get('runners-btn').click();await vi.advanceTimersByTimeAsync(0);
++  expect(setupCalls).toHaveLength(0);
++  (get('runner-platform') as HTMLSelectElement).value='macos';
++  (get('runner-host') as HTMLInputElement).value='fixture.invalid';
++  (get('runner-username') as HTMLInputElement).value='tester';
++  get('runner-form').dispatchEvent(new Event('submit',{cancelable:true}));await vi.advanceTimersByTimeAsync(0);
++  expect(setupCalls[0].body).toEqual({action:'macSetup',operation:'auto',id:'mac-one',desktopVersion:'one'});
++  expect(get('mac-setup-state').textContent).toContain('辅助功能');
++  visibility.mockReturnValue('hidden');document.dispatchEvent(new Event('visibilitychange'));
++  await vi.advanceTimersByTimeAsync(10000);expect(setupCalls).toHaveLength(1);
++  visibility.mockReturnValue('visible');document.dispatchEvent(new Event('visibilitychange'));
++  await vi.advanceTimersByTimeAsync(5000);
++  expect(setupCalls[1].body.operation).toBe('status');
++  expect(get('mac-setup-state').textContent).toContain('屏幕录制');
++  await vi.advanceTimersByTimeAsync(5000);expect(setupCalls).toHaveLength(3);
++  get('runners-close').click();expect(setupCalls[2].signal.aborted).toBe(true);
++  late!(reply({macSetup:{state:'ready'}}));await vi.advanceTimersByTimeAsync(20000);
++  get('runners-btn').click();await vi.advanceTimersByTimeAsync(0);
++  expect(get('mac-setup-state').textContent).toContain('屏幕录制');
++  expect(setupCalls.map(call=>call.body.operation)).toEqual(['auto','status','status']);
++ }finally{visibility.mockRestore();vi.useRealTimers();}
++});
++
+ it('adds a scoped login privately and hands a once-only key to the active Work without saving or sending text',async()=>{
+  document.documentElement.innerHTML=readFileSync('public/index.html','utf8');
+  HTMLDialogElement.prototype.showModal=function(){this.setAttribute('open','');};
+diff --git a/src/host/optional-policy/computer-use.d.mts b/src/host/optional-policy/computer-use.d.mts
+--- a/src/host/optional-policy/computer-use.d.mts
++++ b/src/host/optional-policy/computer-use.d.mts
+@@ -16,4 +16,9 @@
+ export interface DisplayPolicy {
+  allowReconnect?:boolean;allowLogin?:boolean;
++ rdp?:{
++  probe(request:ChannelRequest):Promise<'disabled'|'enabled'|'unknown'>;
++  allowEnable?:boolean;
++  enable?(request:ChannelRequest):Promise<void>;
++ };
+  probe(request:ChannelRequest):Promise<{state:'active'|'locked'|'disconnected'|'vacant'|'taken-over'|'unavailable';
+   instance?:string;client?:string;locked?:boolean}>;

@@ -66,7 +66,7 @@ export async function openWindows({binding,grant,options={},work,onClose,preflig
  const historyRoot=options.root??join(homedir(),'.computer-use');
  const history=mode==='view'?undefined:hostHistory(historyRoot,snapshot,{envelope,unknown,refused});
  const bridge=resourceBridge({work,binding:snapshot,resources,options,authorized});
- let seat,client,connecting,returning,status,busy=false,closing,last;
+ let seat,client,connecting,returning,status,busy=false,closing,last,writing;
  let originalInstance,workerId,previousWorker,interrupted,fatal,lastCheck=0;
  let readerStopUnknown=false;
  const transient=new Set(['desktop_session_changed','desktop_locked','desktop_session_locked',
@@ -184,6 +184,11 @@ export async function openWindows({binding,grant,options={},work,onClose,preflig
   const {path,sha256,expectedText}=spec;
   return {path,...(sha256!==undefined?{sha256}:{}),...(expectedText!==undefined?{expectedText}:{})};
  }
+ async function writeHistory(id,args,send,kind){
+  if(closing)return refused('binding_changed');
+  writing=history.write(id,args,send,kind);
+  try{return await writing}finally{writing=undefined}
+ }
  async function perform({name,operationId,arguments:args={},signal:requestSignal}){
   const priorFrame=frame;
   if(name==='desktop.inspect'||name==='desktop.run')frame=undefined;
@@ -289,7 +294,7 @@ export async function openWindows({binding,grant,options={},work,onClose,preflig
     return reply;
    }catch(e){return write?unknown():refused(code(e))}
   };
-  return write&&history?history.write(operationId,a,send):send();
+  return write&&history?writeHistory(operationId,a,send):send();
  }
  const sample=async(stage='finish')=>{
   if(!['finish','before_batch','pressure','verify'].includes(stage))throw Error('invalid_stage');
@@ -330,7 +335,7 @@ export async function openWindows({binding,grant,options={},work,onClose,preflig
      args.ref=ref;
     }
    }
-   if(name==='reopen'&&history)return await history.write(id,args,async()=>{
+   if(name==='reopen'&&history)return await writeHistory(id,args,async()=>{
     if(!await readyToSend())return refused('binding_changed');
     const raw=await client.request(name,args);
     if(!matchesOperation(raw,id))return unknown();
@@ -387,7 +392,10 @@ export async function openWindows({binding,grant,options={},work,onClose,preflig
       if(logged)receipt.eventId=logged.eventId;
      }catch{receipt.reportUnavailable=true}
     }
-    try{onClose?.(session,receipt,history?.pendingOperation);grant.stopped?.()}finally{await options.onStop?.(binding,receipt)}
+    try{
+     await onClose?.(session,receipt,history?.pendingPath,writing);
+     grant.stopped?.();
+    }finally{await options.onStop?.(binding,receipt)}
    }
    return receipt;
   });

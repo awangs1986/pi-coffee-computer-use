@@ -1,8 +1,44 @@
 # 当前进度与下一次验收
 
+**Rust RC 实机补验 · 2027-01-01**　[18 项修复及现场结论](progress/rust/rc-field.md)。Windows 已恢复原号对账，Linux 历史写入仍未决。V2 Web 自动交接待验。以下保留各轮历史状态。
+
+**P0–P5 差异修复**　[独立 Pi 验证](progress/rust/pi-parity.md)记录最终 Windows、Linux 配对和测试边界。真实 153、154 观察与归还通过，两端申请控制均未派发。已分开记录协议模拟与真实应用结果。R01–R26 保持原验收记录，生产未切换。
+
+**Rust 实机验收。** 153 已完成 R03 版本升级、R05 SSH 接续及 R16 写入断线后的原号保留。154 和 105 以同一授权的只读方式回退 R13.2，读到真实窗口并保留未决回执及写入限制。154 新增实际应用资源采样、提醒和退出核验。 [当前验收](progress/rust/current-report.md)
+
+**三平台同版复用与运行配对已验收。** 153 的隔离 V2 Work 从缺包启动，SCP 传输 22,949,977 字节。154 和 105 通过独立 CLI 取证，三台机器的暖连接均传输 0 字节，确认真实窗口和停止。154 在实际 Mousepad 观察后模拟专用 Provider 异常退出，独立核实应用与私有桌面退出，Host 保持 `stop_unknown`。105 的样本和本次安装已清除。R01–R26 现为 10 项通过、16 项部分通过。 [最新验收](progress/rust/current-report.md)
+
+**三平台派发回执候选。** 设备已确认派发时，保存进程中断或应用回读失败仍保留原号与已派发事实。154 通过 41 项 Rust 回归和 4 项宿主与 CLI 回归，153、105 的新增原生账本回归各通过 1 项。最新 Linux 配对实机读窗、局部图、原号回执、控制拒绝和归还均已核实。105 的文件已清理。153 的桌面工具注册仍报 `expired_session`。 [制品与摘要](progress/rust/release-evidence.md#三平台派发回执候选) · [验收表](progress/rust/acceptance.csv)
+
+**三平台关闭恢复候选。** Windows `5ffc6b7`、Linux `ba091a8`、macOS `2f4cfe6` 来自同一源码快照。154 通过 40 项 Rust 与 16 项 Host／CLI 回归，153 与 105 各通过原生关闭账本回归。154 通过真实 Mousepad 同版复用和两套 Rust 配对的只读升级、回退。暂存包、文档和测试进程已清理。 [制品](progress/rust/release-evidence.md#三平台关闭恢复候选) · [154 现场](progress/rust/platform-setup.md#154-同版复用升级和回退)
+
+**Mac 控件和关闭核验。** 候选 `22fbb16` 恢复对真实 AppKit 控件的精确寻址。105 核对隐藏窗口仍为未决，原窗口消失且进程退出后可确认关闭。旧激活回执保持，真实编辑、保存和拖动待验。154 的 Rust 回归 40 项及宿主与 CLI 回归 9 项通过，隔离 V2 加载新版配对通过。 [Mac 制品](progress/rust/release-evidence.md#macos-控件候选) · [105 现场](progress/rust/platform-setup.md#105-控件寻址与关闭核验)
+
+**原 GNOME 与 Mac 向导。** Linux `848e104` 在 154 接回原锁定的 GNOME Wayland 登录，读取实际 Mousepad 文档并确认锁回。原登录截图仍返回 `surface_identity_unproven`，同版私有 GNOME 的局部 PNG 通过。105 使用 `1101e0e` 签名向导核实已授权状态并进入就绪，测试文件和进程均已清理。153 的 SSH 可用，桌面工具发现仍返回 `expired_session`。 [Linux 制品](progress/rust/release-evidence.md#linux-gnome-候选) · [R01–R26](progress/rust/acceptance.csv)
+
+**全量 Rust 迁移。** 最新保存恢复候选为 Windows `c75f52f`、Linux `1b3796b` 和 macOS `1101e0e`。154 的 Rust 回归 34 项通过，3 项专用环境用例未运行，另有 11 项宿主协议与 CLI 定向回归通过。105 使用同版候选通过 TextEdit 只读观察、原号查证和停止。此前 Windows 隔离 Work 已实测缺包冷启动、首次后台写入断线后按原号查证和归还。 [三平台候选](progress/rust/release-evidence.md#posix-保存恢复候选) · [Windows 现场记录](progress/rust/windows-bootstrap.md#153-真实只读接续)
+
+**Linux 与 Mac 实机。** 154 五类虚拟桌面通过真实读窗、局部图和归还。Xfce 首次写入的应用回读未知。105 通过真实 TextEdit 和局部 PNG，选区拖动前的激活未确认。两台设备保留原号与未决栅栏，测试样本已清理。网页侧工具发现返回 `expired_session`，三平台真实网页端到端仍待验。 [现场记录](progress/rust/platform-setup.md#当前配对实机复核) · [R01–R26](progress/rust/acceptance.csv)
+
+**POSIX 原号回执与 CLI。** 154 的独立 CLI 在实际 Mousepad 观察和局部图之后查回旧 Xfce 操作号，确认后续写入被拒绝，并完成停止与归还。105 能在原应用退出后查回原激活记录。R13.2 回读两个实际 Host 账本均进入只读核验。 [回执现场记录](progress/rust/platform-setup.md#原桌面退出后的回执恢复)
+
+**升级时保留旧派发状态。** 最新三平台归档使用更新的 Rust Provider。154 以 R16 和 R13.2 原发行包验证原号查询可保留已派发、结果未知及原原因，缺少登录凭据时仍保持未决。8 项定向回归通过。隔离 V2 已加载三份新配对，三台设备继续使用已经核验的助手构建。 [配对和回归记录](progress/rust/release-evidence.md#原回执兼容更新)
+
+**Rust 控件、授权与显示。** Windows `6889279` 在 153 通过同名窗口、后台空白控件写入、拒绝未获准前台操作和活动桌面复用。后续宿主按序处理空闲保活和新请求，已通过 154 定向测试及 153 实际显示回归。[153 现场](progress/rust/windows-bootstrap.md#153-同名窗口后台编辑和活动桌面复用)
+
+**Rust 保存与重开。** Windows `c587a33` 已在 153 按原号恢复记事本关闭回执，再用原保存号打开文件一次。独立核对 51 字节 UTF-8 文件和应用文本，确认新实例退出、桌面归还和测试文件移除。[现场记录](progress/rust/windows-bootstrap.md#153-同号关闭对账与重开) · [Windows 配对](progress/rust/release-evidence.md)
+
+**R18 进程退出与错误报告。** 153 的真实记事本任务收到进程收尾提醒。正常关闭后进程登记回报已退出，原失败事件可补记和读回。网页 Agent 自主补报和 POSIX 真实应用的资源收尾待验。[分项记录](progress/rust/work-diagnostics.md)
+
+**Linux 与 macOS 组件验证。** 154 核实 Rust 接回同一锁定 GNOME 登录，正常归还和工作进程退出均锁回原登录。Linux 冷装丢回执后按原传输号复用，重启传包 0 字节。105 已验证 Rust AppKit 向导依赖的原生接口，测试文件已清理。真实向导、真实应用、Linux 五桌面和三平台实际 V2 验收仍待完成。[平台记录](progress/rust/platform-setup.md)
+
+**Linux 虚拟桌面候选。** 五种桌面已接入 Rust 会话监督。154 已验证宿主授权、私有 D-Bus 服务收尾和局部帧坐标。KWin 软件截图策略已迁到 Rust，配套 ABI 组件已单独打包。五种桌面的真实画面、输入和归还待实机复验。[平台组件记录](progress/rust/platform-setup.md#五种虚拟桌面与-wayland)
+
 **2026-12-29 · R16 P0–P3 独立代码已集成。** [288282a 完整包](tools/r16/RELEASE.md)包含[四级安装包传输](tools/r16/TRANSFER.md)、获准的 RDP 启用与回读、交付证据检查和 [Host / 设备端 CLI](tools/r16/CLI.md)。153 自动化 136/136。154 到 153 原生 scp 传输 62,929,579 字节，再次复用 0 字节。见[测试范围与首轮辅助进程收尾异常](progress/153/r16/p0-p3.md)。
 
 **V2 通用 LocalSend**　已按 b04ce50 调用指南更新[包外参考适配器](tools/r16/integration/README.md)。[153 定向验证 16 项通过](progress/153/r16/localsend.md)，通用服务为替身，288282a 双包未变。
+
+**R16 生命周期专项**　[153 定向回归 48/48](progress/153/r16/lifecycle.md)。工作区已修复断开且未锁定的原登录归还，以及干净关闭后继续持有回执检查的问题。真实 RDP 与 V2 归还预约联调待验。
 
 **仍待验收**　V2 正式工厂接线、真实跨机直传及缓存复用、新包真实 Windows GUI、授权启用已关闭的 RDP、实际旧版回退及联合工单 17–19。真实场景与受控样本分列于[验收表](tools/r16/ACCEPTANCE.csv)。未部署生产。
 

@@ -4,6 +4,7 @@ import {bindDiagnostics} from './diagnostics.mjs';
 import {createChannel} from './channel.mjs';
 import {commandChannel} from './command.mjs';
 import {prepareWindows} from './deploy.mjs';
+import {hasPendingReceipt} from './history.mjs';
 import {describe,identifier,release} from './contract.mjs';
 export {release};
 export {openSshScp} from './transfer.mjs';
@@ -22,12 +23,22 @@ export function createComputerUse(options){
   throw Error('invalid_connection');
  const sessions=new Set();
  let stopped=false,retiring,uncertain;
- const pending=new Set();
- function closed(session,receipt,check){
+ const pending=new Map();
+ async function closed(session,receipt,path,writing){
   sessions.delete(session);
   if(!receipt.confirmed)uncertain='stop_unknown';
   else if(receipt.displayReturned===false)uncertain='display_return_unconfirmed';
-  if(check)pending.add(check);
+  if(!path)return;
+  // The marker is shared by all tasks on this ledger. Serialize close
+  // checks for this path and retain it only while pending or unreadable.
+  const check=Promise.allSettled([pending.get(path),writing]).then(()=>hasPendingReceipt(path));
+  pending.set(path,check);
+  const clean=check.then(hasPending=>{
+   if(!hasPending&&pending.get(path)===check)pending.delete(path);
+  },()=>{});
+  // An in-flight write can still be unwinding after channel destruction.
+  // Let it finish its ledger I/O without making it wait for its own close.
+  if(!writing)await clean;
  }
  async function open(input){
   if(stopped)throw Error('provider_retired');
@@ -76,7 +87,7 @@ export function createComputerUse(options){
    return createChannel(child,{valid,authorized,signal});
   };
   const session=await openWindows({binding,grant,work,resources,preflight,connect,options:{root:options.root},
-   onClose:(s,r,check)=>{closeDiagnostics();closed(s,r,check)}});
+   onClose:(s,r,path,writing)=>{closeDiagnostics();return closed(s,r,path,writing)}});
   if(stopped||signal.aborted){await session.close();throw Error('binding_changed')}
   sessions.add(session);
   const invoke=(name,args={},operationId)=>session.invoke({name:'desktop.'+name,arguments:args,operationId});
@@ -96,8 +107,9 @@ export function createComputerUse(options){
   return retiring??=(async()=>{
    const receipts=await shutdown();
    let reason=uncertain;
-   for(const check of pending){
-    try{if(await check())reason??='pending_receipt'}
+   for(const [path,check] of pending){
+    await check.catch(()=>{});
+    try{if(await hasPendingReceipt(path))reason??='pending_receipt'}
     catch{reason??='receipt_unavailable'}
    }
    return {ready:!reason,reason,receipts};
